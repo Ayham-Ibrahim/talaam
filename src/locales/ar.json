@@ -1728,7 +1728,7 @@
       "priceRequired": "يرجى إدخال سعر صحيح للباقة",
       "supporterProfitPercentLabel": "نسبة ربح الداعم (%)",
       "supporterProfitPercentPlaceholder": "مثال: 70",
-      "supporterProfitPercentRequired": "يرجى إدخال نسبة ربح صحيحة بين 1 و100",
+      "supporterProfitPercentRequired": "يرجى إدخال نسبة ربح صحيحة بين 0 و100",
       "supporterEarns": "مستحق الداعم",
       "descriptionLabel": "وصف الباقة",
       "descriptionPlaceholder": "اشرح للطالب ما تقدّمه من دعم في هذه الباقة...",
