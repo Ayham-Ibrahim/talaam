@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { MessageCircle, Search, X } from 'lucide-react';
+import { MessageCircle, Plus, Search, X } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { ConversationList } from '@/components/chat/ConversationList';
 import { ConversationThread } from '@/components/chat/ConversationThread';
+import { NewConversationModal } from '@/components/chat/NewConversationModal';
+import { useAuth } from '@/hooks/useAuth';
 import { useConversations } from '@/hooks/useChat';
 import { flattenConversations } from '@/lib/chatCache';
 import { useT } from '@/hooks/useT';
@@ -17,6 +19,10 @@ export function MessagesPage() {
   const { conversationId } = useParams();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [isNewOpen, setIsNewOpen] = useState(false);
+  const { user } = useAuth();
+  // بدء محادثة مع أي معلم للطالب فقط — المعلم/الداعم تصله المحادثات من الطلاب
+  const canStartConversation = user?.role === 'student';
 
   // طلب واحد بعد توقف الكتابة 300ms لا طلب مع كل حرف
   useEffect(() => {
@@ -29,6 +35,7 @@ export function MessagesPage() {
 
   return (
     <DashboardLayout>
+      {isNewOpen && <NewConversationModal onClose={() => setIsNewOpen(false)} />}
       <div className="flex h-[calc(100vh-150px)] min-h-[480px] overflow-hidden rounded-2xl border border-line/60 bg-white shadow-card">
         <aside
           className={`w-full shrink-0 flex-col border-l border-line/60 lg:flex lg:w-[320px] ${
@@ -36,7 +43,20 @@ export function MessagesPage() {
           }`}
         >
           <div className="space-y-3 border-b border-line/60 px-4 py-4">
-            <div className="text-right text-base font-bold text-ink">{t('chat.title')}</div>
+            <div className="flex items-center justify-between">
+              <div className="text-right text-base font-bold text-ink">{t('chat.title')}</div>
+              {canStartConversation && (
+                <button
+                  type="button"
+                  onClick={() => setIsNewOpen(true)}
+                  aria-label={t('chat.newConversation')}
+                  title={t('chat.newConversation')}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-opacity hover:opacity-90"
+                >
+                  <Plus size={18} />
+                </button>
+              )}
+            </div>
             <div className="relative">
               <Search size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft" />
               <input

@@ -18,6 +18,7 @@ import {
 import { FavoriteButton } from "@/components/ui";
 import { useProfileT } from "@/hooks/useProfileT";
 import { ReviewFormModal } from "@/components/dashboard/ReviewFormModal";
+import { StartChatButton } from "@/components/chat/StartChatButton";
 
 const fmt = (n) => (n == null ? null : Number(n).toLocaleString("en-US"));
 
@@ -197,13 +198,16 @@ export function TeacherProfileHeader({
               </button>
             </div>
 
-            {onToggleFavorite && (
-              <FavoriteButton
-                active={isFavorite}
-                onClick={onToggleFavorite}
-                className="!bg-white/15 [&_svg]:!text-white"
-              />
-            )}
+            <div className="flex shrink-0 items-center gap-2.5">
+              <StartChatButton teacherId={teacher.id} variant="neon" />
+              {onToggleFavorite && (
+                <FavoriteButton
+                  active={isFavorite}
+                  onClick={onToggleFavorite}
+                  className="!bg-white/15 [&_svg]:!text-white"
+                />
+              )}
+            </div>
           </div>
 
           <div>
