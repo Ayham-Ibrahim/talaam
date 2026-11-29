@@ -3356,6 +3356,8 @@
         "subjects": "المواد",
         "packagesCount": "عدد الباقات",
         "purchasesCount": "عدد الاشتراكات",
+        "lastBookedAt": "آخر تاريخ حجز",
+        "lastConfirmedAt": "آخر تأكيد دفع",
         "listPrice": "سعر الباقة",
         "supporterPercent": "نسبة الداعم",
         "platformPercent": "نسبة المنصة",
@@ -3365,7 +3367,8 @@
         "supporterAmount": "مستحق الداعم",
         "platformAmount": "أرباح المنصة",
         "purchaseId": "رقم الاشتراك",
-        "date": "تاريخ الدفع",
+        "bookedAt": "تاريخ الحجز",
+        "date": "تاريخ تأكيد الدفع",
         "student": "الطالب"
       }
     },
