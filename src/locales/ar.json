@@ -2244,7 +2244,8 @@
         "teacherNet": "صافي المعلم",
         "platform": "حصة المنصة",
         "status": "الحالة",
-        "created": "التاريخ",
+        "created": "تاريخ الحجز",
+        "paidAt": "تاريخ الدفع",
         "actions": "إجراءات"
       },
       "deleteAction": "حذف"
