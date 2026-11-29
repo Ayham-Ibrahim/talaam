@@ -133,7 +133,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
             <table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b border-line text-right">
-                  {['reference', 'student', 'teacher', 'package', 'paid', 'teacherNet', 'platform', 'status', 'created'].map((col) => (
+                  {['reference', 'student', 'teacher', 'package', 'paid', 'teacherNet', 'platform', 'status', 'created', 'paidAt'].map((col) => (
                     <th key={col} className="whitespace-nowrap px-4 py-3 font-bold text-ink">
                       {t(`dashboard.financeBookings.cols.${col}`)}
                     </th>
@@ -155,6 +155,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
                     <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platform_amount ?? 0).toLocaleString('en-US')}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmed_at ? formatDate(b.confirmed_at) : '—'}</td>
                     {canDelete && (
                       <td className="px-4 py-3">
                         {!PAID_STATUSES.includes(b.status) && (
