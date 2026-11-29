@@ -10,6 +10,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useT } from '@/hooks/useT';
+import { StartChatButton } from '@/components/chat/StartChatButton';
 import { QUALIFICATION_LABELS, EXPERIENCE_LABELS } from '@/services/teacherService';
 
 /** نفس تدرّج/تصميم TeacherProfileHeader.jsx حرفياً — بلا شارة توثيق/تقييم/مفضّلة (لا تنطبق على الداعم الأكاديمي). */
@@ -72,6 +73,10 @@ export function AcademicSupporterProfileHeader({ supporter }) {
 
       <div className="relative z-10 flex flex-col items-stretch gap-8 p-6 pb-9 sm:p-10 sm:pb-12 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className="flex flex-1 flex-col items-start gap-4 text-start">
+          <div className="flex w-full justify-end">
+            <StartChatButton academicSupporterId={supporter.id} variant="neon" />
+          </div>
+
           <div>
             <h1 className="text-[28px] font-bold leading-tight text-white sm:text-[36px]">{supporter.name}</h1>
 

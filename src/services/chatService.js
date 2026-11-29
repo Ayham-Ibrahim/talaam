@@ -9,7 +9,7 @@ function socketHeaders() {
 
 /**
  * المحادثة بين الطالب والمعلم/الداعم — بلا mocks: تعتمد على الباك اند فعلياً.
- * المحادثة تُفتح تلقائياً عند تأكيد حجز/تسجيل/باقة دعم، ولا تُنشأ من الواجهة.
+ * المحادثة تُفتح تلقائياً عند تأكيد حجز/تسجيل/باقة دعم، أو يبدؤها الطالب مع معلم/داعم (startWith).
  */
 export const chatService = {
   /** search: باسم الطرف الآخر (في الباك — القائمة مرقّمة، فالبحث في المحمّل وحده يُفوّت الأقدم) */
@@ -28,6 +28,18 @@ export const chatService = {
   /** زر "مراسلة": يجلب المحادثة القائمة مع ذلك المستخدم — 404 إن لم تكن بينكما علاقة مؤكدة */
   async findWithUser(userId) {
     const { data } = await client.post(endpoints.chat.conversations, { user_id: userId });
+    return data.data;
+  },
+
+  /**
+   * زر "مراسلة" في بطاقة المعلم/الداعم وصفحته: الطالب يبدأ محادثة (أو يعود للقائمة).
+   * target: { teacherId } لمعلم موثّق، أو { academicSupporterId } لداعم (للطالب الجامعي).
+   */
+  async startWith({ teacherId, academicSupporterId }) {
+    const { data } = await client.post(endpoints.chat.conversations, {
+      teacher_id: teacherId,
+      academic_supporter_id: academicSupporterId,
+    });
     return data.data;
   },
 
