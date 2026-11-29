@@ -49,6 +49,7 @@ export const mockUpcomingSessions = [
 ];
 
 export const mockCurrentPackage = {
+  id: 'booking-1',
   teacherName: 'سعيد صالح',
   teacherAvatar: null,
   subject: 'اللغة الانكليزية',

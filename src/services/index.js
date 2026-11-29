@@ -1285,6 +1285,7 @@ function mapCurrentPackage(record, sessions) {
       (s) => s.course_id === record.course_id && mapSessionStatus(s.status, s.scheduled_at, s.duration_min) === 'attended'
     ).length;
     return {
+      id: `enrollment-${record.id}`,
       isCourse: true,
       teacherName: record.teacher?.user?.name ?? null,
       teacherAvatar: record.teacher?.user?.avatar_path ?? null,
@@ -1299,6 +1300,7 @@ function mapCurrentPackage(record, sessions) {
   const used = record.sessions_used ?? 0;
   const ownSession = sessions.find((s) => s.booking_id === record.id);
   return {
+    id: `booking-${record.id}`,
     teacherName: record.teacher?.user?.name ?? null,
     teacherAvatar: record.teacher?.user?.avatar_path ?? null,
     subject: pkg?.subject?.name_ar ?? null,
@@ -1322,7 +1324,7 @@ export const dashboardService = {
       return {
         stats: mockDashboardStats,
         upcomingSessions: mockUpcomingSessions,
-        currentPackage: mockCurrentPackage,
+        currentPackages: [mockCurrentPackage],
         pendingPayments: [],
         activities: mockActivities,
       };
@@ -1350,9 +1352,11 @@ export const dashboardService = {
 
     const records = [...bookings, ...enrollments];
     const paidCount = records.filter((r) => mapPaymentStatus(r.status) === 'paid').length;
+    // كل اشتراك مدفوع لم يكتمل بعد (حجز confirmed/active، دورة confirmed/in_progress) — الأحدث أولاً،
+    // يتنقل الطالب بينها في بطاقة "الباقات". الحجز يصير completed باستهلاك كل جلساته (syncBookingUsage)
     const current = records
-      .filter((r) => ['confirmed', 'in_progress'].includes(r.status))
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+      .filter((r) => ['confirmed', 'active', 'in_progress'].includes(r.status))
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     return {
       stats: {
@@ -1362,7 +1366,7 @@ export const dashboardService = {
         upcomingSessionsCount: upcoming.length,
       },
       upcomingSessions: upcoming.slice(0, 5).map(mapUpcomingSessionRow),
-      currentPackage: current ? mapCurrentPackage(current, sessions) : null,
+      currentPackages: current.map((record) => mapCurrentPackage(record, sessions)),
       // طلبات وافق عليها المعلم (أو تسجيلات دورات) ولم تُدفع بعد — تُعرض بارزة أعلى اللوحة كي لا ينساها الطالب
       pendingPayments: [
         ...bookings.filter((b) => b.status === 'pending_payment').map(mapBookingToPackageCard),
