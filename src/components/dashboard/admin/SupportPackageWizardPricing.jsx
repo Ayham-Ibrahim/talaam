@@ -25,7 +25,7 @@ export function SupportPackageWizardPricing({ data, onChange, onBack, onSubmit, 
   const invalidProfitPercent =
     String(data.supporterProfitPercent).trim() === '' ||
     !Number.isFinite(profitPercentNumber) ||
-    profitPercentNumber <= 0 ||
+    profitPercentNumber < 0 ||
     profitPercentNumber > 100;
   const isValid = !invalidPrice && !invalidProfitPercent;
 
@@ -60,7 +60,7 @@ export function SupportPackageWizardPricing({ data, onChange, onBack, onSubmit, 
         <span className="text-sm font-semibold text-ink">{t('dashboard.addSupportPackage.supporterProfitPercentLabel')}</span>
         <input
           type="number"
-          min="1"
+          min="0"
           max="100"
           step="0.01"
           dir="ltr"
