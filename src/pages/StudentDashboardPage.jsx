@@ -41,7 +41,7 @@ export function StudentDashboardPage() {
           <StatsGrid stats={data.stats} />
           <UpcomingSessionsCard sessions={data.upcomingSessions} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_3fr]">
-            <PackageWidget pkg={data.currentPackage} />
+            <PackageWidget packages={data.currentPackages} />
             <ActivityFeed activities={data.activities} />
           </div>
         </div>

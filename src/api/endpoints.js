@@ -101,6 +101,7 @@ export const endpoints = {
   },
   bookings: {
     list: '/bookings',
+    export: '/bookings/export',
     detail: (id) => `/bookings/${id}`,
     createIndividual: (packageId) => `/packages/${packageId}/bookings/individual`,
     createGroup: (packageId) => `/packages/${packageId}/bookings/group`,
