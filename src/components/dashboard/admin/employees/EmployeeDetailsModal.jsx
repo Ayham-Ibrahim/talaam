@@ -93,7 +93,7 @@ export function EmployeeDetailsModal({ employeeId, onClose }) {
                     <div>
                       <span className={`font-semibold ${adj.type === 'bonus' ? 'text-success' : 'text-accent-pink'}`}>
                         {adj.type === 'bonus' ? '+' : '−'}
-                        {formatPrice(adj.amount, employee.currency)}
+                        {formatPrice(adj.amount, adj.currency ?? employee.currency)}
                       </span>
                       <span className="mx-2 text-ink-soft">
                         {t(`dashboard.employees.types.${adj.type}`)} · {adj.month}

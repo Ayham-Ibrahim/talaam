@@ -25,16 +25,6 @@ export const adminPayoutsService = {
     return data.data;
   },
 
-  /** كشف لكل معلم بكل مستحقاته غير المصروفة حتى لحظة الضغط — PayoutController::generate، يُرجع { created } */
-  async generatePayouts() {
-    if (config.useMocks) {
-      await mockDelay(400);
-      return { created: 0 };
-    }
-    const { data } = await client.post(endpoints.admin.generatePayouts);
-    return data.data;
-  },
-
   async markPayoutPaid(id) {
     if (config.useMocks) {
       await mockDelay(350);

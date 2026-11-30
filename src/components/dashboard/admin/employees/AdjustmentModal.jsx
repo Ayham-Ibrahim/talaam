@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { ApiErrorList } from '@/components/ui';
 import { useAddAdjustment } from '@/hooks/useEmployees';
 import { useT } from '@/hooks/useT';
-import { currentMonth, Field, INPUT_CLASS, ModalActions, ModalShell } from './PayrollUi';
+import { BASE_CURRENCY, currentMonth, Field, INPUT_CLASS, ModalActions, ModalShell } from './PayrollUi';
 
 const FIELD_LABELS = { month: 'monthLabel', amount: 'amountLabel', reason: 'reasonLabel', type: 'typeLabel' };
 
-/** بونص (افتراضياً) أو خصم لموظف في شهر — الشهر المدفوع مقفل بالباك (422) */
+/**
+ * بونص (افتراضياً) أو خصم لموظف في شهر — الشهر المدفوع مقفل بالباك (422). المبلغ بالدرهم دائماً أياً كانت
+ * عملة راتب الموظف؛ الباك يحوّله لعملة الراتب بسعر صرف الشهر.
+ */
 export function AdjustmentModal({ employee, defaultMonth, onClose }) {
   const t = useT();
   const add = useAddAdjustment();
@@ -54,10 +57,13 @@ export function AdjustmentModal({ employee, defaultMonth, onClose }) {
           <Field label={t('dashboard.employees.monthLabel')}>
             <input type="month" value={form.month} onChange={set('month')} className={INPUT_CLASS} />
           </Field>
-          <Field label={t('dashboard.employees.amountLabel')}>
+          <Field label={t('dashboard.employees.amountAedLabel')}>
             <input type="number" min="0" step="0.01" dir="ltr" value={form.amount} onChange={set('amount')} className={INPUT_CLASS} />
           </Field>
         </div>
+        {employee.currency && employee.currency !== BASE_CURRENCY && (
+          <p className="-mt-2 text-right text-xs text-ink-soft">{t('dashboard.employees.amountAedHint')}</p>
+        )}
         <Field label={t('dashboard.employees.reasonLabel')}>
           <input value={form.reason} onChange={set('reason')} placeholder={t('dashboard.employees.reasonPlaceholder')} className={INPUT_CLASS} />
         </Field>

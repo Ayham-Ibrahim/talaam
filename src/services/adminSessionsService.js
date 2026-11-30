@@ -67,6 +67,9 @@ function mapSessionRow(row) {
     // روابط BBB المباشرة — الباك اند يُرجع الاثنين للأدمن فقط (ClassSessionResource)
     joinUrlTeacher: row.join_url_teacher ?? null,
     joinUrlStudent: row.join_url_student ?? null,
+    recordingUrl: row.recording_url ?? null,
+    // تقارير الجلسة PDF من BBB — واحد لكل مرة فُتحت فيها غرفتها (للأدمن فقط)
+    bbbReportUrls: row.bbb_report_urls ?? [],
     // نفس قيود RescheduleService::adminReschedule — يُخفي الزر مسبقاً، والباك اند يرفض 422 على أي حال
     canReschedule:
       row.status === 'scheduled' &&
