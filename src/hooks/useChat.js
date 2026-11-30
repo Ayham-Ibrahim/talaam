@@ -195,6 +195,21 @@ export function useOpenConversationWith() {
   });
 }
 
+/** زر "مراسلة" في بطاقة المعلم/الداعم وصفحته — ينشئ المحادثة (للطالب) إن لم تكن قائمة ثم يفتحها */
+export function useStartConversation() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (target) => chatService.startWith(target),
+    onSuccess: (conversation) => {
+      // المحادثة الجديدة لا تصل عبر الـ WebSocket (أُنشئت بلا رسالة) — نحدّث القائمة يدوياً
+      queryClient.setQueryData(queryKeys.chat.conversation(conversation.id), conversation);
+      queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversationsAll() });
+      navigate(`${CHAT_PATH}/${conversation.id}`);
+    },
+  });
+}
+
 /**
  * قناة presence للمحادثة المفتوحة: رسائل/تعديل/حذف/قراءة لحظياً، وهل الطرف الآخر فاتح هذه
  * المحادثة الآن (أعضاء القناة الحاضرون — otherInConversation)، و"يكتب الآن" عبر whisper بلا

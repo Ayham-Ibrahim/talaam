@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
+import { StartChatButton } from "@/components/chat/StartChatButton";
 import { useFavorites, useToggleFavoriteTeacher } from "@/hooks/useFavorites";
 
 /** Figma "Foundation/Blue/Normal" — the design's own base blue, not our usual `primary` token, kept literal to match the reference exactly */
@@ -366,6 +367,8 @@ export function TeacherCard({ teacher, courseMode = false }) {
           }
         />
       </button>
+
+      <StartChatButton teacherId={teacher.id} className="absolute left-14 top-3 z-20" />
 
       <Link
         to={profileHref}

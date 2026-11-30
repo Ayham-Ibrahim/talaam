@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { ReasonModal } from '@/components/dashboard/admin/ReasonModal';
@@ -9,23 +10,32 @@ import { financeService } from '@/services/financeService';
 import { useAuth } from '@/hooks/useAuth';
 import { useT } from '@/hooks/useT';
 import { formatDate } from '@/lib/formatters';
+import { saveBlob } from '@/lib/download';
 
-const STATUS_OPTIONS = ['pending_payment', 'confirmed', 'active', 'completed', 'cancelled', 'expired'];
+const DATE_INPUT_CLASS =
+  'rounded-lg border border-[#E3E3E3] bg-white px-3 py-2.5 text-sm text-ink hover:border-primary/40 focus:border-primary focus:outline-none';
+
+// الحالات التي يضبطها BookingService/SessionService فعلياً — 'active' موجودة في enum الجدول لكن لا شيء يضبطها
+const STATUS_OPTIONS = ['pending_teacher_confirmation', 'pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'];
 
 // حجز بإحدى هذه الحالات لم يُدفع ثمنه فعلياً بعد (BookingPolicy/BookingService::delete
 // يملكان نفس القيد الملزم فعلياً في الباك اند — هذا فقط لإخفاء الزر مبكراً عن حجز مدفوع واضح)
 const PAID_STATUSES = ['confirmed', 'active', 'completed'];
 
-/** قائمة الحجوزات المالية (المبالغ المدفوعة، صافي المعلم، حصة المنصة) — للأدمن والمحاسب بنفس العرض */
+/** قائمة الحجوزات المالية (المبالغ المدفوعة، صافي المعلم/الداعم، حصة المنصة) مع اشتراكات الدعم الأكاديمي — للأدمن والمحاسب بنفس العرض */
 export function FinanceBookingsPage({ variant = 'admin' }) {
   const t = useT();
   const { user } = useAuth();
   const [status, setStatus] = useState('');
+  // تاريخ إنشاء الحجز (عمود "التاريخ")، والحدّان شاملان — Booking::scopeCreatedBetween
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const filters = { status, dateFrom, dateTo };
   const [deleteTarget, setDeleteTarget] = useState(null);
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['finance', 'bookings', status],
-    queryFn: () => financeService.getBookings({ status }),
+    queryKey: ['finance', 'bookings', filters],
+    queryFn: () => financeService.getBookings(filters),
   });
 
   const deleteBooking = useMutation({
@@ -36,6 +46,12 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
     },
   });
 
+  const exportBookings = useMutation({
+    mutationFn: () => financeService.exportBookings(filters),
+    onSuccess: (blob) => saveBlob(blob, 'bookings.xlsx'),
+    onError: (err) => window.alert(err?.message || t('dashboard.financeBookings.exportFailed')),
+  });
+
   if (!user) return <Navigate to="/login" replace />;
 
   const bookings = data?.data ?? [];
@@ -44,18 +60,63 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
   return (
     <AdminDashboardLayout variant={variant}>
       <div className="flex flex-col gap-6">
-        <div className="text-right">
-          <h1 className="text-xl font-bold text-ink">{t('dashboard.financeBookings.title')}</h1>
-          <p className="mt-1 text-sm text-ink-soft">{t('dashboard.financeBookings.subtitle')}</p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="text-right">
+            <h1 className="text-xl font-bold text-ink">{t('dashboard.financeBookings.title')}</h1>
+            <p className="mt-1 text-sm text-ink-soft">{t('dashboard.financeBookings.subtitle')}</p>
+          </div>
+          <button
+            type="button"
+            disabled={exportBookings.isPending}
+            onClick={() => exportBookings.mutate()}
+            className="flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-line/30 disabled:opacity-50"
+          >
+            <Download size={16} />
+            {exportBookings.isPending ? t('dashboard.financeBookings.exporting') : t('dashboard.financeBookings.exportExcel')}
+          </button>
         </div>
 
-        <SmoothSelect
-          className="max-w-xs"
-          value={status}
-          onChange={setStatus}
-          placeholder={t('dashboard.financeBookings.allStatuses')}
-          options={STATUS_OPTIONS.map((value) => ({ value, label: t(`dashboard.financeBookings.statuses.${value}`) }))}
-        />
+        <div className="flex flex-wrap items-end gap-3">
+          <SmoothSelect
+            className="w-full max-w-xs"
+            value={status}
+            onChange={setStatus}
+            placeholder={t('dashboard.financeBookings.allStatuses')}
+            options={STATUS_OPTIONS.map((value) => ({ value, label: t(`dashboard.financeBookings.statuses.${value}`) }))}
+          />
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-primary">
+            {t('dashboard.financeBookings.dateFrom')}
+            <input
+              type="date"
+              value={dateFrom}
+              max={dateTo || undefined}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className={DATE_INPUT_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-primary">
+            {t('dashboard.financeBookings.dateTo')}
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={(e) => setDateTo(e.target.value)}
+              className={DATE_INPUT_CLASS}
+            />
+          </label>
+          {(dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom('');
+                setDateTo('');
+              }}
+              className="py-2.5 text-sm font-medium text-ink-soft hover:text-primary"
+            >
+              {t('dashboard.financeBookings.clearDates')}
+            </button>
+          )}
+        </div>
 
         {isError ? (
           <ErrorState onRetry={refetch} />
@@ -72,31 +133,39 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
             <table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b border-line text-right">
-                  {['reference', 'student', 'teacher', 'package', 'paid', 'teacherNet', 'platform', 'status', 'created'].map((col) => (
-                    <th key={col} className="px-4 py-3 font-bold text-ink">
+                  {['reference', 'student', 'teacher', 'package', 'paid', 'teacherNet', 'platform', 'status', 'created', 'paidAt'].map((col) => (
+                    <th key={col} className="whitespace-nowrap px-4 py-3 font-bold text-ink">
                       {t(`dashboard.financeBookings.cols.${col}`)}
                     </th>
                   ))}
                   {canDelete && (
-                    <th className="px-4 py-3 font-bold text-ink">{t('dashboard.financeBookings.cols.actions')}</th>
+                    <th className="whitespace-nowrap px-4 py-3 font-bold text-ink">{t('dashboard.financeBookings.cols.actions')}</th>
                   )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {bookings.map((b) => (
-                  <tr key={b.id} className="text-right">
-                    <td className="px-4 py-3 font-mono text-xs text-ink-soft" dir="ltr">{b.reference}</td>
-                    <td className="px-4 py-3">{b.student?.user?.name ?? '—'}</td>
-                    <td className="px-4 py-3">{b.teacher?.user?.name ?? '—'}</td>
-                    <td className="px-4 py-3 text-ink-soft">{b.package?.title ?? '—'}</td>
-                    <td className="px-4 py-3 font-semibold text-price">{Number(b.amount_paid ?? 0).toLocaleString('en-US')}</td>
-                    <td className="px-4 py-3 text-ink">{Number(b.teacher_amount ?? 0).toLocaleString('en-US')}</td>
-                    <td className="px-4 py-3 text-success">{Number(b.platform_amount ?? 0).toLocaleString('en-US')}</td>
-                    <td className="px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
-                    <td className="px-4 py-3 text-ink-soft">{formatDate(b.created_at)}</td>
+                  <tr key={`${b.kind}-${b.id}`} className="text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-ink-soft" dir="ltr">{b.reference}</td>
+                    <td className="px-4 py-3">{b.studentName ?? '—'}</td>
+                    <td className="px-4 py-3">{b.providerName ?? '—'}</td>
+                    <td className="min-w-[180px] px-4 py-3 text-ink-soft">
+                      {b.packageTitle ?? '—'}
+                      {b.kind === 'support' && (
+                        <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                          {t('dashboard.financeBookings.academicSupportBadge')}
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-price">{Number(b.amountPaid ?? 0).toLocaleString('en-US')}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink">{Number(b.providerAmount ?? 0).toLocaleString('en-US')}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platformAmount ?? 0).toLocaleString('en-US')}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.createdAt)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmedAt ? formatDate(b.confirmedAt) : '—'}</td>
                     {canDelete && (
                       <td className="px-4 py-3">
-                        {!PAID_STATUSES.includes(b.status) && (
+                        {b.kind === 'booking' && !PAID_STATUSES.includes(b.status) && (
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(b.id)}

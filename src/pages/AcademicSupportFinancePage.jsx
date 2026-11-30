@@ -240,7 +240,7 @@ export function AcademicSupportFinancePage({ variant = 'admin' }) {
               onExport={() => handleExport('supporters')}
               exporting={exportingSheet === 'supporters'}
               hint={appliedFilters.supporterId ? null : t('dashboard.academicSupportFinance.supportersHint')}
-              columns={['supporter', 'packagesCount', 'subjects', 'purchasesCount', 'studentsPaid', 'discount', 'supporterAmount', 'platformAmount']}
+              columns={['supporter', 'packagesCount', 'subjects', 'purchasesCount', 'studentsPaid', 'discount', 'supporterAmount', 'platformAmount', 'lastBookedAt', 'lastConfirmedAt']}
               minWidth={1000}
             >
               {supporters.map((row, i) => (
@@ -262,6 +262,8 @@ export function AcademicSupportFinancePage({ variant = 'admin' }) {
                   <td className={cell}>{formatPrice(row.discountAmount)}</td>
                   <td className="px-4 py-3 font-semibold text-[#B7791F]">{formatPrice(row.supporterAmount)}</td>
                   <td className={`px-4 py-3 font-semibold ${amountClass(row.platformAmount)}`}>{formatPrice(row.platformAmount)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{row.lastBookedAt ?? '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{row.lastConfirmedAt ?? '—'}</td>
                 </tr>
               ))}
             </ReportTable>
@@ -297,13 +299,12 @@ export function AcademicSupportFinancePage({ variant = 'admin' }) {
               title={t('dashboard.academicSupportFinance.purchasesTitle')}
               onExport={() => handleExport('purchases')}
               exporting={exportingSheet === 'purchases'}
-              columns={['purchaseId', 'date', 'student', 'supporter', 'package', 'subjects', 'listPrice', 'discount', 'amountPaid', 'supporterAmount', 'platformAmount']}
-              minWidth={1250}
+              columns={['purchaseId', 'student', 'supporter', 'package', 'subjects', 'listPrice', 'discount', 'amountPaid', 'supporterAmount', 'platformAmount', 'bookedAt', 'date']}
+              minWidth={1400}
             >
               {purchases.map((row, i) => (
                 <tr key={row.purchaseId} className={rowClass(i)}>
                   <td className={cell}>#{row.purchaseId}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{row.confirmedAt ?? '—'}</td>
                   <td className="px-4 py-3 text-ink">{row.studentName ?? '—'}</td>
                   <td className={cell}>{row.supporterName ?? '—'}</td>
                   <td className={cell}>{row.packageTitle ?? '—'}</td>
@@ -313,6 +314,8 @@ export function AcademicSupportFinancePage({ variant = 'admin' }) {
                   <td className="px-4 py-3 font-semibold text-ink">{formatPrice(row.amountPaid)}</td>
                   <td className="px-4 py-3 font-semibold text-[#B7791F]">{formatPrice(row.supporterAmount)}</td>
                   <td className={`px-4 py-3 font-semibold ${amountClass(row.platformAmount)}`}>{formatPrice(row.platformAmount)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{row.bookedAt ?? '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{row.confirmedAt ?? '—'}</td>
                 </tr>
               ))}
             </ReportTable>

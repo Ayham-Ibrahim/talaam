@@ -3,6 +3,7 @@ import { GraduationCap, BookOpen } from 'lucide-react';
 import { Skeleton } from '@/components/ui';
 import { QUALIFICATION_LABELS, EXPERIENCE_LABELS_SHORT } from '@/services/teacherService';
 import { useT } from '@/hooks/useT';
+import { StartChatButton } from '@/components/chat/StartChatButton';
 
 /** نفس لوحة ألوان بطاقة المعلم (TeacherCard.jsx) حرفياً — تناسق بصري بين الكيانين */
 const BLUE = '#4B6898';
@@ -131,12 +132,20 @@ export function AcademicSupporterCard({ supporter }) {
               </span>
             )}
 
-            <span
-              className="inline-flex w-full items-center justify-center whitespace-normal rounded-xl px-2 py-1.5 text-xs font-medium text-white transition-opacity duration-200 group-hover:opacity-90 sm:whitespace-nowrap sm:px-4 sm:py-2 sm:text-sm"
-              style={{ background: BLUE }}
-            >
-              {t('academicSupporter.browse.viewProfile')}
-            </span>
+            {/* زر المحادثة بجانب "عرض الملف الشخصي" — handleClick فيه يمنع انتقال الرابط المحيط */}
+            <div className="flex w-full items-stretch gap-2">
+              <span
+                className="inline-flex flex-1 items-center justify-center whitespace-normal rounded-xl px-2 py-1.5 text-xs font-medium text-white transition-opacity duration-200 group-hover:opacity-90 sm:whitespace-nowrap sm:px-4 sm:py-2 sm:text-sm"
+                style={{ background: BLUE }}
+              >
+                {t('academicSupporter.browse.viewProfile')}
+              </span>
+              <StartChatButton
+                academicSupporterId={supporter.id}
+                className="relative flex"
+                buttonClassName="flex aspect-square h-full min-h-8 items-center justify-center rounded-xl border border-[#10B981]/40 bg-[#10B981]/10 text-[#059669] transition-colors duration-200 hover:bg-[#10B981] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/50 disabled:opacity-50"
+              />
+            </div>
           </div>
         </div>
 

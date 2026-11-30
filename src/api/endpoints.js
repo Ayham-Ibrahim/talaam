@@ -101,6 +101,7 @@ export const endpoints = {
   },
   bookings: {
     list: '/bookings',
+    export: '/bookings/export',
     detail: (id) => `/bookings/${id}`,
     createIndividual: (packageId) => `/packages/${packageId}/bookings/individual`,
     createGroup: (packageId) => `/packages/${packageId}/bookings/group`,
@@ -142,6 +143,7 @@ export const endpoints = {
   },
   supportPackagePurchases: {
     list: '/support-package-purchases',
+    finance: '/support-package-purchases/finance',
     detail: (id) => `/support-package-purchases/${id}`,
     checkout: (id) => `/support-package-purchases/${id}/checkout`,
     invoice: (id) => `/support-package-purchases/${id}/invoice`,
