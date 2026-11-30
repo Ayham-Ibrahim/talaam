@@ -7,11 +7,13 @@ import {
   CalendarDays,
   CalendarPlus,
   ChevronLeft,
+  FileText,
   ChevronRight,
   GraduationCap,
   Link2,
   ListFilter,
   Paperclip,
+  PlayCircle,
   RotateCcw,
 } from 'lucide-react';
 import { Pagination } from '@/components/dashboard/Pagination';
@@ -398,6 +400,20 @@ function SessionActions({ session, onShowLinks, onShowAttachments, onReschedule,
           {t('dashboard.adminSessions.links')}
         </button>
       )}
+      {session.recordingUrl && (
+        <a href={session.recordingUrl} target="_blank" rel="noopener noreferrer" className={ACTION_BUTTON_CLASS}>
+          <PlayCircle size={14} />
+          {t('dashboard.adminSessions.recording')}
+        </a>
+      )}
+      {/* تقرير BBB PDF (الحضور والتفاعل) — يظهر بعد معالجة التسجيل، مرقّماً إن فُتحت الغرفة أكثر من مرة */}
+      {session.bbbReportUrls.map((url, i) => (
+        <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={ACTION_BUTTON_CLASS}>
+          <FileText size={14} />
+          {t('dashboard.adminSessions.bbbReport')}
+          {session.bbbReportUrls.length > 1 && ` ${i + 1}`}
+        </a>
+      ))}
       {session.canReschedule ? (
         <button type="button" onClick={onReschedule} className={ACTION_BUTTON_CLASS}>
           <CalendarClock size={14} />
