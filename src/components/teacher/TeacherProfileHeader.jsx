@@ -116,21 +116,26 @@ export function TeacherProfileHeader({
       icon: CalendarCheck,
       label: t("teacher.stats.experience"),
       value: teacher.experienceShort || teacher.experienceLabel,
+      orderClass: "order-1",
     },
     teacher.completedSessions > 0 && {
       icon: Layers,
       label: t("teacher.stats.completedSessions"),
       value: `+${fmt(teacher.completedSessions)}`,
+      orderClass: "order-2",
+    },
+    // على md/sm تُجمَّع هذه بجانب الخبرة/الجلسات المكتملة، وتبقى آخر عنصر كما كانت على lg
+    teacher.satisfactionRate != null && {
+      icon: GraduationCap,
+      label: t("teacher.stats.retention"),
+      value: `${teacher.satisfactionRate}%`,
+      orderClass: "order-3 lg:order-4",
     },
     teachingType && {
       icon: BookOpen,
       label: t("teacher.stats.teachingType"),
       value: teachingType,
-    },
-    teacher.satisfactionRate != null && {
-      icon: GraduationCap,
-      label: t("teacher.stats.retention"),
-      value: `${teacher.satisfactionRate}%`,
+      orderClass: "order-4 lg:order-3",
     },
   ].filter(Boolean);
 
@@ -158,8 +163,12 @@ export function TeacherProfileHeader({
 
       <div className="relative z-10 flex flex-col items-stretch gap-8 p-6 pb-9 sm:p-10 sm:pb-12 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         {/* ── Text column — start side ─── */}
-        <div className="flex flex-1 flex-col items-start gap-4 text-start">
-          <div className="flex w-full items-center justify-between gap-3">
+        {/* "contents" on sm/md dissolves this wrapper so the badges row and the
+            info block become independent flex items of the outer container —
+            letting the photo slot between them via `order`. On lg it becomes a
+            real flex column again, reproducing the original side-by-side layout. */}
+        <div className="contents lg:flex lg:flex-1 lg:flex-col lg:items-start lg:gap-4 lg:text-start">
+          <div className="order-1 flex w-full items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               {teacher.isVerified && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#0E1A4D] backdrop-blur-sm">
@@ -206,50 +215,53 @@ export function TeacherProfileHeader({
             )}
           </div>
 
-          <div>
-            <h1 className="text-[28px] font-bold leading-tight text-white sm:text-[36px]">
-              {teacher.name}
-            </h1>
-            {subtitleBits.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/75 sm:text-base">
-                {subtitleBits.map(({ icon: Icon, text, iconClass }, i) => (
-                  <span key={i} className="flex items-center gap-3.5">
-                    {i > 0 && <span className="h-3.5 w-px bg-white/25" />}
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon
-                        size={16}
-                        className={iconClass ?? "text-[#5FE4FF]"}
-                        strokeWidth={2}
-                      />
-                      {text}
+          {/* info block: name + subtitle + stats — order-3 keeps it after the photo on sm/md */}
+          <div className="order-3 flex flex-1 flex-col items-start gap-4 text-start">
+            <div>
+              <h1 className="text-[28px] font-bold leading-tight text-white sm:text-[36px]">
+                {teacher.name}
+              </h1>
+              {subtitleBits.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/75 sm:text-base">
+                  {subtitleBits.map(({ icon: Icon, text, iconClass }, i) => (
+                    <span key={i} className="flex items-center gap-3.5">
+                      {i > 0 && <span className="h-3.5 w-px bg-white/25" />}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon
+                          size={16}
+                          className={iconClass ?? "text-[#5FE4FF]"}
+                          strokeWidth={2}
+                        />
+                        {text}
+                      </span>
                     </span>
-                  </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {bullets.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-4 sm:gap-x-8">
+                {bullets.map(({ icon: Icon, label, value, orderClass }) => (
+                  <div key={label} className={`flex items-center gap-2.5 ${orderClass}`}>
+                    <span className="flex items-center justify-center text-[#5FE4FF] lg:h-9 lg:w-9 lg:shrink-0 lg:rounded-full lg:bg-white/10 lg:ring-1 lg:ring-white/20">
+                      <Icon size={18} strokeWidth={2} />
+                    </span>
+                    <span className="flex flex-col leading-tight">
+                      <span className="text-sm font-bold text-white">
+                        {value}
+                      </span>
+                      <span className="text-xs text-white/60">{label}</span>
+                    </span>
+                  </div>
                 ))}
               </div>
             )}
           </div>
-
-          {bullets.length > 0 && (
-            <div className="mt-1 grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-8">
-              {bullets.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#5FE4FF] ring-1 ring-white/20">
-                    <Icon size={18} strokeWidth={2} />
-                  </span>
-                  <span className="flex flex-col leading-tight">
-                    <span className="text-sm font-bold text-white">
-                      {value}
-                    </span>
-                    <span className="text-xs text-white/60">{label}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* ── Photo column ── */}
-        <div className="relative mx-auto h-[220px] w-[220px] shrink-0 sm:h-[260px] sm:w-[260px] lg:mx-0 lg:me-6">
+        <div className="relative order-2 mx-auto h-[220px] w-[220px] shrink-0 sm:h-[260px] sm:w-[260px] lg:order-none lg:mx-0 lg:me-6">
           <div className="absolute inset-[-14px] rounded-full bg-[#38E0FF]/25 blur-3xl motion-safe:animate-glow-pulse" />
 
           <div className="absolute inset-0 hidden sm:block">
