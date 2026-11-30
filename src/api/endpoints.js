@@ -143,6 +143,7 @@ export const endpoints = {
   },
   supportPackagePurchases: {
     list: '/support-package-purchases',
+    finance: '/support-package-purchases/finance',
     detail: (id) => `/support-package-purchases/${id}`,
     checkout: (id) => `/support-package-purchases/${id}/checkout`,
     invoice: (id) => `/support-package-purchases/${id}/invoice`,
