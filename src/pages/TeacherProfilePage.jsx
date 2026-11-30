@@ -31,6 +31,7 @@ import { useT } from '@/hooks/useT';
 import { useProfileT } from '@/hooks/useProfileT';
 import { trackViewContent } from '@/lib/metaPixel';
 import { gtmViewItem } from '@/lib/gtm';
+import { teacherProfilePath } from '@/lib/teacherPath';
 
 
 /** عنوان ووصف Meta من بيانات المعلم الحقيقية فقط — مادة/مدينة/منهج/لغات/خبرة، لا نص عام مكرر لكل معلم */
@@ -61,23 +62,25 @@ function buildTeacherSeo(teacher) {
 
 export function TeacherProfilePage() {
   const t = useT();
+  // slug المعلم (أو معرّفه الرقمي في الروابط القديمة) — الباك يقبل الاثنين في كل مسارات /teachers/{teacher} العامة
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const { data: favorites } = useFavorites();
   const toggleFavoriteTeacher = useToggleFavoriteTeacher();
-  const isFavorite = (favorites ?? []).some((f) => f.kind === 'teacher' && f.id === Number(id));
+
+  const { data: teacher, isLoading: teacherLoading, isError: teacherError, refetch: refetchTeacher } = useTeacher(id);
+  const teacherId = teacher?.id;
+  const isFavorite = (favorites ?? []).some((f) => f.kind === 'teacher' && f.id === teacherId);
 
   const handleToggleFavorite = () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: location } });
       return;
     }
-    toggleFavoriteTeacher.mutate(Number(id));
+    toggleFavoriteTeacher.mutate(teacherId);
   };
-
-  const { data: teacher, isLoading: teacherLoading, isError: teacherError, refetch: refetchTeacher } = useTeacher(id);
   const isCenter = teacher?.type === 'training_center';
   // المدرس الجامعي قد يقدّم دورات تدريبية إضافة لباقاته
   const offersCourses = isCenter || teacher?.type === 'university';
@@ -109,7 +112,7 @@ export function TeacherProfilePage() {
   const createTeacherReview = useCreateTeacherReview();
   const [isRatingOpen, setIsRatingOpen] = useState(false);
 
-  const myFreeReview = (myReviews ?? []).find((r) => r.teacherId === Number(id) && r.classSessionId === null) ?? null;
+  const myFreeReview = (myReviews ?? []).find((r) => r.teacherId === teacherId && r.classSessionId === null) ?? null;
 
   const [selectedPackageId, setSelectedPackageId] = useState(null);
   const [supportPackageToBuy, setSupportPackageToBuy] = useState(null);
@@ -144,6 +147,14 @@ export function TeacherProfilePage() {
     trackViewContent(content);
     gtmViewItem(content);
   }, [teacher?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // الروابط القديمة /teacher/{id} (إعلانات ورسائل منشورة) تُستبدل بالـ slug مع الإبقاء
+  // على query/hash (UTM وغيرها) — replace كي لا يعود زر الرجوع للرابط الرقمي
+  useEffect(() => {
+    if (teacher?.slug && id !== teacher.slug) {
+      navigate({ pathname: teacherProfilePath(teacher), search: location.search, hash: location.hash }, { replace: true });
+    }
+  }, [teacher?.slug, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // الدورة بلا صفحة مستقلة — تُعرض في Drawer عند اختيارها، فاختيارها هو "مشاهدتها"
   useEffect(() => {
@@ -186,7 +197,7 @@ export function TeacherProfilePage() {
       <Seo
         title={title}
         description={description}
-        path={`/teacher/${id}`}
+        path={teacherProfilePath(teacher)}
         image={teacher.avatar}
         type="profile"
         jsonLd={[
@@ -194,7 +205,7 @@ export function TeacherProfilePage() {
           breadcrumbJsonLd([
             { name: 'الرئيسية', path: '/' },
             { name: 'ابحث عن معلم', path: '/search' },
-            { name: teacher.name, path: `/teacher/${id}` },
+            { name: teacher.name, path: teacherProfilePath(teacher) },
           ]),
           ...(faqJsonLd(teacher.faqs) ? [faqJsonLd(teacher.faqs)] : []),
         ]}
@@ -231,7 +242,7 @@ export function TeacherProfilePage() {
             refetch={refetchPackages}
             selectedPackageId={selectedPackageId}
             onSelect={(pkg) => setSelectedPackageId(pkg.id)}
-            teacherId={id}
+            teacherId={teacher.slug || teacherId}
           />
         )}
 
@@ -323,7 +334,7 @@ export function TeacherProfilePage() {
           error={createTeacherReview.isError ? createTeacherReview.error : null}
           onSubmit={({ rating, comment }) =>
             createTeacherReview.mutate(
-              { teacherId: Number(id), rating, comment },
+              { teacherId, rating, comment },
               { onSuccess: () => setIsRatingOpen(false) },
             )
           }
