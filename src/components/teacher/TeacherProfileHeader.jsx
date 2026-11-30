@@ -137,6 +137,7 @@ export function TeacherProfileHeader({
       label: t("teacher.stats.teachingType"),
       value: teachingType,
       orderClass: "order-4 lg:order-3",
+      hideIconLabelOnMobile: true,
     },
   ].filter(Boolean);
 
@@ -169,10 +170,10 @@ export function TeacherProfileHeader({
             letting the photo slot between them via `order`. On lg it becomes a
             real flex column again, reproducing the original side-by-side layout. */}
         <div className="contents lg:flex lg:flex-1 lg:flex-col lg:items-start lg:gap-4 lg:text-start">
-          <div className="order-1 flex w-full items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="order-1 mt-14 flex w-full items-center justify-center gap-3 lg:mt-0 lg:justify-between">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
               {teacher.isVerified && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#0E1A4D] backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-2xl bg-[linear-gradient(270deg,#3AD8FF,#6C63FF,#3AD8FF)] bg-[length:200%_auto] px-3.5 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(58,216,255,0.45)] motion-safe:animate-[gradient-x_3s_ease_infinite] lg:animate-none lg:rounded-full lg:bg-none lg:bg-white/90 lg:px-3 lg:py-1 lg:text-[#0E1A4D] lg:shadow-none lg:backdrop-blur-sm">
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#2E9E6B]">
                     <Check size={11} className="text-white" strokeWidth={3} />
                   </span>
@@ -192,13 +193,13 @@ export function TeacherProfileHeader({
                 <span>{t("teacher.rateTeacher")}</span>
               </button>
 
-              {/* Share Profile - Neon Squircle with Text & Wave Gradient Animation */}
+              {/* Share Profile - Neon Squircle with Text & Wave Gradient Animation — على الموبايل تظهر كأيقونة مجاورة للتشات بدلاً من هذا الزر، راجع المجموعة أسفل */}
               <button
                 type="button"
                 onClick={handleShare}
                 aria-label={t("teacher.shareProfile")}
                 title={t("teacher.shareProfile")}
-                className="inline-flex items-center gap-2 rounded-2xl bg-[linear-gradient(270deg,#3AD8FF,#6C63FF,#3AD8FF)] bg-[length:200%_auto] px-3.5 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(58,216,255,0.45)] transition-all hover:scale-105 hover:shadow-[0_0_25px_rgba(108,99,255,0.65)] motion-safe:animate-[gradient-x_3s_ease_infinite]"
+                className="hidden items-center gap-2 rounded-2xl bg-[linear-gradient(270deg,#3AD8FF,#6C63FF,#3AD8FF)] bg-[length:200%_auto] px-3.5 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(58,216,255,0.45)] transition-all hover:scale-105 hover:shadow-[0_0_25px_rgba(108,99,255,0.65)] motion-safe:animate-[gradient-x_3s_ease_infinite] sm:inline-flex"
               >
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
                   <Share2 size={14} />
@@ -207,26 +208,46 @@ export function TeacherProfileHeader({
               </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2.5">
-              <StartChatButton teacherId={teacher.id} variant="neon" />
+            {/* مثبّت أعلى اليسار فعلياً (left-*، لا start-* المنطقي) على sm/md بغض النظر عن
+                اتجاه RTL، بينما باقي عناصر الهيدر تصير بالمنتصف؛ على lg يرجع لتدفقه
+                الطبيعي جنب باقي الشارات */}
+            <div className="absolute left-4 top-4 z-20 flex shrink-0 items-center gap-2.5 sm:left-6 sm:top-6 lg:static lg:left-auto lg:top-auto">
+              <StartChatButton
+                teacherId={teacher.id}
+                variant="neon"
+                className="max-[639px]:[&_button]:!border-transparent max-[639px]:[&_button]:!bg-none max-[639px]:[&_button]:!bg-white/15 max-[639px]:[&_button]:!shadow-none max-[639px]:[&_button>span]:!bg-transparent max-[639px]:[&_svg]:!h-5 max-[639px]:[&_svg]:!w-5 max-[639px]:[&_svg]:!text-white"
+              />
               {onToggleFavorite && (
                 <FavoriteButton
                   active={isFavorite}
                   onClick={onToggleFavorite}
-                  className="!bg-white/15 [&_svg]:!text-white"
+                  className={`!bg-white/15 [&_svg]:!text-white max-[639px]:[&_svg]:!h-5 max-[639px]:[&_svg]:!w-5 ${
+                    isFavorite ? "max-[639px]:[&_svg]:!fill-accent-pink max-[639px]:[&_svg]:!text-accent-pink" : ""
+                  }`}
                 />
               )}
+
+              {/* نسخة أيقونة فقط من "مشاركة الملف الشخصي" — على الموبايل فقط، جنب التشات/المفضلة */}
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label={t("teacher.shareProfile")}
+                title={t("teacher.shareProfile")}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-transform hover:scale-110 sm:hidden"
+              >
+                <Share2 size={20} />
+              </button>
             </div>
           </div>
 
           {/* info block: name + subtitle + stats — order-3 keeps it after the photo on sm/md */}
-          <div className="order-3 flex flex-1 flex-col items-start gap-4 text-start">
+          <div className="order-3 flex flex-1 flex-col items-center gap-4 text-center lg:items-start lg:text-start">
             <div>
               <h1 className="text-[28px] font-bold leading-tight text-white sm:text-[36px]">
                 {teacher.name}
               </h1>
               {subtitleBits.length > 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/75 sm:text-base">
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/75 sm:text-base lg:justify-start">
                   {subtitleBits.map(({ icon: Icon, text, iconClass }, i) => (
                     <span key={i} className="flex items-center gap-3.5">
                       {i > 0 && <span className="h-3.5 w-px bg-white/25" />}
@@ -245,17 +266,25 @@ export function TeacherProfileHeader({
             </div>
 
             {bullets.length > 0 && (
-              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-4 sm:gap-x-8">
-                {bullets.map(({ icon: Icon, label, value, orderClass }) => (
-                  <div key={label} className={`flex items-center gap-2.5 ${orderClass}`}>
-                    <span className="flex items-center justify-center text-[#5FE4FF] lg:h-9 lg:w-9 lg:shrink-0 lg:rounded-full lg:bg-white/10 lg:ring-1 lg:ring-white/20">
+              <div className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-4 sm:gap-x-8 lg:justify-start">
+                {bullets.map(({ icon: Icon, label, value, orderClass, hideIconLabelOnMobile }) => (
+                  <div key={label} className={`flex items-start gap-2.5 lg:items-center ${orderClass}`}>
+                    <span
+                      className={`items-center justify-center text-[#5FE4FF] lg:flex lg:h-9 lg:w-9 lg:shrink-0 lg:rounded-full lg:bg-white/10 lg:ring-1 lg:ring-white/20 ${
+                        hideIconLabelOnMobile ? "hidden sm:flex" : "flex"
+                      }`}
+                    >
                       <Icon size={18} strokeWidth={2} />
                     </span>
                     <span className="flex flex-col leading-tight">
-                      <span className="text-sm font-bold text-white">
+                      <span
+                        className={`text-sm font-bold text-white ${hideIconLabelOnMobile ? "max-[639px]:font-normal" : ""}`}
+                      >
                         {value}
                       </span>
-                      <span className="text-xs text-white/60">{label}</span>
+                      <span className={`text-xs text-white/60 ${hideIconLabelOnMobile ? "hidden sm:inline" : ""}`}>
+                        {label}
+                      </span>
                     </span>
                   </div>
                 ))}
