@@ -23,14 +23,6 @@ function useInvalidatePayouts() {
   return () => queryClient.invalidateQueries({ queryKey: ['admin', 'payouts'] });
 }
 
-export function useGeneratePayouts() {
-  const invalidate = useInvalidatePayouts();
-  return useMutation({
-    mutationFn: () => adminPayoutsService.generatePayouts(),
-    onSuccess: invalidate,
-  });
-}
-
 export function useMarkPayoutPaid() {
   const invalidate = useInvalidatePayouts();
   return useMutation({
