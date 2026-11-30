@@ -42,7 +42,8 @@ async function fetchAllVerifiedTeacherIds() {
     }
     const json = await res.json();
     for (const teacher of json.data ?? []) {
-      ids.push(teacher.id);
+      // الـ slug هو الرابط العام للملف (لا المعرّف الرقمي) — الرقم احتياط لباك أقدم فقط
+      ids.push(teacher.slug || teacher.id);
     }
     lastPage = json.meta?.last_page ?? 1;
     page++;

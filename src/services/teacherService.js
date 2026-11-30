@@ -42,6 +42,7 @@ function formatDuration(seconds) {
 function mapSearchResult(raw) {
   return {
     id: raw.id,
+    slug: raw.slug ?? null,
     name: raw.user?.name,
     avatar: raw.user?.avatar_path,
     isVerified: true, // endpoint only ever returns status=verified
@@ -69,6 +70,7 @@ function mapSearchResult(raw) {
 function mapPublicProfile(raw) {
   return {
     id: raw.id,
+    slug: raw.slug ?? null,
     name: raw.user?.name,
     avatar: raw.user?.avatar_path,
     timezone: raw.user?.timezone,

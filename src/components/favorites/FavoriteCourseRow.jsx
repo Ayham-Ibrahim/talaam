@@ -4,6 +4,7 @@ import { Card, Avatar, Button } from '@/components/ui';
 import { useCurrencyStore } from '@/store';
 import { formatPrice } from '@/lib/currency';
 import { useT } from '@/hooks/useT';
+import { teacherProfilePath } from '@/lib/teacherPath';
 
 /**
  * A course has no standalone detail page — it only ever renders inside its
@@ -42,7 +43,7 @@ export function FavoriteCourseRow({ course, onRemove }) {
         )}
         {course.teacherId && (
           <div className="mt-1 flex items-center gap-3">
-            <Link to={`/teacher/${course.teacherId}`}>
+            <Link to={teacherProfilePath({ id: course.teacherId, slug: course.teacherSlug })}>
               <Button variant="outline" size="sm">
                 {t('favorites.viewCourse')}
               </Button>
