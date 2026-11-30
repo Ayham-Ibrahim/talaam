@@ -22,7 +22,7 @@ const STATUS_OPTIONS = ['pending_teacher_confirmation', 'pending_payment', 'conf
 // يملكان نفس القيد الملزم فعلياً في الباك اند — هذا فقط لإخفاء الزر مبكراً عن حجز مدفوع واضح)
 const PAID_STATUSES = ['confirmed', 'active', 'completed'];
 
-/** قائمة الحجوزات المالية (المبالغ المدفوعة، صافي المعلم، حصة المنصة) — للأدمن والمحاسب بنفس العرض */
+/** قائمة الحجوزات المالية (المبالغ المدفوعة، صافي المعلم/الداعم، حصة المنصة) مع اشتراكات الدعم الأكاديمي — للأدمن والمحاسب بنفس العرض */
 export function FinanceBookingsPage({ variant = 'admin' }) {
   const t = useT();
   const { user } = useAuth();
@@ -145,20 +145,27 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
               </thead>
               <tbody className="divide-y divide-line">
                 {bookings.map((b) => (
-                  <tr key={b.id} className="text-right">
+                  <tr key={`${b.kind}-${b.id}`} className="text-right">
                     <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-ink-soft" dir="ltr">{b.reference}</td>
-                    <td className="px-4 py-3">{b.student?.user?.name ?? '—'}</td>
-                    <td className="px-4 py-3">{b.teacher?.user?.name ?? '—'}</td>
-                    <td className="min-w-[180px] px-4 py-3 text-ink-soft">{b.package?.title ?? '—'}</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-price">{Number(b.amount_paid ?? 0).toLocaleString('en-US')}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink">{Number(b.teacher_amount ?? 0).toLocaleString('en-US')}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platform_amount ?? 0).toLocaleString('en-US')}</td>
+                    <td className="px-4 py-3">{b.studentName ?? '—'}</td>
+                    <td className="px-4 py-3">{b.providerName ?? '—'}</td>
+                    <td className="min-w-[180px] px-4 py-3 text-ink-soft">
+                      {b.packageTitle ?? '—'}
+                      {b.kind === 'support' && (
+                        <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                          {t('dashboard.financeBookings.academicSupportBadge')}
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-price">{Number(b.amountPaid ?? 0).toLocaleString('en-US')}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink">{Number(b.providerAmount ?? 0).toLocaleString('en-US')}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platformAmount ?? 0).toLocaleString('en-US')}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.created_at)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmed_at ? formatDate(b.confirmed_at) : '—'}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.createdAt)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmedAt ? formatDate(b.confirmedAt) : '—'}</td>
                     {canDelete && (
                       <td className="px-4 py-3">
-                        {!PAID_STATUSES.includes(b.status) && (
+                        {b.kind === 'booking' && !PAID_STATUSES.includes(b.status) && (
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(b.id)}
