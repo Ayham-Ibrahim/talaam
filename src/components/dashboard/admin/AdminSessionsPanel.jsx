@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ATTENDANCE_STYLES, NO_ATTENDANCE_STATUSES, attendanceState as attendanceStateFor } from '@/lib/sessionAttendance';
 import {
   ArrowDownWideNarrow,
@@ -6,6 +7,7 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarPlus,
+  ChevronDown,
   ChevronLeft,
   FileText,
   ChevronRight,
@@ -384,49 +386,131 @@ function AttendanceCell({ session, studentId, t }) {
 const ACTION_BUTTON_CLASS =
   'inline-flex items-center gap-1.5 rounded-xl border border-primary bg-[#EDF0F5] px-3 py-2 text-xs font-medium text-primary hover:bg-primary/10';
 
-/** روابط BBB تُعرض بكل حالات الجلسة طالما أُنشئت غرفتها */
-function SessionActions({ session, onShowLinks, onShowAttachments, onReschedule, onCreateMakeup, t }) {
-  const showLinks = Boolean(session.joinUrlTeacher || session.joinUrlStudent);
+const MENU_ITEM_CLASS = 'flex w-full items-center gap-2 px-4 py-2.5 text-right text-sm text-ink hover:bg-[#EDF0F5] hover:text-primary';
+
+const MENU_WIDTH = 210;
+
+/**
+ * الجدول داخل overflow-x-auto فيقصّ أي قائمة مطلقة الموضع داخله — تُرسم القائمة في body
+ * (portal) بموضع fixed محسوب من الزر، وتفتح للأعلى إن لم يتسع ما تحته، وتُغلق بالتمرير.
+ */
+function ActionsMenu({ items, t }) {
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+  const [position, setPosition] = useState(null);
+
+  useEffect(() => {
+    if (!position) return undefined;
+    const close = () => setPosition(null);
+    const handleClickOutside = (e) => {
+      if (!menuRef.current?.contains(e.target) && !buttonRef.current?.contains(e.target)) close();
+    };
+    const handleKey = (e) => e.key === 'Escape' && close();
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [position]);
+
+  const toggle = () => {
+    if (position) {
+      setPosition(null);
+      return;
+    }
+    const rect = buttonRef.current.getBoundingClientRect();
+    const left = Math.min(Math.max(8, rect.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8);
+    const estimatedHeight = items.length * 42 + 12;
+    setPosition(
+      window.innerHeight - rect.bottom < estimatedHeight && rect.top > estimatedHeight
+        ? { left, bottom: window.innerHeight - rect.top + 4 }
+        : { left, top: rect.bottom + 4 },
+    );
+  };
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      <button type="button" onClick={onShowAttachments} className={ACTION_BUTTON_CLASS}>
-        <Paperclip size={14} />
-        {t('dashboard.sessionAttachments.button')}
+    <>
+      <button ref={buttonRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={Boolean(position)} className={ACTION_BUTTON_CLASS}>
+        {t('dashboard.adminSessions.colActions')}
+        <ChevronDown size={14} className={position ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </button>
-      {showLinks && (
-        <button type="button" onClick={onShowLinks} className={ACTION_BUTTON_CLASS}>
-          <Link2 size={14} />
-          {t('dashboard.adminSessions.links')}
-        </button>
-      )}
-      {session.recordingUrl && (
-        <a href={session.recordingUrl} target="_blank" rel="noopener noreferrer" className={ACTION_BUTTON_CLASS}>
-          <PlayCircle size={14} />
-          {t('dashboard.adminSessions.recording')}
-        </a>
-      )}
-      {/* تقرير BBB PDF (الحضور والتفاعل) — يظهر بعد معالجة التسجيل، مرقّماً إن فُتحت الغرفة أكثر من مرة */}
-      {session.bbbReportUrls.map((url, i) => (
-        <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={ACTION_BUTTON_CLASS}>
-          <FileText size={14} />
-          {t('dashboard.adminSessions.bbbReport')}
-          {session.bbbReportUrls.length > 1 && ` ${i + 1}`}
-        </a>
-      ))}
-      {session.canReschedule ? (
-        <button type="button" onClick={onReschedule} className={ACTION_BUTTON_CLASS}>
-          <CalendarClock size={14} />
-          {t('dashboard.adminSessions.reschedule')}
-        </button>
-      ) : session.canCreateMakeup ? (
-        <button type="button" onClick={onCreateMakeup} className={ACTION_BUTTON_CLASS}>
-          <CalendarPlus size={14} />
-          {t('dashboard.adminSessions.createMakeup')}
-        </button>
-      ) : session.hasMakeup ? (
+      {position &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            dir="rtl"
+            style={{ ...position, width: MENU_WIDTH }}
+            className="fixed z-50 overflow-hidden rounded-xl border border-line bg-white py-1.5 shadow-lift"
+          >
+            {items.map(({ key, icon: Icon, label, onClick, href }) =>
+              href ? (
+                <a key={key} role="menuitem" href={href} target="_blank" rel="noopener noreferrer" onClick={() => setPosition(null)} className={MENU_ITEM_CLASS}>
+                  <Icon size={16} className="shrink-0 text-primary" />
+                  {label}
+                </a>
+              ) : (
+                <button
+                  key={key}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setPosition(null);
+                    onClick();
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  <Icon size={16} className="shrink-0 text-primary" />
+                  {label}
+                </button>
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/** روابط BBB تُعرض بكل حالات الجلسة طالما أُنشئت غرفتها */
+function SessionActions({ session, onShowLinks, onShowAttachments, onReschedule, onCreateMakeup, t }) {
+  const items = [
+    { key: 'attachments', icon: Paperclip, label: t('dashboard.sessionAttachments.button'), onClick: onShowAttachments },
+    (session.joinUrlTeacher || session.joinUrlStudent) && {
+      key: 'links',
+      icon: Link2,
+      label: t('dashboard.adminSessions.links'),
+      onClick: onShowLinks,
+    },
+    session.recordingUrl && { key: 'recording', icon: PlayCircle, label: t('dashboard.adminSessions.recording'), href: session.recordingUrl },
+    // تقرير BBB PDF (الحضور والتفاعل) — يظهر بعد معالجة التسجيل، مرقّماً إن فُتحت الغرفة أكثر من مرة
+    ...session.bbbReportUrls.map((url, i) => ({
+      key: `report-${url}`,
+      icon: FileText,
+      label: `${t('dashboard.adminSessions.bbbReport')}${session.bbbReportUrls.length > 1 ? ` ${i + 1}` : ''}`,
+      href: url,
+    })),
+    session.canReschedule
+      ? { key: 'reschedule', icon: CalendarClock, label: t('dashboard.adminSessions.reschedule'), onClick: onReschedule }
+      : session.canCreateMakeup && {
+          key: 'makeup',
+          icon: CalendarPlus,
+          label: t('dashboard.adminSessions.createMakeup'),
+          onClick: onCreateMakeup,
+        },
+  ].filter(Boolean);
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <ActionsMenu items={items} t={t} />
+      {!session.canReschedule && !session.canCreateMakeup && session.hasMakeup && (
         <span className="text-xs font-medium text-primary">{t('dashboard.adminSessions.makeupCreated')}</span>
-      ) : null}
+      )}
     </div>
   );
 }
