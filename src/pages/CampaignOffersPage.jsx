@@ -10,6 +10,7 @@ import { useCampaignPackages } from '@/hooks/useCampaign';
 import { useT } from '@/hooks/useT';
 import { useCurrencyStore } from '@/store';
 import { formatPrice } from '@/lib/currency';
+import { teacherProfilePath } from '@/lib/teacherPath';
 import { mapStudentPackage } from '@/services';
 
 /**
@@ -71,7 +72,7 @@ export function CampaignOffersPage() {
                     className="flex flex-col gap-4 rounded-2xl p-5 text-start text-white shadow-[0_6px_20px_rgba(0,0,0,0.15)]"
                     style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)' }}
                   >
-                    <Link to={`/teacher/${pkg.teacher?.id}`} className="flex items-center gap-3 hover:opacity-90">
+                    <Link to={teacherProfilePath(pkg.teacher)} className="flex items-center gap-3 hover:opacity-90">
                       <Avatar src={pkg.teacher?.avatar_path} name={pkg.teacher?.name} size="md" />
                       <span className="font-bold">{pkg.teacher?.name}</span>
                     </Link>

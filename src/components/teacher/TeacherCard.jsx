@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
+import { teacherProfilePath } from "@/lib/teacherPath";
 import { StartChatButton } from "@/components/chat/StartChatButton";
 import { useFavorites, useToggleFavoriteTeacher } from "@/hooks/useFavorites";
 
@@ -319,7 +320,7 @@ export function TeacherCard({ teacher, courseMode = false }) {
     toggleFavoriteTeacher.mutate(teacher.id);
   };
 
-  const profileHref = `/teacher/${teacher.id}`;
+  const profileHref = teacherProfilePath(teacher);
   const initials = (teacher.name ?? "")
     .replace(/^[أا]\.\s*/, "")
     .trim()

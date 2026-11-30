@@ -632,6 +632,7 @@ function mapFavorite(raw) {
       favoriteId: raw.id,
       kind: 'teacher',
       id: raw.teacher.id,
+      slug: raw.teacher.slug ?? null,
       name: raw.teacher.name,
       avatar: raw.teacher.avatar,
       type: raw.teacher.teacherType,
@@ -650,6 +651,7 @@ function mapFavorite(raw) {
       id: raw.course.id,
       // الدورة لا تملك صفحة تفصيل مستقلة — تُعرض ضمن ملف المركز، لذا نحتاج هذا للربط بـ /teacher/:teacherId
       teacherId: raw.course.teacherId,
+      teacherSlug: raw.course.teacherSlug ?? null,
       title: raw.course.title,
       providerName: raw.course.providerName,
       providerAvatar: raw.course.providerAvatar,

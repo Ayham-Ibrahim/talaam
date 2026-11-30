@@ -9,6 +9,7 @@ import { ErrorState, Skeleton } from '@/components/ui';
 import { useTeacher } from '@/hooks/useTeachers';
 import { usePackages } from '@/hooks/useMeta';
 import { useT } from '@/hooks/useT';
+import { teacherProfilePath } from '@/lib/teacherPath';
 
 /** صفحة عرض كل باقات معلم معيّن — وجهة تاغ "عرض كل الباقات" بقسم الباقات في ملفه الشخصي */
 export function TeacherAllPackagesPage() {
@@ -49,7 +50,7 @@ export function TeacherAllPackagesPage() {
     <PageContainer>
       <div className="container-app flex items-center gap-3 pt-6 text-sm">
         <Link
-          to={`/teacher/${id}`}
+          to={teacherProfilePath(teacher)}
           className="inline-flex items-center gap-1.5 font-bold text-[#2D2D2D] hover:text-primary"
         >
           <ArrowRight size={15} />

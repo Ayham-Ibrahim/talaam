@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Heart, GraduationCap } from "lucide-react";
 import { Card, Avatar, StarRating, Button } from "@/components/ui";
 import { useT } from "@/hooks/useT";
+import { teacherProfilePath } from "@/lib/teacherPath";
 
 const EDUCATION_LABELS = {
   school: "التعليم المدرسي",
@@ -58,12 +59,12 @@ export function FavoriteTeacherRow({ teacher, onRemove }) {
           ))}
         </div>
         <div className="flex items-center gap-3 mt-1">
-          <Link to={`/teacher/${teacher.id}`}>
+          <Link to={teacherProfilePath(teacher)}>
             <Button variant="outline" size="sm">
               {t("favorites.profile")}
             </Button>
           </Link>
-          <Link to={`/teacher/${teacher.id}`}>
+          <Link to={teacherProfilePath(teacher)}>
             <Button size="sm">{t("favorites.bookNow")}</Button>
           </Link>
         </div>

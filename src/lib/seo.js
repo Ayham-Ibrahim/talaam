@@ -1,4 +1,5 @@
 import { config } from '@/config/env';
+import { teacherProfilePath } from '@/lib/teacherPath';
 
 /** يبني رابطاً مطلقاً كاملاً من مسار نسبي، باستخدام نطاق المنصة النهائي (config.siteUrl) */
 export function absoluteUrl(path = '/') {
@@ -105,7 +106,7 @@ export function breadcrumbJsonLd(items) {
  * في الفرونت والباك معاً).
  */
 export function teacherJsonLd(teacher) {
-  const url = absoluteUrl(`/teacher/${teacher.id}`);
+  const url = absoluteUrl(teacherProfilePath(teacher));
   const organization = {
     '@type': 'EducationalOrganization',
     name: 'TAALAM',
@@ -176,7 +177,7 @@ export function teacherListJsonLd(teachers) {
     itemListElement: teachers.map((teacher, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      url: absoluteUrl(`/teacher/${teacher.id}`),
+      url: absoluteUrl(teacherProfilePath(teacher)),
       name: teacher.name,
     })),
   };
