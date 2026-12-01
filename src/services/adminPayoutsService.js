@@ -19,7 +19,7 @@ export const adminPayoutsService = {
     if (config.useMocks) {
       await mockDelay(300);
       const payout = findMockPayout(id);
-      return payout ? { ...payout, grossAmount: payout.totalAmount, deductions: 0, items: [] } : null;
+      return payout ? { ...payout, grossAmount: payout.totalAmount, items: [] } : null;
     }
     const { data } = await client.get(endpoints.admin.payoutDetails(id));
     return data.data;

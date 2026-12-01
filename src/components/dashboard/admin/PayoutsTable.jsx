@@ -39,7 +39,7 @@ export function PayoutsTable({ payouts, onView, onMarkPaid, onDownloadInvoice, d
                 <PayoutStatusBadge status={p.status} />
               </td>
               <td className="px-4 py-4 text-right">
-                <div className="flex items-center justify-end gap-3">
+                <div className="flex items-center justify-start gap-3">
                   <button
                     type="button"
                     onClick={() => onView(p.id)}
