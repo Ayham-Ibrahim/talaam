@@ -19,7 +19,7 @@ const EMPTY_TOTALS = { purchasesCount: 0, supportersCount: 0, studentsPaid: 0, d
 const inputClass =
   'rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 
-function StatCard({ icon: Icon, label, value, bg, color }) {
+function StatCard({ icon: Icon, label, value, hint, bg, color }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
       <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl" style={{ background: bg }}>
@@ -28,6 +28,7 @@ function StatCard({ icon: Icon, label, value, bg, color }) {
       <div className="text-right">
         <div className="text-sm font-bold text-[#2D2D2D]">{label}</div>
         <div className="text-2xl font-bold text-[#2D2D2D]">{value}</div>
+        {hint && <div className="mt-0.5 text-xs leading-5 text-ink-soft">{hint}</div>}
       </div>
     </div>
   );
@@ -193,11 +194,11 @@ export function AcademicSupportFinancePage({ variant = 'admin' }) {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <StatCard icon={Receipt} label={t('dashboard.academicSupportFinance.totalStudentsPaid')} value={formatPrice(totals.studentsPaid)} bg="#F0FAFD" color="#2F80ED" />
-          <StatCard icon={Wallet} label={t('dashboard.academicSupportFinance.totalPlatform')} value={formatPrice(totals.platformAmount)} bg="#E3F5EC" color="#2E9E6B" />
-          <StatCard icon={HandCoins} label={t('dashboard.academicSupportFinance.totalSupporters')} value={formatPrice(totals.supporterAmount)} bg="#FEF3E2" color="#B7791F" />
-          <StatCard icon={TicketPercent} label={t('dashboard.academicSupportFinance.totalDiscounts')} value={formatPrice(totals.discountAmount)} bg="#FDECEC" color="#D64545" />
-          <StatCard icon={Users} label={t('dashboard.academicSupportFinance.totalPurchases')} value={formatNumber(totals.purchasesCount)} bg="#EDF0F5" color="#4B6898" />
+          <StatCard icon={Receipt} label={t('dashboard.academicSupportFinance.totalStudentsPaid')} hint={t('dashboard.academicSupportFinance.cardHints.totalStudentsPaid')} value={formatPrice(totals.studentsPaid)} bg="#F0FAFD" color="#2F80ED" />
+          <StatCard icon={Wallet} label={t('dashboard.academicSupportFinance.totalPlatform')} hint={t('dashboard.academicSupportFinance.cardHints.totalPlatform')} value={formatPrice(totals.platformAmount)} bg="#E3F5EC" color="#2E9E6B" />
+          <StatCard icon={HandCoins} label={t('dashboard.academicSupportFinance.totalSupporters')} hint={t('dashboard.academicSupportFinance.cardHints.totalSupporters')} value={formatPrice(totals.supporterAmount)} bg="#FEF3E2" color="#B7791F" />
+          <StatCard icon={TicketPercent} label={t('dashboard.academicSupportFinance.totalDiscounts')} hint={t('dashboard.academicSupportFinance.cardHints.totalDiscounts')} value={formatPrice(totals.discountAmount)} bg="#FDECEC" color="#D64545" />
+          <StatCard icon={Users} label={t('dashboard.academicSupportFinance.totalPurchases')} hint={t('dashboard.academicSupportFinance.cardHints.totalPurchases')} value={formatNumber(totals.purchasesCount)} bg="#EDF0F5" color="#4B6898" />
         </div>
 
         <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist">

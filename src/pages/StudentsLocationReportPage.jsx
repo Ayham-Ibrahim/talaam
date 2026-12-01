@@ -264,17 +264,43 @@ export function StudentsLocationReportPage() {
         ) : (
           <>
             <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 ${isFetching ? 'opacity-60' : ''}`}>
-              <StatCard icon={Users} label={L('stats.students')} value={formatNumber(totals.students ?? 0)} bg="#EDF0F5" color="#4B6898" />
+              <StatCard
+                icon={Users}
+                label={L('stats.students')}
+                value={formatNumber(totals.students ?? 0)}
+                hint={L('stats.studentsHint')}
+                bg="#EDF0F5"
+                color="#4B6898"
+              />
               <StatCard
                 icon={UserCheck}
                 label={L('stats.paying')}
                 value={formatNumber(totals.paying ?? 0)}
-                hint={`${L('stats.conversion')} ${formatNumber(totals.conversionRate ?? 0)}%`}
+                hint={
+                  <>
+                    {`${L('stats.conversion')} ${formatNumber(totals.conversionRate ?? 0)}%`}
+                    <div className="mt-0.5">{L('stats.payingHint')}</div>
+                  </>
+                }
                 bg="#E3F5EC"
                 color="#2E9E6B"
               />
-              <StatCard icon={PlayCircle} label={L('stats.running')} value={formatNumber(totals.running ?? 0)} bg="#EAF2FD" color="#2F80ED" />
-              <StatCard icon={Banknote} label={L('stats.revenue')} value={formatPrice(formatNumber(totals.revenue ?? 0), 'AED')} bg="#FFF4E0" color="#B7791F" />
+              <StatCard
+                icon={PlayCircle}
+                label={L('stats.running')}
+                value={formatNumber(totals.running ?? 0)}
+                hint={L('stats.runningHint')}
+                bg="#EAF2FD"
+                color="#2F80ED"
+              />
+              <StatCard
+                icon={Banknote}
+                label={L('stats.revenue')}
+                value={formatPrice(formatNumber(totals.revenue ?? 0), 'AED')}
+                hint={L('stats.revenueHint')}
+                bg="#FFF4E0"
+                color="#B7791F"
+              />
               <StatCard
                 icon={MapPinOff}
                 label={L('stats.withoutLocation')}
