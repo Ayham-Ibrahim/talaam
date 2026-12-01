@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Calendar, Download, HandCoins, Landmark, Presentation, TrendingUp, Users } from 'lucide-react';
+import { Banknote, Calendar, Download, GraduationCap, HandCoins, Landmark, Presentation, TrendingUp, Users, Wallet } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
@@ -127,6 +127,34 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
           </div>
         ) : (
           <>
+            {/* إجمالي ما دفعه الطلاب قبل حصص المعلمين والداعمين — للاطلاع، لا يدخل في معادلة الصافي */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <StatCard
+                icon={Banknote}
+                label={k('totalIncome')}
+                value={formatPrice(totals.totalIncome)}
+                hint={k('totalIncomeHint')}
+                bg="#ECFDF5"
+                color="#047857"
+              />
+              <StatCard
+                icon={Wallet}
+                label={k('paymentsIncome')}
+                value={formatPrice(totals.paymentsIncome)}
+                hint={k('paymentsIncomeHint')}
+                bg="#EEF2FF"
+                color="#4F46E5"
+              />
+              <StatCard
+                icon={GraduationCap}
+                label={k('supportIncome')}
+                value={formatPrice(totals.supportIncome)}
+                hint={k('supportIncomeHint')}
+                bg="#FDF2F8"
+                color="#BE185D"
+              />
+            </div>
+
             {/* المعادلة كما هي: أرباح الحصص + أرباح الدعم = الإجمالي، ناقص الرواتب = الصافي */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <StatCard
@@ -170,10 +198,10 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                 <p className="mt-0.5 text-xs text-ink-soft">{k('monthlyHint')}</p>
               </div>
               <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
-                <table className="w-full text-sm" style={{ minWidth: 900 }}>
+                <table className="w-full text-sm" style={{ minWidth: 1200 }}>
                   <thead>
                     <tr className="border-b border-line text-right">
-                      {['month', 'sessionsProfit', 'supportProfit', 'totalProfit', 'salaries', 'netProfit'].map((col) => (
+                      {['month', 'totalIncome', 'paymentsIncome', 'supportIncome', 'sessionsProfit', 'supportProfit', 'totalProfit', 'salaries', 'netProfit'].map((col) => (
                         <th key={col} className="whitespace-nowrap px-4 py-3 font-bold text-ink">
                           {k(`cols.${col}`)}
                         </th>
@@ -189,6 +217,9 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                             {row.from} ← {row.to}
                           </div>
                         </td>
+                        <td className="px-4 py-3 font-semibold text-[#047857]">{formatPrice(row.totalIncome)}</td>
+                        <td className="px-4 py-3 text-ink-soft">{formatPrice(row.paymentsIncome)}</td>
+                        <td className="px-4 py-3 text-ink-soft">{formatPrice(row.supportIncome)}</td>
                         <td className="px-4 py-3 text-ink-soft">{formatPrice(row.sessionsProfit)}</td>
                         <td className="px-4 py-3 text-ink-soft">{formatPrice(row.supportProfit)}</td>
                         <td className="px-4 py-3 font-semibold text-ink">{formatPrice(row.totalProfit)}</td>
@@ -201,6 +232,9 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                     <tfoot>
                       <tr className="border-t-2 border-line font-bold text-ink">
                         <td className="px-4 py-3">{k('total')}</td>
+                        <td className="px-4 py-3 text-[#047857]">{formatPrice(totals.totalIncome)}</td>
+                        <td className="px-4 py-3">{formatPrice(totals.paymentsIncome)}</td>
+                        <td className="px-4 py-3">{formatPrice(totals.supportIncome)}</td>
                         <td className="px-4 py-3">{formatPrice(totals.sessionsProfit)}</td>
                         <td className="px-4 py-3">{formatPrice(totals.supportProfit)}</td>
                         <td className="px-4 py-3">{formatPrice(totals.totalProfit)}</td>
