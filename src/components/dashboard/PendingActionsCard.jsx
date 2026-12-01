@@ -17,7 +17,8 @@ function AwaitingItem({ item, t, tz, now, onDone }) {
   const respond = useRespondRescheduleRequest();
   const [error, setError] = useState(null);
   const isMakeup = item.type === 'makeup';
-  const deadline = timeLeft(t, item.counterparty_deadline, now);
+  // مهلة الرد = بداية الجلسة
+  const deadline = timeLeft(t, item.respond_until, now);
 
   const submit = (accept) => {
     if (!accept && !window.confirm(t('dashboard.pendingActions.declineConfirm'))) return;

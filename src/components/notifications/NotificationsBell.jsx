@@ -67,6 +67,9 @@ function notificationContent(t, notification, role) {
       // للمعلم: الرابط يُنسخ (ليرسله للطالب خارج المنصة) لا يُفتح
       return { title: t('notifications.sessionQualityLinkSent'), body: t('notifications.sessionQualityLinkSentHint'), copyLink: data.link };
     case 'RescheduleRequestReviewed': {
+      if (data.status === 'expired') {
+        return { title: data.kind === 'makeup' ? t('notifications.makeupExpired') : t('notifications.rescheduleExpired'), body: null };
+      }
       if (data.status === 'rejected') {
         return {
           title: data.kind === 'makeup' ? t('notifications.makeupRejected') : t('notifications.rescheduleRejected'),

@@ -23,7 +23,7 @@ export function pendingActionItems(pendingActions) {
     ...(pendingActions?.awaiting_response ?? []).map((item) => ({
       type: 'response',
       key: `r-${item.id}`,
-      deadline: item.counterparty_deadline ?? null,
+      deadline: item.respond_until ?? null,
       item,
     })),
     ...(pendingActions?.makeup_eligible ?? []).map((item) => ({ type: 'makeup', key: `m-${item.id}`, deadline: null, item })),

@@ -11,10 +11,13 @@ import { useT } from '@/hooks/useT';
 
 const TABS = ['required', 'mine'];
 
-/** مرحلة طلب أرسله المستخدم — من status + رد الطرف الآخر (نفس مراحل RescheduleService) */
+/**
+ * مرحلة طلب أرسله المستخدم. awaitingCounterparty: الطرف الآخر ما زال يستطيع الرد (حتى بداية
+ * الجلسة) — يبقى "بانتظار الطرف الآخر" حتى لو صُعِّد للأدمن داخلياً بانقضاء مهلته.
+ */
 function requestStage(request, isTeacher) {
   if (request.status === 'pending') {
-    if (request.counterpartyResponse !== 'pending') return 'awaitingAdmin';
+    if (!request.awaitingCounterparty) return 'awaitingAdmin';
     return isTeacher ? 'awaitingStudent' : 'awaitingTeacher';
   }
   if (request.status === 'approved_with_alternative') return 'approvedAlternative';
