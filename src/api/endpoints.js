@@ -215,6 +215,8 @@ export const endpoints = {
     exportAcademicSupportFinance: '/reports/academic-support/export',
     platformNetProfit: '/reports/platform-profit',
     exportPlatformNetProfit: '/reports/platform-profit/export',
+    growth: '/reports/growth',
+    growthMonths: '/reports/growth/months',
     students: '/reports/students',
     exportStudents: '/reports/students/export',
     // تقرير التسويق: الطلاب حسب الموقع × المنهج

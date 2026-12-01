@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { queryKeys } from '@/api/queryKeys';
 import { reportsService } from '@/services/reportsService';
 
@@ -41,6 +41,33 @@ export function usePlatformNetProfitReport(filters = {}) {
 export function useExportPlatformNetProfitReport() {
   return useMutation({
     mutationFn: (filters) => reportsService.exportPlatformNetProfitReport(filters),
+  });
+}
+
+export function useGrowthReport(filters = {}) {
+  return useQuery({
+    queryKey: queryKeys.admin.growthReport(filters),
+    queryFn: () => reportsService.getGrowthReport(filters),
+    // v5: يبقي أرقام الفترة السابقة ظاهرة أثناء تحميل الجديدة بدل هيكل التحميل
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useGrowthMonths(filters) {
+  return useQuery({
+    queryKey: queryKeys.admin.growthMonths(filters),
+    queryFn: () => reportsService.getGrowthMonths(filters),
+    enabled: Boolean(filters.first && filters.second),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** زر "تحديث": يجلب بتجاوز كاش الباك ويضع النتيجة مكان المخزّنة لنفس الفلاتر */
+export function useRefreshGrowthReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (filters) => reportsService.getGrowthReport(filters, { fresh: true }),
+    onSuccess: (data, filters) => queryClient.setQueryData(queryKeys.admin.growthReport(filters), data),
   });
 }
 

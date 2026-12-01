@@ -133,7 +133,11 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                 icon={Presentation}
                 label={k('sessionsProfit')}
                 value={formatPrice(totals.sessionsProfit)}
-                hint={`${formatNumber(totals.sessionsCount)} ${k('sessionsUnit')}`}
+                hint={
+                  // منها قيمة حصص غاب عنها المعلم بلا تعويضية — معلّقة وتنتقل للمعلم بإنشاء تعويضية
+                  `${formatNumber(totals.sessionsCount)} ${k('sessionsUnit')}` +
+                  (totals.teacherAbsentProfit ? ` — ${k('teacherAbsentPart')} ${formatPrice(totals.teacherAbsentProfit)}` : '')
+                }
                 bg="#F0FAFD"
                 color="#2F80ED"
               />
