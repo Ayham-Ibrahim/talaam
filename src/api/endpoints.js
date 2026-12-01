@@ -102,6 +102,8 @@ export const endpoints = {
   bookings: {
     list: '/bookings',
     export: '/bookings/export',
+    // صفحة الحجوزات والمدفوعات: حجوزات + اشتراكات دعم أكاديمي بترقيم موحّد — FinanceBookingController
+    finance: '/finance/bookings',
     detail: (id) => `/bookings/${id}`,
     createIndividual: (packageId) => `/packages/${packageId}/bookings/individual`,
     createGroup: (packageId) => `/packages/${packageId}/bookings/group`,
