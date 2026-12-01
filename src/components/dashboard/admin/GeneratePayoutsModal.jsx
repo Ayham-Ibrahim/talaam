@@ -7,13 +7,13 @@ import { useGenerateAllPayouts } from '@/hooks/useSupporterPayouts';
 import { useT } from '@/hooks/useT';
 
 /**
- * زر "توليد المستحقات" الموحّد (POST /finance/payouts/generate): كشوف المعلمين والمراكز والداعمين بكل
- * غير المصروف حتى لحظة الضغط، ورواتب الموظفين للشهر المختار بأسعار صرفه. آمن التكرار — ضغطة ثانية
+ * زر "توليد المستحقات" الموحّد (POST /finance/payouts/generate): كشوف المعلمين والمراكز والداعمين بغير
+ * المصروف من الشهر المختار، ورواتب الموظفين لنفس الشهر بأسعار صرفه. يبدأ بشهر فلتر الصفحة إن حُدد. آمن التكرار — ضغطة ثانية
  * لا تُكرر ما صُرف. الأسعار تُعبأ بسعر الشهر أو آخر سعر محفوظ؛ المقفلة (دُفع راتب في الشهر) لا تُرسل.
  */
-export function GeneratePayoutsModal({ onClose }) {
+export function GeneratePayoutsModal({ initialMonth, onClose }) {
   const t = useT();
-  const [month, setMonth] = useState(currentMonth());
+  const [month, setMonth] = useState(initialMonth && initialMonth <= currentMonth() ? initialMonth : currentMonth());
   const { data: ratesData, isLoading: ratesLoading } = usePayrollRates(month);
   const generate = useGenerateAllPayouts();
   const result = generate.data;

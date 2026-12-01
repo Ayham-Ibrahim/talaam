@@ -113,7 +113,7 @@ export function AdminPayoutsPage({ variant = 'admin' }) {
         {activeTab === 'employees' && <PayrollPage variant={variant} embedded filters={{ status, month }} />}
       </div>
 
-      {showGenerateModal && <GeneratePayoutsModal onClose={() => setShowGenerateModal(false)} />}
+      {showGenerateModal && <GeneratePayoutsModal initialMonth={month} onClose={() => setShowGenerateModal(false)} />}
     </AdminDashboardLayout>
   );
 }
