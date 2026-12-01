@@ -34,6 +34,7 @@ import {
   ChevronLeft,
   Star,
   Landmark,
+  TrendingUp,
 } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { Avatar } from "@/components/ui";
@@ -135,6 +136,11 @@ const ADMIN_NAV_GROUPS = [
     group: "reports",
     items: [
       {
+        key: "growthReport",
+        icon: TrendingUp,
+        path: "/dashboard/admin/growth",
+      },
+      {
         key: "studentsReport",
         icon: LineChart,
         path: "/dashboard/admin/students-report",
@@ -225,6 +231,11 @@ const ACCOUNTANT_NAV_GROUPS = [
         key: "platformNetProfit",
         icon: Landmark,
         path: "/dashboard/accountant/platform-net-profit",
+      },
+      {
+        key: "growthReport",
+        icon: TrendingUp,
+        path: "/dashboard/accountant/growth",
       },
       {
         key: "hr",

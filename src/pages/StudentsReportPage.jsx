@@ -6,7 +6,8 @@ import { ShareBar, StatCard, Table, cell, percentOf, rowClass } from '@/componen
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useExportStudentsReport, useStudentsReport } from '@/hooks/useReports';
-import { formatDate, formatNumber } from '@/lib/formatters';
+// أرقام إنجليزية (Latin) في هذا التقرير — لا بالأرقام العربية الافتراضية لبقية اللوحة
+import { formatLatinDate as formatDate, formatLatinNumber as formatNumber } from '@/lib/formatters';
 import { saveBlob } from '@/lib/download';
 import { useT } from '@/hooks/useT';
 
@@ -134,13 +135,32 @@ export function StudentsReportPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard icon={Users} label={L('stats.totalStudents')} value={formatNumber(studentsCount)} bg="#EDF0F5" color="#4B6898" />
-          <StatCard icon={UserX} label={L('stats.expired')} value={formatNumber(expired.length)} bg="#FDECEC" color="#D64545" />
+          <StatCard
+            icon={Users}
+            label={L('stats.totalStudents')}
+            value={formatNumber(studentsCount)}
+            hint={L('stats.hints.totalStudents')}
+            bg="#EDF0F5"
+            color="#4B6898"
+          />
+          <StatCard
+            icon={UserX}
+            label={L('stats.expired')}
+            value={formatNumber(expired.length)}
+            hint={L('stats.hints.expired')}
+            bg="#FDECEC"
+            color="#D64545"
+          />
           <StatCard
             icon={Activity}
             label={L('stats.weeklyActive')}
             value={formatNumber(weekly.totalActive)}
-            hint={`${L('stats.previousWeek')}: ${formatNumber(weekly.previousWeekTotalActive)}`}
+            hint={
+              <>
+                {`${L('stats.previousWeek')}: ${formatNumber(weekly.previousWeekTotalActive)}`}
+                <div className="mt-0.5">{L('stats.hints.weeklyActive')}</div>
+              </>
+            }
             bg="#E3F5EC"
             color="#2E9E6B"
           />
@@ -148,6 +168,7 @@ export function StudentsReportPage() {
             icon={BookOpen}
             label={L('stats.curricula')}
             value={formatNumber(curricula.filter((c) => c.studentsCount > 0).length)}
+            hint={L('stats.hints.curricula')}
             bg="#F0FAFD"
             color="#2F80ED"
           />
@@ -271,7 +292,7 @@ export function StudentsReportPage() {
                         <td className="px-4 py-3 font-semibold text-ink">{row.name ?? L('curricula.unassigned')}</td>
                         <td className={cell}>{formatNumber(row.studentsCount)}</td>
                         <td className="px-4 py-3">
-                          <ShareBar value={percentOf(row.studentsCount, schoolTotal)} />
+                          <ShareBar format={formatNumber} value={percentOf(row.studentsCount, schoolTotal)} />
                         </td>
                       </tr>
                     ))}
@@ -287,7 +308,7 @@ export function StudentsReportPage() {
                         <div className="text-2xl font-bold text-ink">
                           {formatNumber(row.studentsCount)} <span className="text-sm font-medium text-ink-soft">{L('curricula.students')}</span>
                         </div>
-                        <ShareBar value={percentOf(row.studentsCount, studentsCount)} color="#2E9E6B" />
+                        <ShareBar format={formatNumber} value={percentOf(row.studentsCount, studentsCount)} color="#2E9E6B" />
                       </div>
                     ))}
                   </div>
@@ -347,7 +368,7 @@ export function StudentsReportPage() {
                       <td className={cell}>{formatNumber(row.totalStudents)}</td>
                       <td className="px-4 py-3 font-semibold text-success">{formatNumber(row.activeStudents)}</td>
                       <td className="px-4 py-3">
-                        <ShareBar value={percentOf(row.activeStudents, row.totalStudents)} color="#2E9E6B" />
+                        <ShareBar format={formatNumber} value={percentOf(row.activeStudents, row.totalStudents)} color="#2E9E6B" />
                       </td>
                       <td className={cell}>{formatNumber(row.previousWeekActive)}</td>
                       <td className="px-4 py-3">
@@ -362,7 +383,7 @@ export function StudentsReportPage() {
                     <td className="px-4 py-3 text-ink">{formatNumber(studentsCount)}</td>
                     <td className="px-4 py-3 text-success">{formatNumber(weekly.totalActive)}</td>
                     <td className="px-4 py-3">
-                      <ShareBar value={percentOf(weekly.totalActive, studentsCount)} color="#2E9E6B" />
+                      <ShareBar format={formatNumber} value={percentOf(weekly.totalActive, studentsCount)} color="#2E9E6B" />
                     </td>
                     <td className="px-4 py-3 text-ink">{formatNumber(weekly.previousWeekTotalActive)}</td>
                     <td className="px-4 py-3">

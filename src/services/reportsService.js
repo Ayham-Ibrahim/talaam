@@ -77,6 +77,29 @@ export const reportsService = {
     return data;
   },
 
+  /** نمو المنصة: مؤشرات الفترة مقابل السابقة المماثلة + اتجاه 12 شهراً (المحاسب يتلقى المالية فقط) */
+  async getGrowthReport({ from, to }, { fresh = false } = {}) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return { currency: 'AED', period: { from: from ?? '', to: to ?? '', compareFrom: '', compareTo: '' }, kpis: {}, trend: [] };
+    }
+    // fresh: زر التحديث — يتجاوز كاش الباك (10 دقائق)
+    const { data } = await client.get(endpoints.reports.growth, {
+      params: { from: from || undefined, to: to || undefined, fresh: fresh ? 1 : undefined },
+    });
+    return data.data;
+  },
+
+  /** مقارنة شهرين يختارهما المستخدم (YYYY-MM) بنفس مؤشرات النمو — الشهر الجاري حتى اليوم */
+  async getGrowthMonths({ first, second }) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return { currency: 'AED', months: null, kpis: {}, estimatedSalaryMonths: {} };
+    }
+    const { data } = await client.get(endpoints.reports.growthMonths, { params: { first, second } });
+    return data.data;
+  },
+
   /** صافي أرباح المنصة: أرباح الحصص + أرباح الدعم الأكاديمي − رواتب الموظفين (افتراضياً الشهر الحالي) */
   async getPlatformNetProfitReport({ from, to } = {}) {
     if (config.useMocks) {

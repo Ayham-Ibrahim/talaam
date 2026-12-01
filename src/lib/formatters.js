@@ -64,6 +64,20 @@ export function formatDate(iso) {
   }
 }
 
+/** Same as formatDate (Arabic month names) but with Latin digits: "30 نوفمبر 2026" */
+export function formatLatinDate(iso) {
+  if (!iso) return '';
+  try {
+    return new Intl.DateTimeFormat(`${config.locale}-u-nu-latn`, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
 /**
  * Formats an ISO datetime string to Arabic date + time.
  * `timezone` (IANA name, e.g. "Asia/Riyadh") is optional — when given, the

@@ -40,6 +40,7 @@ import { PayrollPage } from "@/pages/PayrollPage";
 import { PayrollReportPage } from "@/pages/PayrollReportPage";
 import { AcademicSupportFinancePage } from "@/pages/AcademicSupportFinancePage";
 import { PlatformNetProfitPage } from "@/pages/PlatformNetProfitPage";
+import { GrowthReportPage } from "@/pages/GrowthReportPage";
 import { StudentsReportPage } from "@/pages/StudentsReportPage";
 import { StudentsLocationReportPage } from "@/pages/StudentsLocationReportPage";
 import { AdminSessionsPage } from "@/pages/AdminSessionsPage";
@@ -314,6 +315,14 @@ export function AppRouter() {
           }
         />
         <Route
+          path="/dashboard/admin/growth"
+          element={
+            <ProtectedRoute role="admin">
+              <GrowthReportPage variant="admin" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/dashboard/admin/platform-net-profit"
           element={
             <ProtectedRoute role="admin">
@@ -395,6 +404,14 @@ export function AppRouter() {
           element={
             <ProtectedRoute role="accountant">
               <AcademicSupportFinancePage variant="accountant" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/accountant/growth"
+          element={
+            <ProtectedRoute role="accountant">
+              <GrowthReportPage variant="accountant" />
             </ProtectedRoute>
           }
         />

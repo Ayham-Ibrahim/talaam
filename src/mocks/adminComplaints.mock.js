@@ -22,6 +22,8 @@ export const RESCHEDULE_STATUS_STYLES = {
   approved: { label: 'مقبول', bg: '#E3F5EC', color: '#2E9E6B' },
   approved_with_alternative: { label: 'مقبول بموعد بديل', bg: '#F0FAFD', color: '#2F80ED' },
   rejected: { label: 'مرفوض', bg: '#FDEFF2', color: '#B00852' },
+  // فات وقته بلا حسم (بدأت الجلسة أو مرّ الموعد المقترح) — RescheduleService::expireStale
+  expired: { label: 'انتهت صلاحيته', bg: '#F1F3F5', color: '#6B7280' },
 };
 
 let mockComplaints = [

@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 
 /**
  * الطرف الآخر في الجلسة يرد على اقتراح موعد جديد: الموافقة تطبّقه فوراً بلا إدارة،
- * والرفض يحيل الطلب للإدارة لتقرر. بلا رد قبل المهلة يُحال للإدارة تلقائياً.
+ * والرفض يحيل الطلب للإدارة لتقرر. مهلة الرد بداية الجلسة (respond_until).
  * `request` = pending_reschedule_request كما يرسله ClassSessionResource.
  */
 export function RescheduleResponseModal({ request, onClose, onDone }) {
@@ -72,7 +72,7 @@ export function RescheduleResponseModal({ request, onClose, onDone }) {
         )}
 
         <p className="mb-4 text-right text-xs text-ink-soft">
-          {t('dashboard.rescheduleResponse.deadline').replace('{deadline}', formatDateTime(request.counterparty_deadline, tz))}
+          {t('dashboard.rescheduleResponse.deadline').replace('{deadline}', formatDateTime(request.respond_until, tz))}
         </p>
 
         <ApiErrorList error={respond.error} className="mb-4" />

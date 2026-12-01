@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
+import { Pagination } from '@/components/dashboard/Pagination';
 import { ReasonModal } from '@/components/dashboard/admin/ReasonModal';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { financeService } from '@/services/financeService';
@@ -31,11 +32,18 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const filters = { status, dateFrom, dateTo };
+  const [page, setPage] = useState(1);
+  // أي تغيير بالفلاتر يعيد للصفحة الأولى
+  const updateFilter = (setter) => (value) => {
+    setter(value);
+    setPage(1);
+  };
   const [deleteTarget, setDeleteTarget] = useState(null);
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['finance', 'bookings', filters],
-    queryFn: () => financeService.getBookings(filters),
+    queryKey: ['finance', 'bookings', filters, page],
+    queryFn: () => financeService.getBookings({ ...filters, page }),
+    placeholderData: keepPreviousData,
   });
 
   const deleteBooking = useMutation({
@@ -55,6 +63,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
   if (!user) return <Navigate to="/login" replace />;
 
   const bookings = data?.data ?? [];
+  const totalPages = data?.lastPage ?? 1;
   const canDelete = variant === 'admin';
 
   return (
@@ -80,7 +89,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
           <SmoothSelect
             className="w-full max-w-xs"
             value={status}
-            onChange={setStatus}
+            onChange={updateFilter(setStatus)}
             placeholder={t('dashboard.financeBookings.allStatuses')}
             options={STATUS_OPTIONS.map((value) => ({ value, label: t(`dashboard.financeBookings.statuses.${value}`) }))}
           />
@@ -90,7 +99,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
               type="date"
               value={dateFrom}
               max={dateTo || undefined}
-              onChange={(e) => setDateFrom(e.target.value)}
+              onChange={(e) => updateFilter(setDateFrom)(e.target.value)}
               className={DATE_INPUT_CLASS}
             />
           </label>
@@ -100,7 +109,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
               type="date"
               value={dateTo}
               min={dateFrom || undefined}
-              onChange={(e) => setDateTo(e.target.value)}
+              onChange={(e) => updateFilter(setDateTo)(e.target.value)}
               className={DATE_INPUT_CLASS}
             />
           </label>
@@ -110,6 +119,7 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
               onClick={() => {
                 setDateFrom('');
                 setDateTo('');
+                setPage(1);
               }}
               className="py-2.5 text-sm font-medium text-ink-soft hover:text-primary"
             >
@@ -129,58 +139,63 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
         ) : bookings.length === 0 ? (
           <EmptyState title={t('dashboard.financeBookings.empty')} />
         ) : (
-          <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
-            <table className="w-full min-w-[900px] text-sm">
-              <thead>
-                <tr className="border-b border-line text-right">
-                  {['reference', 'student', 'teacher', 'package', 'paid', 'teacherNet', 'platform', 'status', 'created', 'paidAt'].map((col) => (
-                    <th key={col} className="whitespace-nowrap px-4 py-3 font-bold text-ink">
-                      {t(`dashboard.financeBookings.cols.${col}`)}
-                    </th>
-                  ))}
-                  {canDelete && (
-                    <th className="whitespace-nowrap px-4 py-3 font-bold text-ink">{t('dashboard.financeBookings.cols.actions')}</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {bookings.map((b) => (
-                  <tr key={`${b.kind}-${b.id}`} className="text-right">
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-ink-soft" dir="ltr">{b.reference}</td>
-                    <td className="px-4 py-3">{b.studentName ?? '—'}</td>
-                    <td className="px-4 py-3">{b.providerName ?? '—'}</td>
-                    <td className="min-w-[180px] px-4 py-3 text-ink-soft">
-                      {b.packageTitle ?? '—'}
-                      {b.kind === 'support' && (
-                        <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                          {t('dashboard.financeBookings.academicSupportBadge')}
-                        </span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-price">{Number(b.amountPaid ?? 0).toLocaleString('en-US')}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink">{Number(b.providerAmount ?? 0).toLocaleString('en-US')}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platformAmount ?? 0).toLocaleString('en-US')}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.createdAt)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmedAt ? formatDate(b.confirmedAt) : '—'}</td>
+          <>
+            <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
+              <table className="w-full min-w-[900px] text-sm">
+                <thead>
+                  <tr className="border-b border-line text-right">
+                    {['reference', 'student', 'teacher', 'package', 'paid', 'teacherNet', 'platform', 'status', 'created', 'paidAt'].map((col) => (
+                      <th key={col} className="whitespace-nowrap px-4 py-3 font-bold text-ink">
+                        {t(`dashboard.financeBookings.cols.${col}`)}
+                      </th>
+                    ))}
                     {canDelete && (
-                      <td className="px-4 py-3">
-                        {b.kind === 'booking' && !PAID_STATUSES.includes(b.status) && (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(b.id)}
-                            className="rounded-lg border border-accent-pink px-3 py-1.5 text-xs font-medium text-accent-pink transition-colors hover:bg-accent-pink/5"
-                          >
-                            {t('dashboard.financeBookings.deleteAction')}
-                          </button>
-                        )}
-                      </td>
+                      <th className="whitespace-nowrap px-4 py-3 font-bold text-ink">{t('dashboard.financeBookings.cols.actions')}</th>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {bookings.map((b) => (
+                    <tr key={`${b.kind}-${b.id}`} className="text-right">
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-ink-soft" dir="ltr">{b.reference}</td>
+                      <td className="px-4 py-3">{b.studentName ?? '—'}</td>
+                      <td className="px-4 py-3">{b.providerName ?? '—'}</td>
+                      <td className="min-w-[180px] px-4 py-3 text-ink-soft">
+                        {b.packageTitle ?? '—'}
+                        {b.kind === 'support' && (
+                          <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                            {t('dashboard.financeBookings.academicSupportBadge')}
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-price">{Number(b.amountPaid ?? 0).toLocaleString('en-US')}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink">{Number(b.providerAmount ?? 0).toLocaleString('en-US')}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platformAmount ?? 0).toLocaleString('en-US')}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.createdAt)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmedAt ? formatDate(b.confirmedAt) : '—'}</td>
+                      {canDelete && (
+                        <td className="px-4 py-3">
+                          {b.kind === 'booking' && !PAID_STATUSES.includes(b.status) && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(b.id)}
+                              className="rounded-lg border border-accent-pink px-3 py-1.5 text-xs font-medium text-accent-pink transition-colors hover:bg-accent-pink/5"
+                            >
+                              {t('dashboard.financeBookings.deleteAction')}
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex justify-center">
+              <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} />
+            </div>
+          </>
         )}
       </div>
 

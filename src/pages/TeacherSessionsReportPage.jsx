@@ -111,6 +111,7 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
             <div className="text-right">
               <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalSessions')}</div>
               <div className="text-2xl font-bold text-[#2D2D2D]">{formatNumber(totals.sessionsCount)}</div>
+              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalSessions')}</div>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
@@ -120,6 +121,7 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
             <div className="text-right">
               <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalPlatformRevenue')}</div>
               <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.platformRevenue)}</div>
+              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalPlatformRevenue')}</div>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
@@ -129,6 +131,7 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
             <div className="text-right">
               <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalTeacherRevenue')}</div>
               <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.teacherRevenue)}</div>
+              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalTeacherRevenue')}</div>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
@@ -138,6 +141,7 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
             <div className="text-right">
               <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalInPayouts')}</div>
               <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.inPayoutsAmount)}</div>
+              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalInPayouts')}</div>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
@@ -147,6 +151,7 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
             <div className="text-right">
               <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalNotInPayouts')}</div>
               <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.notInPayoutsAmount)}</div>
+              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalNotInPayouts')}</div>
             </div>
           </div>
         </div>
