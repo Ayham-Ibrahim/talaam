@@ -12,6 +12,15 @@ export function useAdminSessions({ all = false, ...filters } = {}) {
   });
 }
 
+/** تفاصيل الحضور من تقارير BBB لجلسة واحدة (نافذة "تفاصيل الحضور") */
+export function useAdminSessionAttendanceReport(sessionId) {
+  return useQuery({
+    queryKey: queryKeys.admin.sessionAttendanceReport(sessionId),
+    queryFn: () => adminSessionsService.attendanceReport(sessionId),
+    enabled: Boolean(sessionId),
+  });
+}
+
 export function useAdminRescheduleSession() {
   const queryClient = useQueryClient();
 

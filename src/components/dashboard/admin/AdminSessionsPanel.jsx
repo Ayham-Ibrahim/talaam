@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ATTENDANCE_STYLES, NO_ATTENDANCE_STATUSES, attendanceState as attendanceStateFor } from '@/lib/sessionAttendance';
 import {
+  AlertTriangle,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   CalendarClock,
@@ -11,6 +12,7 @@ import {
   ChevronLeft,
   FileText,
   ChevronRight,
+  ClipboardList,
   GraduationCap,
   Link2,
   ListFilter,
@@ -27,6 +29,7 @@ import { AdminMakeupSessionModal } from './AdminMakeupSessionModal';
 import { AdminRescheduleSessionModal } from './AdminRescheduleSessionModal';
 import { COMPENSABLE_OUTCOMES } from '@/services/adminSessionsService';
 import { AdminSessionLinksModal } from './AdminSessionLinksModal';
+import { AdminAttendanceReportModal, ReportMonitorBadge, reportMismatch } from './AdminAttendanceReportModal';
 import { SessionAttachmentsModal } from '@/components/dashboard/SessionAttachmentsModal';
 import { TEACHER_SESSION_STATUS_STYLES } from '@/mocks/teacherDashboard.mock';
 import { formatDateTime } from '@/lib/formatters';
@@ -478,9 +481,16 @@ function ActionsMenu({ items, t }) {
 }
 
 /** روابط BBB تُعرض بكل حالات الجلسة طالما أُنشئت غرفتها */
-function SessionActions({ session, onShowLinks, onShowAttachments, onReschedule, onCreateMakeup, t }) {
+function SessionActions({ session, onShowLinks, onShowAttachments, onShowAttendanceReport, onReschedule, onCreateMakeup, t }) {
   const items = [
     { key: 'attachments', icon: Paperclip, label: t('dashboard.sessionAttachments.button'), onClick: onShowAttachments },
+    // تقرير BBB يصل بعد انتهاء الاجتماع — للجلسة المنتهية أو التي وصل تقريرها
+    (session.reportMonitor || session.status === 'completed') && {
+      key: 'attendance-report',
+      icon: ClipboardList,
+      label: t('dashboard.adminSessions.attendanceReport.button'),
+      onClick: onShowAttendanceReport,
+    },
     (session.joinUrlTeacher || session.joinUrlStudent) && {
       key: 'links',
       icon: Link2,
@@ -535,6 +545,7 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
   const [makeupSession, setMakeupSession] = useState(null);
   const [linksSessionSnapshot, setLinksSession] = useState(null);
   const [attachmentsSessionId, setAttachmentsSessionId] = useState(null);
+  const [attendanceReportSession, setAttendanceReportSession] = useState(null);
 
   const range = day ? localDayRange(day) : {};
   const isFiltered = day !== defaults.day || status !== defaults.status || sort !== defaults.sort || teacherFilter !== '';
@@ -645,10 +656,25 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
               {sessions.map((session, i) => {
                 const statusStyle = TEACHER_SESSION_STATUS_STYLES[session.status];
                 const counterpart = isTeacherContext ? session.studentNames.join('، ') : session.teacherName;
+                // حكم تقرير BBB يخالف حضور/غياب الزر — يُميَّز الصف كله ليُراجَع
+                const mismatch = reportMismatch(session.reportMonitor, session.attendanceOutcome);
                 return (
-                  <tr key={session.id} className={i % 2 === 1 ? 'bg-[#FAFBFD]' : ''}>
+                  <tr
+                    key={session.id}
+                    className={mismatch ? 'border-r-4 border-r-accent-pink bg-red-50/60' : i % 2 === 1 ? 'bg-[#FAFBFD]' : ''}
+                  >
                     <td className="px-4 py-4 text-right">
                       <div className="font-semibold text-ink">{session.title ?? '—'}</div>
+                      {mismatch && (
+                        <button
+                          type="button"
+                          onClick={() => setAttendanceReportSession(session)}
+                          className="mt-1 inline-flex items-center gap-1 rounded-pill bg-accent-pink/10 px-2 py-0.5 text-[11px] font-semibold text-accent-pink hover:bg-accent-pink/20"
+                        >
+                          <AlertTriangle size={12} />
+                          {t('dashboard.adminSessions.attendanceReport.mismatchRow')}
+                        </button>
+                      )}
                       <div className="mt-0.5 flex flex-wrap justify-end gap-1.5 text-xs text-ink-soft">
                         {session.category && <span>{t(`dashboard.adminSessions.category.${session.category}`)}</span>}
                         {session.isMakeup && <span className="text-primary">{t('dashboard.adminSessions.makeup')}</span>}
@@ -696,6 +722,11 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
                     </td>
                     <td className="px-4 py-4 text-center">
                       <AttendanceCell session={session} studentId={studentId} t={t} />
+                      {session.reportMonitor && (
+                        <div className="mt-2">
+                          <ReportMonitorBadge monitor={session.reportMonitor} settledOutcome={session.attendanceOutcome} />
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-4 text-center">
                       <PayoutBadge session={session} t={t} />
@@ -706,6 +737,7 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
                         session={session}
                         onShowLinks={() => setLinksSession(session)}
                         onShowAttachments={() => setAttachmentsSessionId(session.id)}
+                        onShowAttendanceReport={() => setAttendanceReportSession(session)}
                         onReschedule={() => setEditingSession(session)}
                         onCreateMakeup={() => setMakeupSession(session)}
                         t={t}
@@ -726,6 +758,9 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
       {editingSession && <AdminRescheduleSessionModal session={editingSession} onClose={() => setEditingSession(null)} />}
       {makeupSession && <AdminMakeupSessionModal session={makeupSession} onClose={() => setMakeupSession(null)} />}
       {linksSession && <AdminSessionLinksModal session={linksSession} onClose={() => setLinksSession(null)} />}
+      {attendanceReportSession && (
+        <AdminAttendanceReportModal session={attendanceReportSession} onClose={() => setAttendanceReportSession(null)} />
+      )}
       {attachmentsSessionId && (
         <SessionAttachmentsModal sessionId={attachmentsSessionId} onClose={() => setAttachmentsSessionId(null)} />
       )}

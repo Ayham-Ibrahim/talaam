@@ -170,6 +170,12 @@ export function AdminSessionLinksModal({ session, onClose }) {
               url={session.joinUrlStudent}
             />
           )}
+          {session.joinUrlAdmin && (
+            <div className="flex flex-col gap-1.5">
+              <LinkRow label={t('dashboard.adminSessions.adminLink')} url={session.joinUrlAdmin} />
+              <p className="text-right text-xs text-ink-soft">{t('dashboard.adminSessions.adminLinkHint')}</p>
+            </div>
+          )}
         </div>
 
         <AttendanceSection session={session} />

@@ -50,6 +50,8 @@ function mapSessionRow(row) {
     isMakeup: Boolean(row.is_makeup),
     // نتيجة الحضور التلقائي بعد انتهاء الجلسة — تُرجَع للأدمن فقط
     attendanceOutcome: row.attendance_outcome ?? null,
+    // {outcome, reason} كما يراها تقرير BBB — مراقبة فقط بلا أثر على المستحقات. null = لم يصل تقرير
+    reportMonitor: row.report_monitor ?? null,
     hasMakeup: Boolean(row.has_makeup),
     payoutPercent: payoutPercentOf(row),
     // نسبة تعويض غياب الطلاب المثبَّتة عند انتهائها — لا تتغير بتعديل الإعداد لاحقاً
@@ -67,6 +69,8 @@ function mapSessionRow(row) {
     // روابط BBB المباشرة — الباك اند يُرجع الاثنين للأدمن فقط (ClassSessionResource)
     joinUrlTeacher: row.join_url_teacher ?? null,
     joinUrlStudent: row.join_url_student ?? null,
+    // دخول الأدمن مشرفاً بلا أن يُحسب معلماً في تقرير BBB
+    joinUrlAdmin: row.join_url_admin ?? null,
     recordingUrl: row.recording_url ?? null,
     // تقارير الجلسة PDF من BBB — واحد لكل مرة فُتحت فيها غرفتها (للأدمن فقط)
     bbbReportUrls: row.bbb_report_urls ?? [],
@@ -104,6 +108,16 @@ export const adminSessionsService = {
       },
     });
     return { data: data.data.map(mapSessionRow), meta: data.meta };
+  },
+
+  /** GET /class-sessions/{id}/attendance-report — تفاصيل الحضور من تقارير BBB، null إن لم يصل تقرير */
+  async attendanceReport(sessionId) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return null;
+    }
+    const { data } = await client.get(endpoints.classSessions.attendanceReport(sessionId));
+    return data.data ?? null;
   },
 
   /** PATCH /class-sessions/{id}/schedule — رابط الجلسة لا يتغير، ويُبلَّغ المعلم والطلاب */
