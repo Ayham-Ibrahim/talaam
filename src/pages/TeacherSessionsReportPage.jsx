@@ -103,57 +103,47 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
-            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl" style={{ background: '#EDF0F5' }}>
-              <BarChart3 size={28} style={{ color: '#4B6898' }} />
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalSessions')}</div>
-              <div className="text-2xl font-bold text-[#2D2D2D]">{formatNumber(totals.sessionsCount)}</div>
-              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalSessions')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
-            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl" style={{ background: '#E3F5EC' }}>
-              <Wallet size={28} style={{ color: '#2E9E6B' }} />
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalPlatformRevenue')}</div>
-              <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.platformRevenue)}</div>
-              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalPlatformRevenue')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
-            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl" style={{ background: '#F0FAFD' }}>
-              <Wallet size={28} style={{ color: '#2F80ED' }} />
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalTeacherRevenue')}</div>
-              <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.teacherRevenue)}</div>
-              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalTeacherRevenue')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
-            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl" style={{ background: '#E3F5EC' }}>
-              <Wallet size={28} style={{ color: '#2E9E6B' }} />
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalInPayouts')}</div>
-              <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.inPayoutsAmount)}</div>
-              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalInPayouts')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 shadow-card">
-            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl" style={{ background: '#FEF3E2' }}>
-              <Wallet size={28} style={{ color: '#B7791F' }} />
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold text-[#2D2D2D]">{t('dashboard.teacherSessionsReport.totalNotInPayouts')}</div>
-              <div className="text-2xl font-bold text-[#2D2D2D]">{formatPrice(totals.notInPayoutsAmount)}</div>
-              <div className="mt-0.5 text-xs leading-5 text-ink-soft">{t('dashboard.teacherSessionsReport.cardHints.totalNotInPayouts')}</div>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+          <StatCard
+            icon={BarChart3}
+            bg="#EDF0F5"
+            color="#4B6898"
+            label={t('dashboard.teacherSessionsReport.totalSessions')}
+            value={formatNumber(totals.sessionsCount)}
+            hint={t('dashboard.teacherSessionsReport.cardHints.totalSessions')}
+          />
+          <StatCard
+            icon={Wallet}
+            bg="#E3F5EC"
+            color="#2E9E6B"
+            label={t('dashboard.teacherSessionsReport.totalPlatformRevenue')}
+            value={formatPrice(totals.platformRevenue)}
+            hint={t('dashboard.teacherSessionsReport.cardHints.totalPlatformRevenue')}
+          />
+          <StatCard
+            icon={Wallet}
+            bg="#F0FAFD"
+            color="#2F80ED"
+            label={t('dashboard.teacherSessionsReport.totalTeacherRevenue')}
+            value={formatPrice(totals.teacherRevenue)}
+            hint={t('dashboard.teacherSessionsReport.cardHints.totalTeacherRevenue')}
+          />
+          <StatCard
+            icon={Wallet}
+            bg="#E3F5EC"
+            color="#2E9E6B"
+            label={t('dashboard.teacherSessionsReport.totalInPayouts')}
+            value={formatPrice(totals.inPayoutsAmount)}
+            hint={t('dashboard.teacherSessionsReport.cardHints.totalInPayouts')}
+          />
+          <StatCard
+            icon={Wallet}
+            bg="#FEF3E2"
+            color="#B7791F"
+            label={t('dashboard.teacherSessionsReport.totalNotInPayouts')}
+            value={formatPrice(totals.notInPayoutsAmount)}
+            hint={t('dashboard.teacherSessionsReport.cardHints.totalNotInPayouts')}
+          />
         </div>
 
         {isError ? (
@@ -199,5 +189,21 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
         )}
       </div>
     </AdminDashboardLayout>
+  );
+}
+
+/** بطاقة إحصائية: الأيقونة والعنوان في صف، والقيمة والشرح بعرض البطاقة كاملاً كي لا تنضغط أو تُقصّ عند التكبير. */
+function StatCard({ icon: Icon, bg, color, label, value, hint }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-4 text-right shadow-card">
+      <div className="flex items-center gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: bg }}>
+          <Icon size={24} style={{ color }} />
+        </div>
+        <div className="min-w-0 text-sm font-bold leading-5 text-[#2D2D2D]">{label}</div>
+      </div>
+      <div className="break-words text-2xl font-bold text-[#2D2D2D]">{value}</div>
+      <div className="text-xs leading-5 text-ink-soft">{hint}</div>
+    </div>
   );
 }

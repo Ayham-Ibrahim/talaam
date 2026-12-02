@@ -17,7 +17,8 @@ const DATE_INPUT_CLASS =
   'rounded-lg border border-[#E3E3E3] bg-white px-3 py-2.5 text-sm text-ink hover:border-primary/40 focus:border-primary focus:outline-none';
 
 // الحالات التي يضبطها BookingService/SessionService فعلياً — 'active' موجودة في enum الجدول لكن لا شيء يضبطها
-const STATUS_OPTIONS = ['pending_teacher_confirmation', 'pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'];
+// 'paid' فلتر مجمّع (مؤكد + مكتمل) — BookingsExport::STATUS_GROUPS في الباك
+const STATUS_OPTIONS = ['paid', 'pending_teacher_confirmation', 'pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'];
 
 // حجز بإحدى هذه الحالات لم يُدفع ثمنه فعلياً بعد (BookingPolicy/BookingService::delete
 // يملكان نفس القيد الملزم فعلياً في الباك اند — هذا فقط لإخفاء الزر مبكراً عن حجز مدفوع واضح)
@@ -171,7 +172,15 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-price">{Number(b.amountPaid ?? 0).toLocaleString('en-US')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-ink">{Number(b.providerAmount ?? 0).toLocaleString('en-US')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-success">{Number(b.platformAmount ?? 0).toLocaleString('en-US')}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{t(`dashboard.financeBookings.statuses.${b.status}`)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-soft">
+                        {t(`dashboard.financeBookings.statuses.${b.status}`)}
+                        {/* حجز أنشأه الأدمن مؤكَّداً بلا دفع عبر الموقع — "مؤكد" هنا لا يعني أن المبلغ حُصّل إلكترونياً */}
+                        {b.isManual && (
+                          <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                            {t('dashboard.financeBookings.manualBadge')}
+                          </span>
+                        )}
+                      </td>
                       <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(b.createdAt)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{b.confirmedAt ? formatDate(b.confirmedAt) : '—'}</td>
                       {canDelete && (

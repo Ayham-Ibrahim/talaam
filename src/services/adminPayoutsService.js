@@ -11,7 +11,7 @@ export const adminPayoutsService = {
       return { data, total: data.length };
     }
     const { data } = await client.get(endpoints.admin.payouts, { params: filters });
-    return { data: data.data, total: data.meta?.total ?? data.data.length };
+    return { data: data.data, total: data.meta?.total ?? data.data.length, lastPage: data.meta?.last_page ?? 1 };
   },
 
   /** تفاصيل كشف: الإجماليات + بنوده (جلسة/تسوية) — PayoutController::show */

@@ -44,6 +44,20 @@ export function useExportAllPayouts() {
   });
 }
 
+/** "تحديد الكل كمدفوع" لتبويب واحد أو الثلاثة — يُحدّث التبويبات الثلاثة كالتوليد */
+export function useMarkAllPayoutsPaid() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ scope, month }) => supporterPayoutsService.markAllPaid(scope, month),
+    onSuccess: () =>
+      Promise.all(
+        [['admin', 'payouts'], ['admin', 'supporter-payouts'], ['admin', 'payroll']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
 /** التوليد الموحّد يمس التبويبات الثلاثة — يُحدّثها كلها */
 export function useGenerateAllPayouts() {
   const queryClient = useQueryClient();

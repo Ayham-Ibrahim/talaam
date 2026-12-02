@@ -9,7 +9,7 @@ import { PayoutFilters } from '@/components/dashboard/admin/payouts/PayoutFilter
 import { PayrollPage } from '@/pages/PayrollPage';
 import { useAuth } from '@/hooks/useAuth';
 import { useExportPayouts } from '@/hooks/useAdminPayouts';
-import { useExportAllPayouts, useExportSupporterPayouts } from '@/hooks/useSupporterPayouts';
+import { useExportAllPayouts, useExportSupporterPayouts, useMarkAllPayoutsPaid } from '@/hooks/useSupporterPayouts';
 import { useExportPayroll } from '@/hooks/useEmployees';
 import { saveBlob } from '@/lib/download';
 import { useT } from '@/hooks/useT';
@@ -39,6 +39,9 @@ export function AdminPayoutsPage({ variant = 'admin' }) {
   const exportSupporters = useExportSupporterPayouts();
   const exportPayroll = useExportPayroll();
   const exportAll = useExportAllPayouts();
+  const markAllPaid = useMarkAllPayoutsPaid();
+  // 'tab' أو 'all' أثناء الطلب — لإظهار حالة التحميل على الزر المضغوط وحده
+  const [markingScope, setMarkingScope] = useState(null);
 
   const activeTab = TABS.some((tab) => tab.key === searchParams.get('tab')) ? searchParams.get('tab') : 'teachers';
   const exportMutation = { teachers: exportTeachers, supporters: exportSupporters, employees: exportPayroll }[activeTab];
@@ -58,6 +61,27 @@ export function AdminPayoutsPage({ variant = 'admin' }) {
       exportMutation,
       { teachers: 'payouts.xlsx', supporters: 'supporter-payouts.xlsx', employees: `payroll-${month || 'all'}.xlsx` }[activeTab],
     );
+
+  const handleMarkPaid = async (which) => {
+    const period = month ? t('dashboard.adminPayouts.monthPeriod').replace('{month}', month) : t('dashboard.adminPayouts.allMonths');
+    const message =
+      which === 'all'
+        ? t('dashboard.adminPayouts.confirmMarkAllPaid').replace('{period}', period)
+        : t('dashboard.adminPayouts.confirmMarkTabPaid')
+            .replace('{tab}', t(`dashboard.adminPayouts.tabs.${activeTab}`))
+            .replace('{period}', period);
+    if (!window.confirm(message)) return;
+
+    setMarkingScope(which);
+    try {
+      const res = await markAllPaid.mutateAsync({ scope: which === 'all' ? 'all' : activeTab, month: month || undefined });
+      window.alert(res.message);
+    } catch (err) {
+      window.alert(err?.message || t('dashboard.adminPayouts.markPaidFailed'));
+    } finally {
+      setMarkingScope(null);
+    }
+  };
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -88,6 +112,9 @@ export function AdminPayoutsPage({ variant = 'admin' }) {
           isExporting={exportMutation.isPending}
           onExportAll={() => download(exportAll, `finance-payouts${month ? `-${month}` : ''}.xlsx`)}
           isExportingAll={exportAll.isPending}
+          onMarkTabPaid={() => handleMarkPaid('tab')}
+          onMarkAllPaid={() => handleMarkPaid('all')}
+          markingScope={markingScope}
         />
 
         <div className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line" role="tablist">

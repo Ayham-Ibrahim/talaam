@@ -341,6 +341,7 @@ export const endpoints = {
     // زر التوليد الموحّد: المعلمون + الداعمون + رواتب شهر — FinancePayoutController
     generateAllPayouts: '/finance/payouts/generate',
     exportAllPayouts: '/finance/payouts/export',
+    markAllPayoutsPaid: '/finance/payouts/mark-paid',
     supporterPayouts: '/supporter-payouts',
     supporterPayoutDetails: (id) => `/supporter-payouts/${id}`,
     markSupporterPayoutPaid: (id) => `/supporter-payouts/${id}/mark-paid`,

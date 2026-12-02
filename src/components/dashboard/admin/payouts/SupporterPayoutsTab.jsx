@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Eye, Wallet } from 'lucide-react';
 import { PayoutStatusBadge } from '@/components/dashboard/admin/PayoutStatusBadge';
 import { MarkPayoutPaidModal } from '@/components/dashboard/admin/MarkPayoutPaidModal';
+import { Pagination } from '@/components/dashboard/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import {
   useSupporterPayouts,
@@ -11,6 +12,7 @@ import {
 import { formatDate, formatPrice } from '@/lib/formatters';
 import { saveBlob } from '@/lib/download';
 import { useT } from '@/hooks/useT';
+import { useFilterPage } from '@/hooks/useFilterPage';
 import { SupporterPayoutDetailsModal } from './SupporterPayoutDetailsModal';
 
 /**
@@ -24,7 +26,9 @@ export function SupporterPayoutsTab({ status, month }) {
   const [detailsId, setDetailsId] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
 
-  const { data, isLoading, isError, refetch } = useSupporterPayouts({ status, month: month || undefined });
+  const [page, setPage] = useFilterPage(status, month);
+
+  const { data, isLoading, isError, refetch } = useSupporterPayouts({ status, month: month || undefined, page });
   const markPaid = useMarkSupporterPayoutPaid();
   const downloadInvoice = useDownloadSupporterPayoutInvoice();
 
@@ -41,6 +45,7 @@ export function SupporterPayoutsTab({ status, month }) {
   };
 
   const payouts = data?.data ?? [];
+  const totalPages = data?.lastPage ?? 1;
 
   return (
     <>
@@ -120,6 +125,10 @@ export function SupporterPayoutsTab({ status, month }) {
           </table>
         </div>
       )}
+
+      <div className="flex justify-center">
+        <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} />
+      </div>
 
       {detailsId != null && <SupporterPayoutDetailsModal payoutId={detailsId} onClose={() => setDetailsId(null)} />}
 

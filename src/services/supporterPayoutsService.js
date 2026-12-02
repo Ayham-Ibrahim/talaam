@@ -13,7 +13,7 @@ export const supporterPayoutsService = {
       return { data: [], total: 0 };
     }
     const { data } = await client.get(endpoints.admin.supporterPayouts, { params: filters });
-    return { data: data.data, total: data.meta?.total ?? data.data.length };
+    return { data: data.data, total: data.meta?.total ?? data.data.length, lastPage: data.meta?.last_page ?? 1 };
   },
 
   async getPayoutDetails(id) {
@@ -70,5 +70,18 @@ export const supporterPayoutsService = {
     }
     const { data } = await client.post(endpoints.admin.generateAllPayouts, { month, rates });
     return data.data;
+  },
+
+  /**
+   * "تحديد الكل كمدفوع" — scope: all أو teachers أو supporters أو employees، بفلتر شهر الصفحة.
+   * يُرجع { data: { teachers, supporters, employees }, message } — FinancePayoutController::markAllPaid
+   */
+  async markAllPaid(scope, month) {
+    if (config.useMocks) {
+      await mockDelay(400);
+      return { data: { teachers: 0, supporters: 0, employees: 0 }, message: 'Demo mode' };
+    }
+    const { data } = await client.post(endpoints.admin.markAllPayoutsPaid, { scope, month });
+    return data;
   },
 };
