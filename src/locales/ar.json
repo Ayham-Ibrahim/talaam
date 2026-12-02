@@ -2222,6 +2222,7 @@
       "title": "الحجوزات والمدفوعات",
       "subtitle": "كل الحجوزات واشتراكات الدعم الأكاديمي مع المبالغ المدفوعة وصافي المعلم/الداعم وحصة المنصة",
       "academicSupportBadge": "دعم أكاديمي",
+      "manualBadge": "يدوي من الأدمن",
       "allStatuses": "كل الحالات",
       "empty": "لا توجد حجوزات",
       "exportExcel": "تصدير Excel",
@@ -2234,7 +2235,6 @@
         "pending_teacher_confirmation": "بانتظار موافقة المعلم",
         "pending_payment": "بانتظار الدفع",
         "confirmed": "مؤكد",
-        "active": "نشط",
         "completed": "مكتمل",
         "cancelled": "ملغى",
         "expired": "منتهي"

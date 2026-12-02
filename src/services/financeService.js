@@ -28,6 +28,7 @@ export const financeService = {
       providerAmount: r.provider_amount,
       platformAmount: r.platform_amount,
       status: r.status,
+      isManual: !!r.is_manual,
       createdAt: r.created_at,
       confirmedAt: r.confirmed_at,
     }));
