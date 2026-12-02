@@ -2232,6 +2232,7 @@
       "dateTo": "إلى تاريخ",
       "clearDates": "مسح التاريخ",
       "statuses": {
+        "paid": "مؤكد ومكتمل",
         "pending_teacher_confirmation": "بانتظار موافقة المعلم",
         "pending_payment": "بانتظار الدفع",
         "confirmed": "مؤكد",

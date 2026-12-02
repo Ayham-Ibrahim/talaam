@@ -17,7 +17,8 @@ const DATE_INPUT_CLASS =
   'rounded-lg border border-[#E3E3E3] bg-white px-3 py-2.5 text-sm text-ink hover:border-primary/40 focus:border-primary focus:outline-none';
 
 // الحالات التي يضبطها BookingService/SessionService فعلياً — 'active' موجودة في enum الجدول لكن لا شيء يضبطها
-const STATUS_OPTIONS = ['pending_teacher_confirmation', 'pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'];
+// 'paid' فلتر مجمّع (مؤكد + مكتمل) — BookingsExport::STATUS_GROUPS في الباك
+const STATUS_OPTIONS = ['paid', 'pending_teacher_confirmation', 'pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'];
 
 // حجز بإحدى هذه الحالات لم يُدفع ثمنه فعلياً بعد (BookingPolicy/BookingService::delete
 // يملكان نفس القيد الملزم فعلياً في الباك اند — هذا فقط لإخفاء الزر مبكراً عن حجز مدفوع واضح)
