@@ -1,4 +1,4 @@
-import { Download, FileSpreadsheet, X } from 'lucide-react';
+import { CheckCheck, Download, FileSpreadsheet, X } from 'lucide-react';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { PAYOUT_STATUS_STYLES } from '@/mocks/adminPayouts.mock';
 import { useT } from '@/hooks/useT';
@@ -6,9 +6,22 @@ import { useT } from '@/hooks/useT';
 /**
  * فلاتر صفحة المستحقات، مشتركة بين تبويباتها الثلاثة: الحالة، والشهر (للمعلمين والداعمين: كشوف تتقاطع
  * فترتها معه — scopeOverlappingMonth؛ وللرواتب: كشوف ذلك الشهر)، وتصدير Excel للتبويب المفتوح، وتصدير
- * شامل بملف واحد لأوراق التبويبات الثلاثة — كلاهما بنفس الفلاتر.
+ * شامل بملف واحد لأوراق التبويبات الثلاثة — كلاهما بنفس الفلاتر. وبنفس النمط: تحديد كشوف التبويب المفتوح
+ * غير المدفوعة كمدفوعة، أو كشوف التبويبات الثلاثة معاً — بفلتر الشهر.
  */
-export function PayoutFilters({ status, onStatusChange, month, onMonthChange, onExport, isExporting, onExportAll, isExportingAll }) {
+export function PayoutFilters({
+  status,
+  onStatusChange,
+  month,
+  onMonthChange,
+  onExport,
+  isExporting,
+  onExportAll,
+  isExportingAll,
+  onMarkTabPaid,
+  onMarkAllPaid,
+  markingScope,
+}) {
   const t = useT();
 
   return (
@@ -45,7 +58,26 @@ export function PayoutFilters({ status, onStatusChange, month, onMonthChange, on
           </button>
         )}
       </div>
-      <div className="flex items-center gap-3 sm:ms-auto">
+      <div className="flex flex-wrap items-center gap-3 sm:ms-auto">
+        {/* فلتر "مدفوع" لا يعرض كشفاً يُحدَّد — الزران بلا معنى معه */}
+        <button
+          type="button"
+          disabled={markingScope != null || status === 'paid'}
+          onClick={onMarkTabPaid}
+          className="flex items-center gap-1.5 rounded-xl border border-success/40 bg-white px-4 py-2.5 text-sm font-medium text-success hover:bg-success-light disabled:opacity-50"
+        >
+          <CheckCheck size={16} />
+          {markingScope === 'tab' ? t('dashboard.adminPayouts.markingPaid') : t('dashboard.adminPayouts.markTabPaid')}
+        </button>
+        <button
+          type="button"
+          disabled={markingScope != null || status === 'paid'}
+          onClick={onMarkAllPaid}
+          className="flex items-center gap-1.5 rounded-xl border border-success/40 bg-success-light px-4 py-2.5 text-sm font-medium text-success hover:bg-success/10 disabled:opacity-50"
+        >
+          <CheckCheck size={16} />
+          {markingScope === 'all' ? t('dashboard.adminPayouts.markingPaid') : t('dashboard.adminPayouts.markAllPaid')}
+        </button>
         <button
           type="button"
           disabled={isExporting}

@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { CheckCircle2, Download, Gift, Lock, Pencil, Plus, Wallet } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
+import { Pagination } from '@/components/dashboard/Pagination';
 import { AdjustmentModal } from '@/components/dashboard/admin/employees/AdjustmentModal';
 import { ExchangeRatesModal } from '@/components/dashboard/admin/employees/ExchangeRatesModal';
 import {
@@ -25,6 +26,7 @@ import { PAYOUT_STATUS_STYLES } from '@/mocks/adminPayouts.mock';
 import { formatPrice } from '@/lib/formatters';
 import { saveBlob } from '@/lib/download';
 import { useT } from '@/hooks/useT';
+import { useFilterPage } from '@/hooks/useFilterPage';
 
 /**
  * كشف رواتب شهر: توليد الكشوف لكل الموظفين النشطين (آمن التكرار)، بونص/خصم من الصف، وتسجيل الدفع.
@@ -47,7 +49,9 @@ export function PayrollPage({ variant = 'admin', embedded = false, filters = {} 
   // null | 'generate' | 'edit' — نفس نافذة الأسعار للتوليد ولتعديل أسعار شهر مولَّد
   const [ratesMode, setRatesMode] = useState(null);
 
-  const { data, isLoading, isError, refetch } = usePayroll({ month, status });
+  const [page, setPage] = useFilterPage(status, month);
+
+  const { data, isLoading, isError, refetch } = usePayroll({ month, status, page });
   const { data: ratesData } = usePayrollRates(month);
   const markPaid = useMarkSalaryPaid();
   const exportPayroll = useExportPayroll();
@@ -60,6 +64,7 @@ export function PayrollPage({ variant = 'admin', embedded = false, filters = {} 
   // لا كشف لشهر لم يبدأ (GeneratePayrollRequest بالباك) — مقارنة نصية صحيحة بصيغة YYYY-MM
   const isFutureMonth = month > currentMonth();
   const salaries = data?.data ?? [];
+  const totalPages = data?.meta?.last_page ?? 1;
   const summary = data?.summary ?? {};
 
   const savedRates = RATE_INPUTS.filter(({ currency }) => ratesData?.rates?.[currency]?.saved);
@@ -291,6 +296,10 @@ export function PayrollPage({ variant = 'admin', embedded = false, filters = {} 
             </table>
           </div>
         )}
+
+        <div className="flex justify-center">
+          <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} />
+        </div>
       </div>
 
       {adjustmentSalary && (

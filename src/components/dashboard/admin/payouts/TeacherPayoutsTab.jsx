@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { PayoutsTable } from '@/components/dashboard/admin/PayoutsTable';
 import { MarkPayoutPaidModal } from '@/components/dashboard/admin/MarkPayoutPaidModal';
 import { PayoutDetailsModal } from '@/components/dashboard/admin/PayoutDetailsModal';
+import { Pagination } from '@/components/dashboard/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { useAdminPayouts, useMarkPayoutPaid, useDownloadPayoutInvoice } from '@/hooks/useAdminPayouts';
 import { saveBlob } from '@/lib/download';
 import { useT } from '@/hooks/useT';
+import { useFilterPage } from '@/hooks/useFilterPage';
 
 /**
  * تبويب المعلمين والمراكز: كشوف PayoutService — كشف لكل معلم بجلساته المكتملة غير المصروفة. الفلاتر
@@ -17,7 +19,9 @@ export function TeacherPayoutsTab({ status, month }) {
   const [detailsPayoutId, setDetailsPayoutId] = useState(null);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
 
-  const { data, isLoading, isError, refetch } = useAdminPayouts({ status, month: month || undefined });
+  const [page, setPage] = useFilterPage(status, month);
+
+  const { data, isLoading, isError, refetch } = useAdminPayouts({ status, month: month || undefined, page });
   const markPayoutPaid = useMarkPayoutPaid();
   const downloadPayoutInvoice = useDownloadPayoutInvoice();
 
@@ -34,6 +38,7 @@ export function TeacherPayoutsTab({ status, month }) {
   };
 
   const payouts = data?.data ?? [];
+  const totalPages = data?.lastPage ?? 1;
 
   return (
     <>
@@ -57,6 +62,10 @@ export function TeacherPayoutsTab({ status, month }) {
           downloadingInvoiceId={downloadingInvoiceId}
         />
       )}
+
+      <div className="flex justify-center">
+        <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} />
+      </div>
 
       {detailsPayoutId != null && <PayoutDetailsModal payoutId={detailsPayoutId} onClose={() => setDetailsPayoutId(null)} />}
 
