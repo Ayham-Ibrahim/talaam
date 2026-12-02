@@ -175,6 +175,8 @@ export const endpoints = {
     reschedule: (id) => `/class-sessions/${id}/schedule`,
     makeup: (id) => `/class-sessions/${id}/makeup`,
     attendance: (id) => `/class-sessions/${id}/attendance`,
+    // تفاصيل الحضور من تقارير BBB (مراقبة) — للأدمن فقط
+    attendanceReport: (id) => `/class-sessions/${id}/attendance-report`,
     attachments: (id) => `/class-sessions/${id}/attachments`,
     // اقتراح موعد جلسة تعويضية لجلسة غاب عنها المعلم — للطرف الآخر أولاً
     makeupRequests: (id) => `/class-sessions/${id}/makeup-requests`,

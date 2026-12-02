@@ -118,6 +118,7 @@ export const queryKeys = {
     studentsLocationReport: (filters) => ['admin', 'students-location-report', filters],
     studentsLocationStudents: (filters, page) => ['admin', 'students-location-students', filters, page],
     sessions: (filters) => ['admin', 'sessions', filters],
+    sessionAttendanceReport: (id) => ['admin', 'session-attendance-report', id],
     seededReviews: (teacherId) => ['admin', 'seeded-reviews', teacherId],
     academicSupporters: (filters) => ['admin', 'academic-supporters', filters],
     academicSupporterDetail: (id) => ['admin', 'academic-supporter-detail', id],
