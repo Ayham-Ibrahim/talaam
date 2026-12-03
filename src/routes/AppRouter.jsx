@@ -47,6 +47,10 @@ import { AdminSessionsPage } from "@/pages/AdminSessionsPage";
 import { AdminNotificationLogsPage } from "@/pages/AdminNotificationLogsPage";
 import { AdminLegalPagesPage } from "@/pages/AdminLegalPagesPage";
 import { AdminLegalPageEditorPage } from "@/pages/AdminLegalPageEditorPage";
+import { AdminSeoPagesPage } from "@/pages/AdminSeoPagesPage";
+import { AdminSeoPageEditorPage } from "@/pages/AdminSeoPageEditorPage";
+import { AdminPageContentListPage } from "@/pages/AdminPageContentListPage";
+import { AdminPageContentEditorPage } from "@/pages/AdminPageContentEditorPage";
 import { AdminStudentImportPage } from "@/pages/AdminStudentImportPage";
 import { AdminTeacherImportPage } from "@/pages/AdminTeacherImportPage";
 import { AdminImportBatchesPage } from "@/pages/AdminImportBatchesPage";
@@ -444,6 +448,38 @@ export function AppRouter() {
           element={
             <ProtectedRoute role="admin">
               <AdminLegalPageEditorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/seo"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminSeoPagesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/seo/:pageKey"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminSeoPageEditorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/content"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminPageContentListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/content/:pageKey"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminPageContentEditorPage />
             </ProtectedRoute>
           }
         />

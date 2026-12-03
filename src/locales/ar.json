@@ -2192,6 +2192,8 @@
       "importBatches": "سجل الاستيراد",
       "notificationLogs": "سجل الإشعارات",
       "legalPages": "المحتوى القانوني",
+      "seoSettings": "إعدادات السيو",
+      "pageContent": "محتوى الصفحات",
       "settings": "الإعدادات وسجل التدقيق",
       "bookings": "الحجوزات والمدفوعات",
       "accountants": "حسابات المحاسبين",
@@ -3624,6 +3626,52 @@
       "save": "حفظ التغييرات",
       "saving": "جارٍ الحفظ...",
       "saveSuccess": "تم حفظ التغييرات بنجاح"
+    },
+    "adminSeo": {
+      "title": "إعدادات السيو",
+      "subtitle": "تعديل عنوان ووصف وصورة المشاركة لكل صفحة ثابتة — تظهر هذه القيم لمحركات البحث ومعاينات المشاركة",
+      "editorHint": "اترك الحقل فارغاً للعودة إلى النص الافتراضي المبرمَج للصفحة",
+      "back": "رجوع",
+      "pageTitleLabel": "عنوان الصفحة (Title)",
+      "descriptionLabel": "الوصف (Meta Description)",
+      "keywordsLabel": "الكلمات المفتاحية (Meta Keywords)",
+      "keywordsHint": "مفصولة بفاصلة — ملاحظة: Google لا يستخدمها في الترتيب منذ 2009، ليست ضرورية فعلياً",
+      "importKeywordsButton": "استيراد من ملف Excel",
+      "importingKeywords": "جارٍ الاستيراد...",
+      "importKeywordsHint": "ملف Excel/CSV بعمود واحد عنوانه keyword، كل كلمة بصف — تُضاف للكلمات الحالية بلا تكرار",
+      "importKeywordsFileTypeError": "نوع الملف غير مدعوم — استخدم csv أو xlsx أو xls",
+      "importKeywordsFileSizeError": "حجم الملف يتجاوز الحد الأقصى (5 ميغابايت)",
+      "importKeywordsFailed": "فشل استيراد الملف",
+      "importKeywordsSuccess": "تمت إضافة {added} كلمة جديدة (تم تجاهل {duplicates} مكرَّرة)",
+      "ogImageLabel": "رابط صورة المشاركة (OG Image)",
+      "noindexLabel": "إخفاء الصفحة من محركات البحث (noindex)",
+      "currentDefault": "النص الافتراضي الحالي",
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ...",
+      "saveSuccess": "تم حفظ إعدادات السيو بنجاح",
+      "customized": "مخصَّصة",
+      "default": "افتراضية",
+      "pages": {
+        "home": "الصفحة الرئيسية",
+        "about": "من نحن",
+        "howItWorks": "كيف تعمل المنصة",
+        "contact": "تواصل معنا",
+        "search": "صفحة البحث"
+      }
+    },
+    "adminPageContent": {
+      "title": "محتوى الصفحات الثابتة",
+      "subtitle": "تعديل النصوص الظاهرة فعلياً بالصفحة (عناوين وأوصاف وأزرار) — ليس وسوم السيو",
+      "editorHint": "اترك الحقل فارغاً للعودة إلى النص الافتراضي المبرمَج للصفحة",
+      "back": "رجوع",
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ...",
+      "saveSuccess": "تم حفظ محتوى الصفحة بنجاح",
+      "allDefault": "كل النصوص افتراضية",
+      "customizedCount": "{count} من {total} نص مخصَّص",
+      "pages": {
+        "home": "الصفحة الرئيسية"
+      }
     },
     "adminStudentImport": {
       "title": "استيراد الطلاب",

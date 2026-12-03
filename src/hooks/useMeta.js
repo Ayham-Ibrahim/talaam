@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/queryKeys';
 import { packageService, courseService, reviewService, metaService } from '@/services';
 import { legalPageService } from '@/services/legalPageService';
+import { seoSettingService } from '@/services/seoSettingService';
+import { pageContentService } from '@/services/pageContentService';
 import { academicSupporterService } from '@/services/academicSupporterService';
 import { useAuthStore } from '@/store';
 
@@ -83,4 +85,34 @@ export function useLegalPage(slug) {
     enabled: !!slug,
     staleTime: 10 * 60 * 1000,
   });
+}
+
+/** نص السيو لكل صفحات الموقع دفعة واحدة — عامة بلا مصادقة، تُعدَّل من لوحة الأدمن */
+export function useSeoSettings() {
+  return useQuery({
+    queryKey: queryKeys.seo.all(),
+    queryFn: () => seoSettingService.getAll(),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+/** نصوص محتوى كل الصفحات الثابتة دفعة واحدة — عامة بلا مصادقة، تُعدَّل من لوحة الأدمن */
+export function usePageContentSettings() {
+  return useQuery({
+    queryKey: queryKeys.pageContent.all(),
+    queryFn: () => pageContentService.getAll(),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+/**
+ * يدمج نص المُخصَّص من الأدمن (إن وُجد) فوق النص الافتراضي المبرمَج بالمكوّن —
+ * get(key, fallback) تعيد fallback كما هو إن لم يُعدِّل الأدمن هذا المفتاح،
+ * فلا تغيير إطلاقاً بالسلوك الحالي لأي مكوّن لا يستخدم هذا الهوك بعد.
+ */
+export function usePageContentText(pageKey) {
+  const { data } = usePageContentSettings();
+  const overrides = data?.[pageKey];
+
+  return (key, fallback) => overrides?.[key] || fallback;
 }

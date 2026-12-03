@@ -4,6 +4,8 @@ import { adminSettingsService } from '@/services/adminSettingsService';
 import { adminAuditLogService } from '@/services/adminAuditLogService';
 import { adminReviewsService } from '@/services/adminReviewsService';
 import { legalPageService } from '@/services/legalPageService';
+import { seoSettingService } from '@/services/seoSettingService';
+import { pageContentService } from '@/services/pageContentService';
 
 export function useAdminSettings() {
   return useQuery({
@@ -94,5 +96,32 @@ export function useUpdateLegalPage(slug) {
   return useMutation({
     mutationFn: (sections) => legalPageService.update(slug, sections),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.legalPages.detail(slug) }),
+  });
+}
+
+/** تعديل نص السيو لصفحة واحدة — الأدمن يقرأ عبر useSeoSettings العامة نفسها */
+export function useUpdateSeoSetting(pageKey) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => seoSettingService.update(pageKey, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.seo.all() }),
+  });
+}
+
+/** استيراد كلمات مفتاحية من ملف Excel/CSV لصفحة سيو واحدة — تُدمَج مع الموجود بلا تكرار */
+export function useImportSeoKeywords(pageKey) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file) => seoSettingService.importKeywords(pageKey, file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.seo.all() }),
+  });
+}
+
+/** تعديل نصوص محتوى صفحة ثابتة واحدة — الأدمن يقرأ عبر usePageContentSettings العامة نفسها */
+export function useUpdatePageContent(pageKey) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (content) => pageContentService.update(pageKey, content),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pageContent.all() }),
   });
 }

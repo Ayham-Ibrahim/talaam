@@ -228,6 +228,7 @@ export function SearchPage() {
         description={seoDescription}
         path="/search"
         jsonLd={teacherListJsonLd(teachers)}
+        pageKey="search"
       />
       <div className="container-app py-8">
         <div className="flex flex-col gap-8 lg:flex-row">

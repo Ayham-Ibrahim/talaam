@@ -30,6 +30,12 @@ export const queryKeys = {
   legalPages: {
     detail: (slug) => ['legal-pages', slug],
   },
+  seo: {
+    all: () => ['seo'],
+  },
+  pageContent: {
+    all: () => ['page-content'],
+  },
   taxonomy: (type) => ['taxonomy', type],
   coupons: {
     list: (packageId) => ['coupons', 'list', packageId],

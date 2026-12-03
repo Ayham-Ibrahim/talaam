@@ -17,6 +17,7 @@ export function HowItWorksPage() {
         title="كيف تعمل المنصة | TAALAM"
         description="خطوات بسيطة لحجز درسك الخصوصي على TAALAM: ابحث عن معلمك، اختر الباقة المناسبة، واحجز حصتك أونلاين بسهولة وأمان."
         path="/how-it-works"
+        pageKey="how-it-works"
       />
       {/* Hero */}
       <section className="container-app mt-8">

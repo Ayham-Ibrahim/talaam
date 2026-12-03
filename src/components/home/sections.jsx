@@ -49,6 +49,7 @@ import { useFeaturedTeachers } from "@/hooks/useTeachers";
 import { useStats as useStatsHook } from "@/hooks/useMeta";
 import { formatCompact } from "@/lib/formatters";
 import { useT } from "@/hooks/useT";
+import { usePageContentText } from "@/hooks/useMeta";
 
 /* ---------- Education Types ---------- */
 const EDUCATION_TYPE_ICONS = {
@@ -71,7 +72,12 @@ const EDUCATION_TYPE_HREF = (icon) => `/teaching/${EDUCATION_TYPE_SLUG[icon]}`;
 
 export function EducationTypes() {
   const t = useT();
-  const types = t("home.educationTypes");
+  const content = usePageContentText("home");
+  const types = t("home.educationTypes").map((type) => ({
+    ...type,
+    title: content(`educationTypes.${type.icon}.title`, type.title),
+    desc: content(`educationTypes.${type.icon}.desc`, type.desc),
+  }));
   const gridRef = useStaggerReveal({
     selector: ".education-type-card",
     start: "top 80%",
@@ -94,7 +100,7 @@ export function EducationTypes() {
         ease="power3.out"
         start="top 85%"
       >
-        {t("home.educationTypesTitle")}
+        {content("educationTypes.title", t("home.educationTypesTitle"))}
       </SplitWords>
       <ScrollReveal
         y={20}
@@ -104,7 +110,7 @@ export function EducationTypes() {
         start="top 85%"
         className="mt-2 mb-8 text-center font-cairo text-lg text-ink-soft"
       >
-        {t("home.educationTypesSubtitle")}
+        {content("educationTypes.subtitle", t("home.educationTypesSubtitle"))}
       </ScrollReveal>
       <div
         ref={gridRef}
@@ -198,7 +204,12 @@ const WHY_CHOOSE_US_COLORS = {
 
 export function WhyChooseUs() {
   const t = useT();
-  const items = t("home.whyChooseUs");
+  const content = usePageContentText("home");
+  const items = t("home.whyChooseUs").map((item) => ({
+    ...item,
+    title: content(`whyChooseUs.${item.icon}.title`, item.title),
+    desc: content(`whyChooseUs.${item.icon}.desc`, item.desc),
+  }));
   const gridRef = useStaggerReveal({
     selector: ".why-choose-card",
     start: "top 80%",
@@ -221,7 +232,7 @@ export function WhyChooseUs() {
         ease="power3.out"
         start="top 85%"
       >
-        {t("home.whyChooseUsTitle")}
+        {content("whyChooseUs.title", t("home.whyChooseUsTitle"))}
       </SplitWords>
       <ScrollReveal
         y={20}
@@ -231,7 +242,7 @@ export function WhyChooseUs() {
         start="top 85%"
         className="mt-2 mb-8 text-center font-cairo text-lg text-ink-soft max-w-2xl mx-auto"
       >
-        {t("home.whyChooseUsSubtitle")}
+        {content("whyChooseUs.subtitle", t("home.whyChooseUsSubtitle"))}
       </ScrollReveal>
       <div
         ref={gridRef}
@@ -893,6 +904,7 @@ import { BackgroundParticles } from "@/motion/components";
 
 export function CTASection() {
   const t = useT();
+  const content = usePageContentText("home");
   const navigate = useNavigate();
 
   return (
@@ -934,10 +946,10 @@ export function CTASection() {
         >
           <motion.div variants={fadeUp} className="flex flex-col gap-0.5">
             <h2 className="font-cairo text-2xl font-bold leading-snug text-white lg:text-[32px] lg:leading-[60px]">
-              {t("home.ctaTitle")}
+              {content("cta.title", t("home.ctaTitle"))}
             </h2>
             <p className="font-cairo text-sm font-medium text-white lg:text-lg lg:leading-[34px]">
-              {t("home.ctaSubtitle")}
+              {content("cta.subtitle", t("home.ctaSubtitle"))}
             </p>
           </motion.div>
           <motion.button
@@ -952,7 +964,7 @@ export function CTASection() {
             className="group/btn flex items-center justify-center gap-2.5 rounded-xl border border-white bg-white px-8 py-2.5 font-cairo text-sm font-medium text-[#4B6898] transition-all relative overflow-hidden"
           >
             <span className="relative z-10 flex items-center gap-2.5">
-              {t("home.ctaButton")}
+              {content("cta.button", t("home.ctaButton"))}
               <Target
                 size={24}
                 className="transition-transform duration-300 group-hover/btn:scale-110"

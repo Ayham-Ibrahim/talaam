@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useT } from "@/hooks/useT";
+import { usePageContentText } from "@/hooks/useMeta";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { fadeUp, slideIn, staggerContainer } from "@/lib/motion";
 import { BackgroundParticles } from "@/motion/components";
@@ -112,6 +113,7 @@ function TypewriterBlock({ lines, className = "", speed = 90, pause = 2200 }) {
 
 export function Hero() {
   const t = useT();
+  const content = usePageContentText("home");
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [focused, setFocused] = useState(false);
@@ -319,13 +321,13 @@ export function Hero() {
             whileHover={{ scale: 1.05 }}
             className="inline-flex w-fit items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-xs font-semibold text-[#34C759] shadow-[0_4px_14px_rgba(0,0,0,0.1)] cursor-default transition-shadow hover:shadow-[0_4px_20px_rgba(52,199,89,0.2)]"
           >
-            <CheckCircle2 size={16} /> {t("home.heroBadge")}
+            <CheckCircle2 size={16} /> {content("hero.badge", t("home.heroBadge"))}
           </motion.span>
 
           <motion.div variants={fadeUp}>
             <h1 className="text-3xl font-bold leading-tight text-white lg:text-[48px]">
               <TypewriterBlock
-                lines={[t("home.heroTitle1"), t("home.heroTitle2")]}
+                lines={[content("hero.title1", t("home.heroTitle1")), content("hero.title2", t("home.heroTitle2"))]}
                 speed={90}
                 pause={2200}
               />
@@ -337,7 +339,7 @@ export function Hero() {
             variants={fadeUp}
             className="max-w-2xl text-sm leading-relaxed text-white lg:text-base"
           >
-            {t("home.heroSubtitle")}
+            {content("hero.subtitle", t("home.heroSubtitle"))}
           </motion.p>
 
           {/* Interactive Search */}

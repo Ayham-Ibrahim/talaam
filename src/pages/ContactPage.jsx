@@ -209,6 +209,7 @@ export function ContactPage() {
         title="تواصل معنا | TAALAM"
         description="تواصل مع فريق TAALAM عبر الهاتف أو واتساب أو البريد الإلكتروني لأي استفسار حول الدروس الخصوصية أو الحجز أو الشكاوى."
         path="/contact"
+        pageKey="contact"
       />
       {/* Hero */}
       <section className="container-app mt-8">

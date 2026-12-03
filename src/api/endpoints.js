@@ -273,6 +273,15 @@ export const endpoints = {
     show: (slug) => `/legal-pages/${slug}`,
     update: (slug) => `/admin/legal-pages/${slug}`,
   },
+  seo: {
+    index: '/seo',
+    update: (pageKey) => `/admin/seo/${pageKey}`,
+    importKeywords: (pageKey) => `/admin/seo/${pageKey}/keywords/import`,
+  },
+  pageContent: {
+    index: '/content',
+    update: (pageKey) => `/admin/content/${pageKey}`,
+  },
   dashboard: {
     teacher: '/dashboard/teacher',
     teacherPackagesList: '/dashboard/teacher/packages',

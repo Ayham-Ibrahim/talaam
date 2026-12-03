@@ -67,6 +67,7 @@ export function AboutPage() {
         title="من نحن | TAALAM"
         description="تعلّم ليست وسيطاً عادياً بين طالب ومعلم — توثيق فعلي لكل معلم، وحجز لا يتأكد إلا بموافقته شخصياً. تعرّف على ما يميزنا فعلياً عن أي منصة أخرى."
         path="/about"
+        pageKey="about"
       />
       {/* Hero */}
       <section className="container-app mt-8">
