@@ -160,6 +160,7 @@ export const teacherService = {
       min_rating: filters.minRating ?? undefined,
       min_price: filters.minPrice ?? undefined,
       max_price: filters.maxPrice ?? undefined,
+      sort: filters.sort || undefined,
       per_page: filters.perPage || undefined,
       page: filters.page || undefined,
     };
@@ -172,12 +173,13 @@ export const teacherService = {
     };
   },
 
+  /** أعلى 4 معلمين فعلياً من حيث عدد الطلاب المشتركين بباقاتهم */
   async getFeatured() {
     if (config.useMocks) {
       await mockDelay();
-      return mockTeachers.slice(0, 6);
+      return mockTeachers.slice(0, 4);
     }
-    const { data } = await client.get(endpoints.teachers.search, { params: { per_page: 6 } });
+    const { data } = await client.get(endpoints.teachers.featured);
     return data.data.map(mapSearchResult);
   },
 

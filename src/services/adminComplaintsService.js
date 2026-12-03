@@ -66,6 +66,11 @@ const COMPLAINT_CATEGORY_LABELS = {
   schedule_issue: 'مشكلة في الموعد/الجدول',
   other: 'أخرى',
   chat_report: 'إبلاغ من المحادثة',
+  // فئات رسالة الزائر غير المسجَّل (ContactPage.jsx GuestComplaintForm)
+  general_inquiry: 'استشارة',
+  login_issue: 'مشكلة في تسجيل الدخول',
+  registration_issue: 'مشكلة في إنشاء حساب',
+  partnership: 'شراكة أو تعاون',
 };
 
 /**
@@ -102,6 +107,8 @@ function mapComplaint(complaint) {
     // الداعم المستقل يبلّغ بلا student/teacher — اسمه من filer (filed_by_user_id)
     studentName: complaint.student?.user?.name ?? (complaint.teacher ? null : complaint.filer?.name ?? null),
     teacherName: complaint.teacher?.user?.name ?? complaint.booking?.teacher?.user?.name ?? complaint.session?.teacher?.user?.name ?? null,
+    // زائر غير مسجَّل أرسل من "تواصل معنا" بلا أي حساب — هويته الوحيدة رقم هاتفه
+    guestPhone: complaint.guest_phone ?? complaint.guestPhone ?? null,
     subjectName: bookingPackage?.subject?.name_ar ?? COMPLAINT_CATEGORY_LABELS[complaint.category] ?? complaint.category,
     categoryLabel: COMPLAINT_CATEGORY_LABELS[complaint.category] ?? complaint.category,
     message,

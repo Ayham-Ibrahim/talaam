@@ -1,4 +1,4 @@
-import { CalendarDays, GraduationCap, Mail, MessageSquare, Tag, User, X } from 'lucide-react';
+import { CalendarDays, GraduationCap, Mail, MessageSquare, Phone, Tag, User, X } from 'lucide-react';
 import { ComplaintStatusBadge } from './ComplaintStatusBadge';
 import { formatDate } from '@/lib/formatters';
 import { useT } from '@/hooks/useT';
@@ -45,6 +45,7 @@ export function ComplaintDetailsModal({ complaint, onClose }) {
         <div className="flex flex-col gap-4">
           <InfoRow icon={User} label={t('dashboard.adminComplaints.colStudent')} value={complaint.studentName} />
           <InfoRow icon={GraduationCap} label={t('dashboard.adminComplaints.colTeacher')} value={complaint.teacherName} />
+          <InfoRow icon={Phone} label={t('dashboard.adminComplaints.guestPhoneLabel')} value={complaint.guestPhone} />
           <InfoRow icon={User} label={t('dashboard.adminComplaints.senderNameLabel')} value={complaint.senderName} />
           <InfoRow icon={Mail} label={t('dashboard.adminComplaints.senderEmailLabel')} value={complaint.senderEmail} />
           <InfoRow icon={Tag} label={t('dashboard.adminComplaints.categoryLabel')} value={complaint.categoryLabel} />

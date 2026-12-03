@@ -156,6 +156,16 @@ export function TeacherProfilePage() {
     }
   }, [teacher?.slug, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "حجز جلسة/دورة" ببطاقة نتائج البحث يحمل #packages أو #courses — تنقّل SPA
+  // لا يحرّك المتصفح لمرساة الهاش تلقائياً كالتنقّل الكامل، فنفعلها يدوياً بعد
+  // استقرار تخطيط القسم (انتهاء التحميل) لا فوراً كي لا يُحسَب الموضع بارتفاع
+  // الهيكل العظمي (skeleton) بدل المحتوى الفعلي.
+  useEffect(() => {
+    if (!teacher || !location.hash || packagesLoading || coursesLoading) return;
+    const target = document.getElementById(location.hash.slice(1));
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [teacher?.id, location.hash, packagesLoading, coursesLoading]);
+
   // الدورة بلا صفحة مستقلة — تُعرض في Drawer عند اختيارها، فاختيارها هو "مشاهدتها"
   useEffect(() => {
     if (!selectedCourse || !isTrackedVisitor) return;
@@ -235,15 +245,17 @@ export function TeacherProfilePage() {
         <VideosSection title={t('teacher.videos')} videos={teacher.videos} />
 
         {!isCenter && (
-          <PackagesSection
-            packages={packages ?? []}
-            isLoading={packagesLoading}
-            isError={packagesError}
-            refetch={refetchPackages}
-            selectedPackageId={selectedPackageId}
-            onSelect={(pkg) => setSelectedPackageId(pkg.id)}
-            teacherId={teacher.slug || teacherId}
-          />
+          <div id="packages">
+            <PackagesSection
+              packages={packages ?? []}
+              isLoading={packagesLoading}
+              isError={packagesError}
+              refetch={refetchPackages}
+              selectedPackageId={selectedPackageId}
+              onSelect={(pkg) => setSelectedPackageId(pkg.id)}
+              teacherId={teacher.slug || teacherId}
+            />
+          </div>
         )}
 
         <SupportPackagesSection
@@ -254,14 +266,16 @@ export function TeacherProfilePage() {
 
         {/* المركز: قسم الدورات دائماً؛ المدرس الجامعي: فقط إن كانت له دورات منشورة */}
         {(isCenter || (offersCourses && courses?.length > 0)) && (
-          <CoursesSection
-            courses={courses ?? []}
-            isLoading={coursesLoading}
-            isError={coursesError}
-            refetch={refetchCourses}
-            selectedCourseId={selectedCourseId}
-            onSelect={(course) => setSelectedCourseId(course.id)}
-          />
+          <div id="courses">
+            <CoursesSection
+              courses={courses ?? []}
+              isLoading={coursesLoading}
+              isError={coursesError}
+              refetch={refetchCourses}
+              selectedCourseId={selectedCourseId}
+              onSelect={(course) => setSelectedCourseId(course.id)}
+            />
+          </div>
         )}
 
         {isStudent && (

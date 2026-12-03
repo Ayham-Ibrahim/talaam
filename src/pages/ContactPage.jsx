@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { Card, ApiErrorList } from "@/components/ui";
+import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
 import { useAuth } from "@/hooks/useAuth";
-import { useCreateComplaint } from "@/hooks/useComplaint";
+import { useCreateComplaint, useCreateGuestComplaint } from "@/hooks/useComplaint";
 import { useContactInfo } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
-import { sanitizeName, validateEmail, validateName } from "@/lib/accountFormValidation";
+import { PHONE_PATTERN, sanitizeName, validateEmail, validateName } from "@/lib/accountFormValidation";
 
 const INFO_ICONS = { email: Mail, phone: Phone, address: MapPin };
 
@@ -19,6 +19,14 @@ const CATEGORY_KEYS = [
   "technical_issue",
   "payment_issue",
   "schedule_issue",
+  "other",
+];
+
+const GUEST_CATEGORY_KEYS = [
+  "general_inquiry",
+  "login_issue",
+  "registration_issue",
+  "partnership",
   "other",
 ];
 
@@ -125,21 +133,14 @@ function ComplaintForm() {
 
       <label className="flex flex-col gap-1 text-start">
         <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.categoryLabel")}</span>
-        <select
+        <SmoothSelect
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className={`rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink focus:outline-none ${
-            touched && categoryMissing ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
-          }`}
-        >
-          <option value="">{t("contact.categoryPlaceholder")}</option>
-          {CATEGORY_KEYS.map((key) => (
-            <option key={key} value={key}>
-              {t(`contact.categories.${key}`)}
-            </option>
-          ))}
-        </select>
-        {touched && categoryMissing && <span className="text-xs text-accent-pink">{t("contact.categoryRequired")}</span>}
+          onChange={setCategory}
+          options={CATEGORY_KEYS.map((key) => ({ value: key, label: t(`contact.categories.${key}`) }))}
+          placeholder={t("contact.categoryPlaceholder")}
+          error={touched && categoryMissing}
+          errorMessage={t("contact.categoryRequired")}
+        />
       </label>
 
       <label className="flex flex-col gap-1 text-start">
@@ -173,20 +174,117 @@ function ComplaintForm() {
   );
 }
 
-/** زائر غير مسجّل دخوله (أو مسجّل بحساب أدمن) — لا مسار خلفي لشكوى مجهولة الهوية، فنطلب تسجيل الدخول صراحةً بدل نموذج صامت لا يفعل شيئاً. */
-function LoginRequiredNotice() {
+/**
+ * زائر غير مسجّل دخوله (أو مسجّل بحساب أدمن) — يرسل رسالته مباشرة برقم هاتفه
+ * فقط، بلا أي حساب، عبر POST /complaints/guest (ComplaintService::fileGuest).
+ * تصل نفس مسار شكاوى الطالب/المعلم عند الأدمن، بلا فئة مشكلة يختارها الزائر.
+ */
+function GuestComplaintForm() {
   const t = useT();
+  const createGuestComplaint = useCreateGuestComplaint();
+  const [phone, setPhone] = useState("");
+  const [category, setCategory] = useState("");
+  const [message, setMessage] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const trimmedPhone = phone.trim();
+  const phoneMissing = trimmedPhone === "";
+  const phoneInvalid = !phoneMissing && !PHONE_PATTERN.test(trimmedPhone);
+  const categoryMissing = category === "";
+  const trimmedMessage = message.trim();
+  const messageMissing = trimmedMessage === "";
+  const messageTooLong = trimmedMessage.length > MESSAGE_MAX_LENGTH;
+  const isValid = !phoneMissing && !phoneInvalid && !categoryMissing && !messageMissing && !messageTooLong;
+
+  const phoneErrorKey = touched ? (phoneMissing ? "contact.phoneRequired" : phoneInvalid ? "contact.phoneInvalid" : null) : null;
+  const messageErrorKey = touched ? (messageMissing ? "contact.messageRequired" : messageTooLong ? "contact.messageTooLong" : null) : null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setTouched(true);
+    setSuccess(false);
+    if (!isValid) return;
+
+    createGuestComplaint.mutate(
+      { phone: trimmedPhone, category, description: trimmedMessage },
+      {
+        onSuccess: () => {
+          setPhone("");
+          setMessage("");
+          setTouched(false);
+          setSuccess(true);
+        },
+      }
+    );
+  };
+
   return (
-    <div className="mt-6 rounded-lg border border-[#E3E3E3] bg-[#F7F8FD] px-6 py-8 text-center">
-      <h3 className="font-cairo text-lg font-bold text-[#4B6898]">{t("contact.loginRequiredTitle")}</h3>
-      <p className="mt-2 font-cairo text-sm text-ink-soft">{t("contact.loginRequiredHint")}</p>
-      <Link
-        to="/login"
-        className="mt-4 inline-block rounded-lg bg-[#4B6898] px-6 py-2.5 font-cairo text-sm text-white transition-colors hover:bg-[#3d5680]"
+    <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
+      <p className="font-cairo text-xs text-ink-soft">{t("contact.guestHint")}</p>
+
+      {success && (
+        <div className="rounded-lg bg-success-light px-4 py-3 text-sm font-medium text-success">
+          {t("contact.success")}
+        </div>
+      )}
+      {createGuestComplaint.isError && <ApiErrorList error={createGuestComplaint.error} className="mb-1" />}
+
+      <label className="flex flex-col gap-1 text-start">
+        <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.phone")}</span>
+        <input
+          type="tel"
+          dir="ltr"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder={t("contact.fields.phonePlaceholder")}
+          className={`rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
+            phoneErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+          }`}
+        />
+        {phoneErrorKey && <span className="text-xs text-accent-pink">{t(phoneErrorKey)}</span>}
+      </label>
+
+      <label className="flex flex-col gap-1 text-start">
+        <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.guestCategoryLabel")}</span>
+        <SmoothSelect
+          value={category}
+          onChange={setCategory}
+          options={GUEST_CATEGORY_KEYS.map((key) => ({ value: key, label: t(`contact.guestCategories.${key}`) }))}
+          placeholder={t("contact.guestCategoryPlaceholder")}
+          error={touched && categoryMissing}
+          errorMessage={t("contact.guestCategoryRequired")}
+        />
+      </label>
+
+      <label className="flex flex-col gap-1 text-start">
+        <div className="flex items-center justify-between">
+          <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.message")}</span>
+          <span className={`font-cairo text-xs ${messageTooLong ? "text-accent-pink" : "text-ink-soft"}`}>
+            {trimmedMessage.length}/{MESSAGE_MAX_LENGTH}
+          </span>
+        </div>
+        <textarea
+          rows={5}
+          maxLength={MESSAGE_MAX_LENGTH}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder={t("contact.fields.messagePlaceholder")}
+          className={`resize-none rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
+            messageErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+          }`}
+        />
+        {messageErrorKey && <span className="text-xs text-accent-pink">{t(messageErrorKey)}</span>}
+      </label>
+
+      <button
+        type="submit"
+        disabled={createGuestComplaint.isPending}
+        className="rounded-lg bg-[#4B6898] py-3 font-cairo text-sm text-white transition-colors hover:bg-[#3d5680] disabled:opacity-50"
       >
-        {t("contact.loginCta")}
-      </Link>
-    </div>
+        {createGuestComplaint.isPending ? t("contact.submitting") : t("contact.submit")}
+      </button>
+    </form>
   );
 }
 
@@ -286,7 +384,7 @@ export function ContactPage() {
             </p>
           </div>
 
-          {canFileComplaint ? <ComplaintForm /> : <LoginRequiredNotice />}
+          {canFileComplaint ? <ComplaintForm /> : <GuestComplaintForm />}
         </Card>
       </section>
     </PageContainer>

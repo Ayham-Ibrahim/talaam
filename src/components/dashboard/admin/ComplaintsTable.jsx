@@ -4,6 +4,19 @@ import { RESOLUTION_TYPE_LABELS } from '@/mocks/adminComplaints.mock';
 import { formatDate } from '@/lib/formatters';
 import { useT } from '@/hooks/useT';
 
+/** شكوى زائر غير مسجَّل (ComplaintService::fileGuest) — لا اسم له، فرقم هاتفه هو الهوية الوحيدة المعروضة */
+function GuestBadge({ phone }) {
+  const t = useT();
+  return (
+    <span className="inline-flex flex-col items-end gap-0.5">
+      <span className="rounded-full bg-[#EDF0F5] px-2 py-0.5 text-xs font-semibold text-[#4B6898]">
+        {t('dashboard.adminComplaints.guestBadge')}
+      </span>
+      <span dir="ltr" className="text-xs font-normal text-ink-soft">{phone}</span>
+    </span>
+  );
+}
+
 export function ComplaintsTable({ complaints, onResolve, onEscalate, onView, onViewConversation, isActing }) {
   const t = useT();
 
@@ -24,7 +37,9 @@ export function ComplaintsTable({ complaints, onResolve, onEscalate, onView, onV
         <tbody className="divide-y divide-line">
           {complaints.map((c, i) => (
             <tr key={c.id} className={i % 2 === 1 ? 'bg-[#FAFBFD]' : ''}>
-              <td className="px-4 py-4 text-right font-semibold text-ink">{c.studentName}</td>
+              <td className="px-4 py-4 text-right font-semibold text-ink">
+                {c.studentName || (c.guestPhone && <GuestBadge phone={c.guestPhone} />)}
+              </td>
               <td className="px-4 py-4 text-right text-ink-soft">{c.teacherName}</td>
               <td className="px-4 py-4 text-right text-ink-soft">{c.subjectName}</td>
               <td className="max-w-[260px] px-4 py-4 text-right text-ink-soft">

@@ -321,6 +321,14 @@ export function TeacherCard({ teacher, courseMode = false }) {
   };
 
   const profileHref = teacherProfilePath(teacher);
+
+  /** زر "حجز جلسة/دورة" متداخل داخل Link البطاقة — يمنع تنقّل الـ Link الأب ليأخذ الطالب لقسم الباقات/الدورات مباشرة بدل أعلى البروفايل */
+  const handleBookingClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate(`${profileHref}#${isTrainingCenter ? "courses" : "packages"}`);
+  };
+
   const initials = (teacher.name ?? "")
     .replace(/^[أا]\.\s*/, "")
     .trim()
@@ -448,12 +456,14 @@ export function TeacherCard({ teacher, courseMode = false }) {
               />
             </span>
 
-            <span
-              className="inline-flex w-full items-center justify-center whitespace-normal rounded-xl px-2 py-1.5 text-xs font-medium text-white transition-opacity duration-200 group-hover:opacity-90 sm:whitespace-nowrap sm:px-4 sm:py-2 sm:text-sm"
+            <button
+              type="button"
+              onClick={handleBookingClick}
+              className="inline-flex w-full items-center justify-center whitespace-normal rounded-xl px-2 py-1.5 text-xs font-medium text-white shadow-sm transition-[filter,box-shadow,transform] duration-200 hover:brightness-110 hover:shadow-md active:scale-[0.97] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:whitespace-nowrap sm:px-4 sm:py-2 sm:text-sm"
               style={{ background: BLUE }}
             >
               {isTrainingCenter ? "حجز دورة" : "حجز جلسة"}
-            </span>
+            </button>
           </div>
         </div>
 

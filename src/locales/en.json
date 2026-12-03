@@ -116,15 +116,23 @@
     "steps": [
       {
         "no": "01",
-        "title": "Create Your Account and Complete Your Academic Profile",
+        "title": "Create Your Account",
         "items": [
           "Register directly with your name, email, phone number, and password",
-          "Choose your education type — school, university, or training courses — and complete its details (curriculum and grade, or university and major, or course field)",
-          "If you're a school student, add your guardian's details during registration"
+          "Your account is created instantly and you're logged in automatically"
         ]
       },
       {
         "no": "02",
+        "title": "Complete Your Academic Profile",
+        "items": [
+          "A required step before you can use your account: choose your education type (school, university, or training courses) and complete its details (curriculum and grade, or university and major, or course field)",
+          "Set the country and region you live in",
+          "If you're a school student, add your guardian's details"
+        ]
+      },
+      {
+        "no": "03",
         "title": "Browse Teachers and Pick the Right One",
         "items": [
           "Search and filter results by subject, curriculum, grade, language, and price",
@@ -133,7 +141,7 @@
         ]
       },
       {
-        "no": "03",
+        "no": "04",
         "title": "Choose a Package and Send a Booking Request",
         "items": [
           "Choose an individual or group package from the teacher's profile",
@@ -142,19 +150,11 @@
         ]
       },
       {
-        "no": "04",
-        "title": "Wait for the Teacher's Approval",
-        "items": [
-          "Your request shows as \"awaiting teacher approval\" until they review it",
-          "You get an instant notification when it's approved or declined",
-          "If declined, you can pick another time or another teacher right away, at no cost"
-        ]
-      },
-      {
         "no": "05",
         "title": "Complete Payment Securely",
         "items": [
-          "Once the teacher approves, you're asked to complete payment through a secure gateway within a set window",
+          "For individual packages: you're asked to complete payment after the teacher approves your request, through a secure gateway within a set window",
+          "For group packages: you go straight to payment as soon as you send the request, with no teacher approval wait",
           "If payment isn't completed in time, the booking is cancelled automatically and you can try again",
           "Review all your payments and invoices anytime from the \"Invoices\" page in your dashboard"
         ]
@@ -167,34 +167,16 @@
           "You can join the session room up to five minutes before it starts",
           "You get reminders ahead of every session"
         ]
-      },
-      {
-        "no": "07",
-        "title": "Rate and Track Your Progress",
-        "items": [
-          "After every session you can rate your teacher and write a review that helps other students",
-          "Keep track of your progress and your teacher's feedback over time",
-          "Review all your past ratings from the \"Reviews\" page"
-        ]
-      },
-      {
-        "no": "08",
-        "title": "Extra Academic Support",
-        "items": [
-          "University students can browse academic supporters specialized in their field",
-          "Subscribe to a support package covering one or more subjects, at a price the supporter sets themselves",
-          "Enter a discount code if you have one when subscribing, before paying"
-        ]
       }
     ],
     "stepsTeacher": [
       {
         "no": "01",
-        "title": "Receiving Your Invitation",
+        "title": "Joining the Platform",
         "items": [
-          "Teachers don't self-register — the Ta'alam team creates your account after an initial contact and assessment",
-          "You receive an email invitation with an activation link, or a temporary password to log in directly",
-          "On first login your account status is \"unverified\" until your profile and documents are complete"
+          "Register directly through the teacher registration page with your name, email, phone number, account type (school, university, or training center), and password",
+          "Or wait for an invitation from the Ta'alam team after an initial contact and assessment, sent by email with an activation link or a temporary password",
+          "Either way, your account status is \"unverified\" until your profile and documents are complete"
         ]
       },
       {
@@ -202,10 +184,10 @@
         "title": "Completing Your Profile",
         "items": [
           "Add a professional photo of yourself that reflects your credibility",
-          "Add a clear bio about yourself, along with a philosophy quote that represents you and tells us your teaching philosophy",
-          "Describe your teaching method, and how you help students prepare for exams",
+          "Add a clear bio about yourself",
           "Add a short intro video to help students and parents get to know you before booking",
-          "Set your qualification, years of experience, and the subjects, curricula, and languages you teach"
+          "Set your qualification, years of experience, and the subjects, curricula, and languages you teach",
+          "You can later, once verified, add a philosophy quote and describe your teaching method from your dashboard to enrich your public profile"
         ]
       },
       {
@@ -243,33 +225,6 @@
           "Group package: you set the date and time of the first session and the allowed student capacity, and sessions repeat weekly automatically",
           "Set the subject, curriculum, grade, number of sessions, and price, and you can add a discount percentage",
           "Every package is sent for admin review before it becomes visible and bookable by students"
-        ]
-      },
-      {
-        "no": "07",
-        "title": "Receiving and Approving Booking Requests",
-        "items": [
-          "You get an instant notification whenever a student sends a booking request on one of your packages",
-          "Review the request from the \"Booking Requests\" page, and approve or decline it with an optional reason",
-          "Once you approve, the student is asked to complete payment within a set window to finalize the booking"
-        ]
-      },
-      {
-        "no": "08",
-        "title": "Running Sessions and Tracking Your Schedule",
-        "items": [
-          "Track all your upcoming bookings from the calendar, and every session's details from the \"Sessions\" page",
-          "You can join the session room up to five minutes before it starts",
-          "Track the list of students enrolled with you and their progress from the \"Students\" page"
-        ]
-      },
-      {
-        "no": "09",
-        "title": "Tracking Your Earnings",
-        "items": [
-          "Your earnings are calculated automatically from every fully-paid session or package",
-          "Review your earnings and payment details from the invoices page in your dashboard",
-          "You can create discount coupons for your packages to attract new students when needed"
         ]
       }
     ],
@@ -491,6 +446,8 @@
       "emailPlaceholder": "Please enter your email",
       "name": "Full Name",
       "namePlaceholder": "Please enter your full name",
+      "phone": "Phone Number",
+      "phonePlaceholder": "Please enter your phone number",
       "subject": "Subject",
       "subjectPlaceholder": "Please enter the subject",
       "message": "Message",
@@ -508,6 +465,16 @@
       "other": "Other"
     },
     "categoryRequired": "Please select an issue type",
+    "guestCategoryLabel": "Request Type",
+    "guestCategoryPlaceholder": "Select the request type",
+    "guestCategories": {
+      "general_inquiry": "General Inquiry",
+      "login_issue": "Login Issue",
+      "registration_issue": "Registration Issue",
+      "partnership": "Partnership",
+      "other": "Other"
+    },
+    "guestCategoryRequired": "Please select a request type",
     "nameRequired": "Full name is required",
     "nameTooLong": "Name is too long",
     "nameInvalid": "Name must contain letters only, no digits or symbols",
@@ -516,11 +483,11 @@
     "emailInvalid": "Please enter a valid email address",
     "messageRequired": "Please write your message",
     "messageTooLong": "Message must not exceed 500 characters",
+    "phoneRequired": "Phone number is required",
+    "phoneInvalid": "Please enter a valid phone number",
     "submitting": "Sending...",
     "success": "Your message has been sent. Our support team will get back to you soon.",
-    "loginRequiredTitle": "Please log in first",
-    "loginRequiredHint": "To send your message and follow up with our support team, please log in as a student or teacher.",
-    "loginCta": "Log In"
+    "guestHint": "You can contact us directly with your phone number, no login required"
   },
   "search": {
     "heroTitle": "Find the Right Teacher for You",
@@ -544,6 +511,8 @@
     "reset": "Reset",
     "sortBy": "Sort By",
     "sortRating": "Highest Rated",
+    "sortStudents": "Most Enrolled Students",
+    "sortOldest": "Oldest on the Platform",
     "fromPrefix": "From",
     "major": "Major",
     "courseField": "Course field",
@@ -858,6 +827,13 @@
     "sessionStudent": "Joining opens 5 minutes before the session. Joining after the first 20 minutes counts as an absence and is not made up; if the teacher is more than 20 minutes late, you get a free make-up session. Join with the \"Join\" button so your attendance is recorded. Sessions are recorded for quality assurance.",
     "sessionTeacher": "Join with the \"Join\" button so your attendance is recorded. Not joining within the first 20 minutes counts as an absence with no payout; if no student joins within that time, you are credited the compensation set by the platform. Stay in the session for the whole waiting period. Sessions are recorded for quality assurance.",
     "bookingRequests": "Teachers must respond to booking requests within one hour; a request is cancelled automatically if the session time arrives without approval."
+  },
+  "whatsappWidget": {
+    "cardTitle": "Need help with your lessons?",
+    "tooltip": "Chat with us on WhatsApp",
+    "ariaLabel": "Chat with us on WhatsApp",
+    "prefillGeneric": "Hello, I'd like to ask about...",
+    "prefillWithUser": "Hello, I'm {contact} and I'd like to ask about..."
   },
   "footer": {
     "contact": "Contact Us",

@@ -7,6 +7,7 @@ import { Seo } from "@/components/seo/Seo";
 import { teacherListJsonLd } from "@/lib/seo";
 import { SearchHero } from "@/components/search/SearchHero";
 import { SearchFilters } from "@/components/search/SearchFilters";
+import { SortDropdown } from "@/components/search/SortDropdown";
 import {
   TeacherCard,
   TeacherCardSkeleton,
@@ -18,7 +19,7 @@ import { useFilters } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
 
 const DEFAULT_FILTERS = {
-  level: null,
+  level: "school",
   stage: null,
   grade: null,
   major: null,
@@ -29,6 +30,7 @@ const DEFAULT_FILTERS = {
   minPrice: null,
   maxPrice: null,
   minRating: null,
+  sort: "rating",
 };
 
 // تغيير حقل أب يمسح الحقول التابعة له — كي لا تبقى مثلاً "الصف 11" مختارة بعد
@@ -37,6 +39,12 @@ const DEPENDENTS = {
   level: ["stage", "grade", "major", "courseField", "subject", "curriculum"],
   stage: ["grade"],
 };
+
+const SORT_KEYS = [
+  { value: "rating", labelKey: "search.sortRating" },
+  { value: "students", labelKey: "search.sortStudents" },
+  { value: "oldest", labelKey: "search.sortOldest" },
+];
 
 const PRICE_DEBOUNCE_MS = 500;
 
@@ -65,7 +73,7 @@ export function SearchPage() {
   // السعر المكتوبين يدوياً فيُؤخَّران قليلاً كي لا يُرسَل طلب لكل رقم.
   const [values, setValues] = useState(() => ({
     ...DEFAULT_FILTERS,
-    level: searchParams.get("type"),
+    level: searchParams.get("type") ?? DEFAULT_FILTERS.level,
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const minPrice = useDebouncedValue(values.minPrice, PRICE_DEBOUNCE_MS);
@@ -95,7 +103,7 @@ export function SearchPage() {
       minPrice: minPrice ?? undefined,
       maxPrice: maxPrice ?? undefined,
       minRating: values.minRating ?? undefined,
-      sort: "rating",
+      sort: values.sort ?? undefined,
     }),
     [
       q,
@@ -108,6 +116,7 @@ export function SearchPage() {
       values.courseField,
       values.language,
       values.minRating,
+      values.sort,
       minPrice,
       maxPrice,
     ],
@@ -330,10 +339,11 @@ export function SearchPage() {
                 <span className="text-sm font-bold text-primary">
                   {t("search.sortBy")}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-ink">
-                  {t("search.sortRating")}{" "}
-                  <ChevronDown size={14} className="text-ink-soft" />
-                </span>
+                <SortDropdown
+                  value={values.sort}
+                  onChange={(v) => handleChange("sort", v)}
+                  options={SORT_KEYS.map((opt) => ({ value: opt.value, label: t(opt.labelKey) }))}
+                />
               </div>
             </div>
 

@@ -1,19 +1,9 @@
-import { motion, useScroll, useTransform } from "framer-motion";
-import { AmbientCanvas } from "./AmbientEngine";
+import { motion } from "framer-motion";
 
-// Premium Ambient layer mixing canvas nodes with slow moving blobs
+// Premium Ambient layer of slow moving blobs
 export function AmbientBackground({ id }) {
-  // Use scroll depth
-  const { scrollYProgress } = useScroll();
-  // Very slow background drifts tied to scroll 
-  const yDrift = useTransform(scrollYProgress, [0, 1], [0, 150]);
-
   return (
     <div className="absolute inset-0 overflow-hidden z-0 pointer-events-none">
-      <motion.div style={{ y: yDrift }} className="absolute inset-0">
-        <AmbientCanvas particleCount={30} />
-      </motion.div>
-      
       {id === "hero" ? (
          <motion.div 
           animate={{ scale: [1, 1.05, 1], opacity: [0.6, 0.4, 0.6] }}

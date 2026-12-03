@@ -618,6 +618,19 @@ export const complaintService = {
     const { data } = await client.post(endpoints.complaints.create, { category, description });
     return data.data;
   },
+
+  /**
+   * Anonymous visitor (no account) files a message from the same "تواصل معنا"
+   * form — identified only by phone number (ComplaintService::fileGuest).
+   */
+  async createGuest({ phone, category, description }) {
+    if (config.useMocks) {
+      await mockDelay(400);
+      return { id: Math.floor(Math.random() * 100000), status: 'open' };
+    }
+    const { data } = await client.post(endpoints.complaints.createGuest, { phone, category, description });
+    return data.data;
+  },
 };
 
 /**

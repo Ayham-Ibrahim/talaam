@@ -6,3 +6,9 @@ export function useCreateComplaint() {
     mutationFn: ({ category, description }) => complaintService.create({ category, description }),
   });
 }
+
+export function useCreateGuestComplaint() {
+  return useMutation({
+    mutationFn: ({ phone, category, description }) => complaintService.createGuest({ phone, category, description }),
+  });
+}

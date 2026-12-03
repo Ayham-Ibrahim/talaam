@@ -6,12 +6,11 @@ import { useContactInfo } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
 import { SplitWords } from "@/motion/scroll/SplitWords";
 import { LEGAL_PAGES } from "@/lib/legalPages";
+import { WHATSAPP_DISPLAY, WHATSAPP_DIGITS } from "@/lib/contactNumbers";
 
 // رقم الاتصال (tel:) ورقم الواتساب (wa.me) رقمان منفصلان.
 const PHONE_DISPLAY = "+971 50 537 4076";
 const PHONE_DIGITS = "971505374076";
-const WHATSAPP_DISPLAY = "+971 52 942 6077";
-const WHATSAPP_DIGITS = "971529426077"; // بلا + ولا فراغات — الصيغة التي يتطلبها wa.me
 // احتياط قبل اكتمال جلب الإعداد أو عند فشل الطلب — المصدر الحقيقي هو إعدادات الأدمن (contact_email)
 const EMAIL_FALLBACK = "taalam@t3allem.com";
 

@@ -300,19 +300,11 @@ export function WhyChooseUs() {
 
 /* ---------- Featured Teachers ---------- */
 /**
- * Previously a GSAP ScrollTrigger `pin: true` horizontal-scroll-jack over
- * this same grid markup: it pinned the section and reserved scroll distance
- * equal to `end: "+=150%"` regardless of how much horizontal content there
- * actually was, which is exactly what produces a large dead vertical gap
- * once the pin releases. The same effect force-switched the track from
- * `display: grid` to `display: flex` via inline styles the instant it
- * mounted (before ScrollTrigger's own lazy width measurement had anything
- * reliable to measure — see the removed comment about the intro splash
- * screen), and a mismeasured/mid-transition flex track is exactly how a grid
- * of cards can visually appear to repeat itself. Both bugs shared one root
- * cause. The grid below was already the real markup (the pin effect only
- * ever *repurposed* it at runtime) — this just lets it render as a normal,
- * robust responsive grid, with no scroll-jacking.
+ * A native `overflow-x-auto` track, not a GSAP ScrollTrigger pin — an
+ * earlier `pin: true` horizontal-scroll-jack over this section reserved a
+ * fixed scroll distance regardless of actual content width and mismeasured
+ * the track on mount, producing dead vertical gaps and visually duplicated
+ * cards. Native scroll avoids both failure modes entirely.
  */
 export function FeaturedTeachers() {
   const t = useT();
@@ -339,10 +331,18 @@ export function FeaturedTeachers() {
       {isError ? (
         <ErrorState onRetry={refetch} />
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="-mx-4 flex gap-6 overflow-x-auto px-4 pb-2 no-scrollbar snap-x snap-mandatory sm:mx-0 sm:px-0">
           {isLoading
-            ? Array.from({ length: 6 }).map((_, i) => <TeacherCardSkeleton key={i} />)
-            : teachers.map((teacher) => <TeacherCard key={teacher.id} teacher={teacher} />)}
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="w-[320px] shrink-0 snap-start sm:w-[340px]">
+                  <TeacherCardSkeleton />
+                </div>
+              ))
+            : teachers.map((teacher) => (
+                <div key={teacher.id} className="w-[320px] shrink-0 snap-start sm:w-[340px]">
+                  <TeacherCard teacher={teacher} />
+                </div>
+              ))}
         </div>
       )}
       {!isError && (
@@ -435,13 +435,11 @@ export function StatsBand() {
 /* ---------- How It Works ---------- */
 const STUDENT_ICONS = [
   UserCheck,
+  GraduationCap,
   Search,
   CalendarClock,
-  ClipboardCheck,
   CreditCard,
   Video,
-  Star,
-  BookOpen,
 ];
 const TEACHER_ICONS = [
   UserCheck,
@@ -450,9 +448,6 @@ const TEACHER_ICONS = [
   BadgeCheck,
   CalendarClock,
   ClipboardCheck,
-  Users,
-  Video,
-  CreditCard,
 ];
 const CONNECTOR_PATTERNS = [
   {
@@ -496,7 +491,7 @@ function NotchedCardShape({ mirrored }) {
 
 export function HowItWorks() {
   const t = useT();
-  const [role, setRole] = useState("teacher");
+  const [role, setRole] = useState("student");
   const [openIndex, setOpenIndex] = useState(null);
   const [supportsHover, setSupportsHover] = useState(true);
   const tabs = t("home.howItWorksTabs");

@@ -75,6 +75,7 @@ export const endpoints = {
   },
   teachers: {
     search: '/teachers/search',
+    featured: '/teachers/featured',
     detail: (id) => `/teachers/${id}`,
     update: (id) => `/teachers/${id}`,
     packages: (id) => `/teachers/${id}/packages`,
@@ -211,6 +212,7 @@ export const endpoints = {
   taxonomy: (type) => `/taxonomy/${type}`,
   complaints: {
     create: '/complaints',
+    createGuest: '/complaints/guest',
   },
   reports: {
     teacherSessions: '/reports/teacher-sessions',

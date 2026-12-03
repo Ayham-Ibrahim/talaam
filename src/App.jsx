@@ -3,7 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { AppRouter } from "@/routes/AppRouter";
 import { DefaultSeo } from "@/components/seo/DefaultSeo";
 import { LogoIntro } from "@/components/ui/LogoIntro";
-import { ElfsightChat } from "@/components/common/ElfsightChat";
+import { WhatsAppWidget } from "@/components/common/WhatsAppWidget";
 import { CursorLight } from "@/motion/ambient/AmbientEngine";
 import { useEffect, useState } from "react";
 import { useLocaleStore } from "@/store";
@@ -77,7 +77,7 @@ export default function App() {
         <div style={{ display: introFinished ? "block" : "none" }}>
           <AppRouter />
         </div>
-        {introFinished && <ElfsightChat />}
+        {introFinished && <WhatsAppWidget />}
       </QueryClientProvider>
     </HelmetProvider>
   );
