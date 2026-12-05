@@ -6,6 +6,7 @@ import { adminReviewsService } from '@/services/adminReviewsService';
 import { legalPageService } from '@/services/legalPageService';
 import { seoSettingService } from '@/services/seoSettingService';
 import { pageContentService } from '@/services/pageContentService';
+import { heroImageService } from '@/services/heroImageService';
 
 export function useAdminSettings() {
   return useQuery({
@@ -123,5 +124,30 @@ export function useUpdatePageContent(pageKey) {
   return useMutation({
     mutationFn: (content) => pageContentService.update(pageKey, content),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.pageContent.all() }),
+  });
+}
+
+/** إدارة صور الهيرو العائمة (تجربة محلية) — الأدمن يقرأ عبر useHeroImages العامة نفسها */
+export function useUploadHeroImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file) => heroImageService.upload(file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
+  });
+}
+
+export function useDeleteHeroImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => heroImageService.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
+  });
+}
+
+export function useReorderHeroImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, direction }) => heroImageService.reorder(id, direction),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
   });
 }

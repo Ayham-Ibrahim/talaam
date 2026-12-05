@@ -284,6 +284,12 @@ export const endpoints = {
     index: '/content',
     update: (pageKey) => `/admin/content/${pageKey}`,
   },
+  heroImages: {
+    index: '/hero-images',
+    create: '/admin/hero-images',
+    delete: (id) => `/admin/hero-images/${id}`,
+    reorder: (id) => `/admin/hero-images/${id}/reorder`,
+  },
   dashboard: {
     teacher: '/dashboard/teacher',
     teacherPackagesList: '/dashboard/teacher/packages',

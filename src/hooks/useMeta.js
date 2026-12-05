@@ -4,6 +4,7 @@ import { packageService, courseService, reviewService, metaService } from '@/ser
 import { legalPageService } from '@/services/legalPageService';
 import { seoSettingService } from '@/services/seoSettingService';
 import { pageContentService } from '@/services/pageContentService';
+import { heroImageService } from '@/services/heroImageService';
 import { academicSupporterService } from '@/services/academicSupporterService';
 import { useAuthStore } from '@/store';
 
@@ -102,6 +103,15 @@ export function usePageContentSettings() {
     queryKey: queryKeys.pageContent.all(),
     queryFn: () => pageContentService.getAll(),
     staleTime: 10 * 60 * 1000,
+  });
+}
+
+/** صور الهيرو العائمة المرفوعة من الأدمن (تجربة محلية) — عامة بلا مصادقة، فاضية افتراضياً */
+export function useHeroImages() {
+  return useQuery({
+    queryKey: queryKeys.heroImages.all(),
+    queryFn: () => heroImageService.getAll(),
+    staleTime: 2 * 60 * 1000,
   });
 }
 

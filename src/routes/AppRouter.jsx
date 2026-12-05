@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { HomePage } from "@/pages/HomePage";
 import { SearchPage } from "@/pages/SearchPage";
 import { TeachingTypePage } from "@/pages/TeachingTypePage";
@@ -50,6 +50,7 @@ import { AdminLegalPageEditorPage } from "@/pages/AdminLegalPageEditorPage";
 import { AdminSeoPagesPage } from "@/pages/AdminSeoPagesPage";
 import { AdminSeoPageEditorPage } from "@/pages/AdminSeoPageEditorPage";
 import { AdminPageContentListPage } from "@/pages/AdminPageContentListPage";
+import { AdminHeroImagesPage } from "@/pages/AdminHeroImagesPage";
 import { AdminPageContentEditorPage } from "@/pages/AdminPageContentEditorPage";
 import { AdminStudentImportPage } from "@/pages/AdminStudentImportPage";
 import { AdminTeacherImportPage } from "@/pages/AdminTeacherImportPage";
@@ -86,12 +87,22 @@ import { MessagesPage } from "@/pages/MessagesPage";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { MetaPixelPageViews } from "@/components/analytics/MetaPixelPageViews";
 import { ChatRealtimeBridge } from "@/components/chat/ChatRealtimeBridge";
+import { WhatsAppWidget } from "@/components/common/WhatsAppWidget";
 
-export function AppRouter() {
+// Dashboard pages have their own layout/support channels, so the floating
+// contact card should only ever appear on the public-facing site.
+function WhatsAppWidgetGate({ show }) {
+  const { pathname } = useLocation();
+  if (!show || pathname.startsWith("/dashboard")) return null;
+  return <WhatsAppWidget />;
+}
+
+export function AppRouter({ showWhatsAppWidget = false }) {
   return (
     <BrowserRouter>
       <MetaPixelPageViews />
       <ChatRealtimeBridge />
+      <WhatsAppWidgetGate show={showWhatsAppWidget} />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
@@ -480,6 +491,14 @@ export function AppRouter() {
           element={
             <ProtectedRoute role="admin">
               <AdminPageContentEditorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/hero-images"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminHeroImagesPage />
             </ProtectedRoute>
           }
         />

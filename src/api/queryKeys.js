@@ -36,6 +36,9 @@ export const queryKeys = {
   pageContent: {
     all: () => ['page-content'],
   },
+  heroImages: {
+    all: () => ['hero-images'],
+  },
   taxonomy: (type) => ['taxonomy', type],
   coupons: {
     list: (packageId) => ['coupons', 'list', packageId],
