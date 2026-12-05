@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
+import { HeroImagesManager } from "@/components/dashboard/admin/HeroImagesManager";
 import { ApiErrorList, ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageContentSettings } from "@/hooks/useMeta";
@@ -81,6 +82,8 @@ export function AdminPageContentEditorPage() {
           <Skeleton className="h-96 rounded-2xl" />
         ) : (
           <div className="flex flex-col gap-4">
+            {pageKey === "home" && <HeroImagesManager />}
+
             {groups.map((group) => (
               <div key={group.group} className="rounded-2xl bg-white p-5 shadow-card">
                 <h2 className="mb-4 text-right text-sm font-bold text-ink">{group.groupLabel}</h2>

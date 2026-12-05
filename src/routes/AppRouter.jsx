@@ -1,89 +1,97 @@
+import { Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { ChunkErrorBoundary } from "@/components/common/ChunkErrorBoundary";
+// الصفحتان الأكثر زيارة بأول تحميل تبقيان باستيراد ثابت (بلا lazy) — بلا
+// طلب شبكة إضافي عليهما تحديداً. باقي الصفحات (خصوصاً كل لوحات التحكم)
+// عددها كبير جداً وأغلب الزوار ما بيفتحوا إلا دور واحد منها، فـ lazy هون
+// هو يلي فعلياً بيصغّر حجم الحزمة الأولى.
 import { HomePage } from "@/pages/HomePage";
-import { SearchPage } from "@/pages/SearchPage";
-import { TeachingTypePage } from "@/pages/TeachingTypePage";
-import { AboutPage } from "@/pages/AboutPage";
-import { LegalPage } from "@/pages/LegalPage";
-import { LEGAL_PAGES, LEGAL_PAGE_SLUGS } from "@/lib/legalPages";
-import { HowItWorksPage } from "@/pages/HowItWorksPage";
-import { ContactPage } from "@/pages/ContactPage";
-import { FavoritesPage } from "@/pages/FavoritesPage";
-import { TeacherProfilePage } from "@/pages/TeacherProfilePage";
-import { TeacherAllPackagesPage } from "@/pages/TeacherAllPackagesPage";
-import { PaymentSuccessPage } from "@/pages/PaymentSuccessPage";
-import { PaymentCancelPage } from "@/pages/PaymentCancelPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { RegisterPage } from "@/pages/RegisterPage";
-import { RegisterTeacherPage } from "@/pages/RegisterTeacherPage";
-import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
-import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
-import { CompleteProfilePage } from "@/pages/CompleteProfilePage";
-import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
-import { TeacherDashboardPage } from "@/pages/TeacherDashboardPage";
-import { AdminDashboardPage } from "@/pages/AdminDashboardPage";
-import { AdminTeachersPage } from "@/pages/AdminTeachersPage";
-import { AdminStudentsPage } from "@/pages/AdminStudentsPage";
-import { AdminTeacherDetailPage } from "@/pages/AdminTeacherDetailPage";
-import { AdminAcademicSupportersPage } from "@/pages/AdminAcademicSupportersPage";
-import { AdminAcademicSupporterDetailPage } from "@/pages/AdminAcademicSupporterDetailPage";
-import { AdminStudentDetailPage } from "@/pages/AdminStudentDetailPage";
-import { AdminListingsPage } from "@/pages/AdminListingsPage";
-import { AdminListingDetailPage } from "@/pages/AdminListingDetailPage";
-import { AdminComplaintsPage } from "@/pages/AdminComplaintsPage";
-import { AdminTaxonomyPage } from "@/pages/AdminTaxonomyPage";
-import { AdminPayoutsPage } from "@/pages/AdminPayoutsPage";
-import { FinanceBookingsPage } from "@/pages/FinanceBookingsPage";
-import { AdminAccountantsPage } from "@/pages/AdminAccountantsPage";
-import { TeacherSessionsReportPage } from "@/pages/TeacherSessionsReportPage";
-import { EmployeesPage } from "@/pages/EmployeesPage";
-import { PayrollPage } from "@/pages/PayrollPage";
-import { PayrollReportPage } from "@/pages/PayrollReportPage";
-import { AcademicSupportFinancePage } from "@/pages/AcademicSupportFinancePage";
-import { PlatformNetProfitPage } from "@/pages/PlatformNetProfitPage";
-import { GrowthReportPage } from "@/pages/GrowthReportPage";
-import { StudentsReportPage } from "@/pages/StudentsReportPage";
-import { StudentsLocationReportPage } from "@/pages/StudentsLocationReportPage";
-import { AdminSessionsPage } from "@/pages/AdminSessionsPage";
-import { AdminNotificationLogsPage } from "@/pages/AdminNotificationLogsPage";
-import { AdminLegalPagesPage } from "@/pages/AdminLegalPagesPage";
-import { AdminLegalPageEditorPage } from "@/pages/AdminLegalPageEditorPage";
-import { AdminSeoPagesPage } from "@/pages/AdminSeoPagesPage";
-import { AdminSeoPageEditorPage } from "@/pages/AdminSeoPageEditorPage";
-import { AdminPageContentListPage } from "@/pages/AdminPageContentListPage";
-import { AdminHeroImagesPage } from "@/pages/AdminHeroImagesPage";
-import { AdminPageContentEditorPage } from "@/pages/AdminPageContentEditorPage";
-import { AdminStudentImportPage } from "@/pages/AdminStudentImportPage";
-import { AdminTeacherImportPage } from "@/pages/AdminTeacherImportPage";
-import { AdminImportBatchesPage } from "@/pages/AdminImportBatchesPage";
-import { AdminSettingsPage } from "@/pages/AdminSettingsPage";
-import { CalendarPage } from "@/pages/CalendarPage";
-import { TeacherCalendarPage } from "@/pages/TeacherCalendarPage";
-import { SessionsPage } from "@/pages/SessionsPage";
-import { ActionsPage } from "@/pages/ActionsPage";
-import { PackagesPage } from "@/pages/PackagesPage";
-import { PackageDetailsPage } from "@/pages/PackageDetailsPage";
-import { InvoicesPage } from "@/pages/InvoicesPage";
-import { StudentReviewsPage } from "@/pages/StudentReviewsPage";
-import { StudentSettingsPage } from "@/pages/StudentSettingsPage";
-import { TeacherPackagesPage } from "@/pages/TeacherPackagesPage";
-import { TeacherSessionsPage } from "@/pages/TeacherSessionsPage";
-import { TeacherSessionDetailsPage } from "@/pages/TeacherSessionDetailsPage";
-import { SessionQualityRatingPage } from "@/pages/SessionQualityRatingPage";
-import { AdminSessionQualityRatingsPage } from "@/pages/AdminSessionQualityRatingsPage";
-import { TeacherCourseDetailsPage } from "@/pages/TeacherCourseDetailsPage";
-import { TeacherStudentsPage } from "@/pages/TeacherStudentsPage";
-import { TeacherSettingsPage } from "@/pages/TeacherSettingsPage";
-import { TeacherBookingRequestsPage } from "@/pages/TeacherBookingRequestsPage";
-import { TeacherStudentDetailsPage } from "@/pages/TeacherStudentDetailsPage";
-import { SupporterSettingsPage } from "@/pages/SupporterSettingsPage";
-import { SupporterPackagesPage } from "@/pages/SupporterPackagesPage";
-import { SupporterStudentsPage } from "@/pages/SupporterStudentsPage";
-import { AcademicSupporterBrowsePage } from "@/pages/AcademicSupporterBrowsePage";
-import { AcademicSupporterProfilePage } from "@/pages/AcademicSupporterProfilePage";
-import { CampaignRegisterPage } from "@/pages/CampaignRegisterPage";
-import { CampaignOffersPage } from "@/pages/CampaignOffersPage";
-import { AdminCampaignsPage } from "@/pages/AdminCampaignsPage";
-import { MessagesPage } from "@/pages/MessagesPage";
+import { LEGAL_PAGES, LEGAL_PAGE_SLUGS } from "@/lib/legalPages";
+
+const SearchPage = lazyWithRetry(() => import("@/pages/SearchPage").then((m) => ({ default: m.SearchPage })));
+const TeachingTypePage = lazyWithRetry(() => import("@/pages/TeachingTypePage").then((m) => ({ default: m.TeachingTypePage })));
+const AboutPage = lazyWithRetry(() => import("@/pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+const LegalPage = lazyWithRetry(() => import("@/pages/LegalPage").then((m) => ({ default: m.LegalPage })));
+const HowItWorksPage = lazyWithRetry(() => import("@/pages/HowItWorksPage").then((m) => ({ default: m.HowItWorksPage })));
+const ContactPage = lazyWithRetry(() => import("@/pages/ContactPage").then((m) => ({ default: m.ContactPage })));
+const FavoritesPage = lazyWithRetry(() => import("@/pages/FavoritesPage").then((m) => ({ default: m.FavoritesPage })));
+const TeacherProfilePage = lazyWithRetry(() => import("@/pages/TeacherProfilePage").then((m) => ({ default: m.TeacherProfilePage })));
+const TeacherAllPackagesPage = lazyWithRetry(() => import("@/pages/TeacherAllPackagesPage").then((m) => ({ default: m.TeacherAllPackagesPage })));
+const PaymentSuccessPage = lazyWithRetry(() => import("@/pages/PaymentSuccessPage").then((m) => ({ default: m.PaymentSuccessPage })));
+const PaymentCancelPage = lazyWithRetry(() => import("@/pages/PaymentCancelPage").then((m) => ({ default: m.PaymentCancelPage })));
+const RegisterPage = lazyWithRetry(() => import("@/pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
+const RegisterTeacherPage = lazyWithRetry(() => import("@/pages/RegisterTeacherPage").then((m) => ({ default: m.RegisterTeacherPage })));
+const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
+const CompleteProfilePage = lazyWithRetry(() => import("@/pages/CompleteProfilePage").then((m) => ({ default: m.CompleteProfilePage })));
+const StudentDashboardPage = lazyWithRetry(() => import("@/pages/StudentDashboardPage").then((m) => ({ default: m.StudentDashboardPage })));
+const TeacherDashboardPage = lazyWithRetry(() => import("@/pages/TeacherDashboardPage").then((m) => ({ default: m.TeacherDashboardPage })));
+const AdminDashboardPage = lazyWithRetry(() => import("@/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })));
+const AdminTeachersPage = lazyWithRetry(() => import("@/pages/AdminTeachersPage").then((m) => ({ default: m.AdminTeachersPage })));
+const AdminStudentsPage = lazyWithRetry(() => import("@/pages/AdminStudentsPage").then((m) => ({ default: m.AdminStudentsPage })));
+const AdminTeacherDetailPage = lazyWithRetry(() => import("@/pages/AdminTeacherDetailPage").then((m) => ({ default: m.AdminTeacherDetailPage })));
+const AdminAcademicSupportersPage = lazyWithRetry(() => import("@/pages/AdminAcademicSupportersPage").then((m) => ({ default: m.AdminAcademicSupportersPage })));
+const AdminAcademicSupporterDetailPage = lazyWithRetry(() => import("@/pages/AdminAcademicSupporterDetailPage").then((m) => ({ default: m.AdminAcademicSupporterDetailPage })));
+const AdminStudentDetailPage = lazyWithRetry(() => import("@/pages/AdminStudentDetailPage").then((m) => ({ default: m.AdminStudentDetailPage })));
+const AdminListingsPage = lazyWithRetry(() => import("@/pages/AdminListingsPage").then((m) => ({ default: m.AdminListingsPage })));
+const AdminListingDetailPage = lazyWithRetry(() => import("@/pages/AdminListingDetailPage").then((m) => ({ default: m.AdminListingDetailPage })));
+const AdminComplaintsPage = lazyWithRetry(() => import("@/pages/AdminComplaintsPage").then((m) => ({ default: m.AdminComplaintsPage })));
+const AdminTaxonomyPage = lazyWithRetry(() => import("@/pages/AdminTaxonomyPage").then((m) => ({ default: m.AdminTaxonomyPage })));
+const AdminPayoutsPage = lazyWithRetry(() => import("@/pages/AdminPayoutsPage").then((m) => ({ default: m.AdminPayoutsPage })));
+const FinanceBookingsPage = lazyWithRetry(() => import("@/pages/FinanceBookingsPage").then((m) => ({ default: m.FinanceBookingsPage })));
+const AdminAccountantsPage = lazyWithRetry(() => import("@/pages/AdminAccountantsPage").then((m) => ({ default: m.AdminAccountantsPage })));
+const TeacherSessionsReportPage = lazyWithRetry(() => import("@/pages/TeacherSessionsReportPage").then((m) => ({ default: m.TeacherSessionsReportPage })));
+const EmployeesPage = lazyWithRetry(() => import("@/pages/EmployeesPage").then((m) => ({ default: m.EmployeesPage })));
+const PayrollPage = lazyWithRetry(() => import("@/pages/PayrollPage").then((m) => ({ default: m.PayrollPage })));
+const PayrollReportPage = lazyWithRetry(() => import("@/pages/PayrollReportPage").then((m) => ({ default: m.PayrollReportPage })));
+const AcademicSupportFinancePage = lazyWithRetry(() => import("@/pages/AcademicSupportFinancePage").then((m) => ({ default: m.AcademicSupportFinancePage })));
+const PlatformNetProfitPage = lazyWithRetry(() => import("@/pages/PlatformNetProfitPage").then((m) => ({ default: m.PlatformNetProfitPage })));
+const GrowthReportPage = lazyWithRetry(() => import("@/pages/GrowthReportPage").then((m) => ({ default: m.GrowthReportPage })));
+const StudentsReportPage = lazyWithRetry(() => import("@/pages/StudentsReportPage").then((m) => ({ default: m.StudentsReportPage })));
+const StudentsLocationReportPage = lazyWithRetry(() => import("@/pages/StudentsLocationReportPage").then((m) => ({ default: m.StudentsLocationReportPage })));
+const AdminSessionsPage = lazyWithRetry(() => import("@/pages/AdminSessionsPage").then((m) => ({ default: m.AdminSessionsPage })));
+const AdminNotificationLogsPage = lazyWithRetry(() => import("@/pages/AdminNotificationLogsPage").then((m) => ({ default: m.AdminNotificationLogsPage })));
+const AdminLegalPagesPage = lazyWithRetry(() => import("@/pages/AdminLegalPagesPage").then((m) => ({ default: m.AdminLegalPagesPage })));
+const AdminLegalPageEditorPage = lazyWithRetry(() => import("@/pages/AdminLegalPageEditorPage").then((m) => ({ default: m.AdminLegalPageEditorPage })));
+const AdminSeoPagesPage = lazyWithRetry(() => import("@/pages/AdminSeoPagesPage").then((m) => ({ default: m.AdminSeoPagesPage })));
+const AdminSeoPageEditorPage = lazyWithRetry(() => import("@/pages/AdminSeoPageEditorPage").then((m) => ({ default: m.AdminSeoPageEditorPage })));
+const AdminPageContentListPage = lazyWithRetry(() => import("@/pages/AdminPageContentListPage").then((m) => ({ default: m.AdminPageContentListPage })));
+const AdminPageContentEditorPage = lazyWithRetry(() => import("@/pages/AdminPageContentEditorPage").then((m) => ({ default: m.AdminPageContentEditorPage })));
+const AdminStudentImportPage = lazyWithRetry(() => import("@/pages/AdminStudentImportPage").then((m) => ({ default: m.AdminStudentImportPage })));
+const AdminTeacherImportPage = lazyWithRetry(() => import("@/pages/AdminTeacherImportPage").then((m) => ({ default: m.AdminTeacherImportPage })));
+const AdminImportBatchesPage = lazyWithRetry(() => import("@/pages/AdminImportBatchesPage").then((m) => ({ default: m.AdminImportBatchesPage })));
+const AdminSettingsPage = lazyWithRetry(() => import("@/pages/AdminSettingsPage").then((m) => ({ default: m.AdminSettingsPage })));
+const CalendarPage = lazyWithRetry(() => import("@/pages/CalendarPage").then((m) => ({ default: m.CalendarPage })));
+const TeacherCalendarPage = lazyWithRetry(() => import("@/pages/TeacherCalendarPage").then((m) => ({ default: m.TeacherCalendarPage })));
+const SessionsPage = lazyWithRetry(() => import("@/pages/SessionsPage").then((m) => ({ default: m.SessionsPage })));
+const ActionsPage = lazyWithRetry(() => import("@/pages/ActionsPage").then((m) => ({ default: m.ActionsPage })));
+const PackagesPage = lazyWithRetry(() => import("@/pages/PackagesPage").then((m) => ({ default: m.PackagesPage })));
+const PackageDetailsPage = lazyWithRetry(() => import("@/pages/PackageDetailsPage").then((m) => ({ default: m.PackageDetailsPage })));
+const InvoicesPage = lazyWithRetry(() => import("@/pages/InvoicesPage").then((m) => ({ default: m.InvoicesPage })));
+const StudentReviewsPage = lazyWithRetry(() => import("@/pages/StudentReviewsPage").then((m) => ({ default: m.StudentReviewsPage })));
+const StudentSettingsPage = lazyWithRetry(() => import("@/pages/StudentSettingsPage").then((m) => ({ default: m.StudentSettingsPage })));
+const TeacherPackagesPage = lazyWithRetry(() => import("@/pages/TeacherPackagesPage").then((m) => ({ default: m.TeacherPackagesPage })));
+const TeacherSessionsPage = lazyWithRetry(() => import("@/pages/TeacherSessionsPage").then((m) => ({ default: m.TeacherSessionsPage })));
+const TeacherSessionDetailsPage = lazyWithRetry(() => import("@/pages/TeacherSessionDetailsPage").then((m) => ({ default: m.TeacherSessionDetailsPage })));
+const SessionQualityRatingPage = lazyWithRetry(() => import("@/pages/SessionQualityRatingPage").then((m) => ({ default: m.SessionQualityRatingPage })));
+const AdminSessionQualityRatingsPage = lazyWithRetry(() => import("@/pages/AdminSessionQualityRatingsPage").then((m) => ({ default: m.AdminSessionQualityRatingsPage })));
+const TeacherCourseDetailsPage = lazyWithRetry(() => import("@/pages/TeacherCourseDetailsPage").then((m) => ({ default: m.TeacherCourseDetailsPage })));
+const TeacherStudentsPage = lazyWithRetry(() => import("@/pages/TeacherStudentsPage").then((m) => ({ default: m.TeacherStudentsPage })));
+const TeacherSettingsPage = lazyWithRetry(() => import("@/pages/TeacherSettingsPage").then((m) => ({ default: m.TeacherSettingsPage })));
+const TeacherBookingRequestsPage = lazyWithRetry(() => import("@/pages/TeacherBookingRequestsPage").then((m) => ({ default: m.TeacherBookingRequestsPage })));
+const TeacherStudentDetailsPage = lazyWithRetry(() => import("@/pages/TeacherStudentDetailsPage").then((m) => ({ default: m.TeacherStudentDetailsPage })));
+const SupporterSettingsPage = lazyWithRetry(() => import("@/pages/SupporterSettingsPage").then((m) => ({ default: m.SupporterSettingsPage })));
+const SupporterPackagesPage = lazyWithRetry(() => import("@/pages/SupporterPackagesPage").then((m) => ({ default: m.SupporterPackagesPage })));
+const SupporterStudentsPage = lazyWithRetry(() => import("@/pages/SupporterStudentsPage").then((m) => ({ default: m.SupporterStudentsPage })));
+const AcademicSupporterBrowsePage = lazyWithRetry(() => import("@/pages/AcademicSupporterBrowsePage").then((m) => ({ default: m.AcademicSupporterBrowsePage })));
+const AcademicSupporterProfilePage = lazyWithRetry(() => import("@/pages/AcademicSupporterProfilePage").then((m) => ({ default: m.AcademicSupporterProfilePage })));
+const CampaignRegisterPage = lazyWithRetry(() => import("@/pages/CampaignRegisterPage").then((m) => ({ default: m.CampaignRegisterPage })));
+const CampaignOffersPage = lazyWithRetry(() => import("@/pages/CampaignOffersPage").then((m) => ({ default: m.CampaignOffersPage })));
+const AdminCampaignsPage = lazyWithRetry(() => import("@/pages/AdminCampaignsPage").then((m) => ({ default: m.AdminCampaignsPage })));
+const MessagesPage = lazyWithRetry(() => import("@/pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { MetaPixelPageViews } from "@/components/analytics/MetaPixelPageViews";
 import { ChatRealtimeBridge } from "@/components/chat/ChatRealtimeBridge";
@@ -103,7 +111,15 @@ export function AppRouter({ showWhatsAppWidget = false }) {
       <MetaPixelPageViews />
       <ChatRealtimeBridge />
       <WhatsAppWidgetGate show={showWhatsAppWidget} />
-      <Routes>
+      <ChunkErrorBoundary>
+        <Suspense
+          fallback={
+            <div className="flex min-h-[60vh] items-center justify-center">
+              <Loader2 className="animate-spin text-primary" size={32} />
+            </div>
+          }
+        >
+          <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/teaching/:type" element={<TeachingTypePage />} />
@@ -495,14 +511,6 @@ export function AppRouter({ showWhatsAppWidget = false }) {
           }
         />
         <Route
-          path="/dashboard/admin/hero-images"
-          element={
-            <ProtectedRoute role="admin">
-              <AdminHeroImagesPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
           path="/dashboard/admin/student-import"
           element={
             <ProtectedRoute role="admin">
@@ -747,8 +755,10 @@ export function AppRouter({ showWhatsAppWidget = false }) {
             </ProtectedRoute>
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </ChunkErrorBoundary>
     </BrowserRouter>
   );
 }

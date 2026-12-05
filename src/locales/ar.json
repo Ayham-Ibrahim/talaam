@@ -2163,7 +2163,6 @@
       "legalPages": "المحتوى القانوني",
       "seoSettings": "إعدادات السيو",
       "pageContent": "محتوى الصفحات",
-      "heroImages": "صور الهيرو (تجربة)",
       "settings": "الإعدادات وسجل التدقيق",
       "bookings": "الحجوزات والمدفوعات",
       "accountants": "حسابات المحاسبين",
@@ -3800,7 +3799,7 @@
     "studentPolicy": "سياسة الطالب",
     "teacherPolicy": "سياسة المعلم",
     "contactUs": "اتصل بنا",
-    "copyright": "جميع الحقوق محفوظة 2026"
+    "copyright": "جميع الحقوق محفوظة © شركة Taalam FZE - منصة تعلّم."
   },
   "states": {
     "loading": "جارٍ التحميل...",

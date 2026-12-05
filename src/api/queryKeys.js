@@ -26,6 +26,7 @@ export const queryKeys = {
     filters: (educationType) => ['meta', 'filters', educationType ?? 'all'],
     stats: () => ['meta', 'stats'],
     contactInfo: () => ['meta', 'contact-info'],
+    heroSettings: () => ['meta', 'hero-settings'],
   },
   legalPages: {
     detail: (slug) => ['legal-pages', slug],

@@ -26,6 +26,7 @@ export function organizationJsonLd(contact = {}) {
     '@type': 'EducationalOrganization',
     name: 'TAALAM',
     alternateName: 'تعلّم',
+    legalName: 'Taalam FZE',
     url: config.siteUrl,
     logo: absoluteUrl('/logo.png'),
     image: absoluteUrl('/logo.png'),
@@ -57,13 +58,14 @@ export function organizationJsonLd(contact = {}) {
         availableLanguage: ['Arabic', 'English'],
       },
     ],
-    // كل روابط التواصل الاجتماعي الحقيقية بالفوتر + رابط واتساب + رابط الموقع نفسه
+    // كل روابط التواصل الاجتماعي الحقيقية بالفوتر + رابطا واتساب (كل رقم لحاله) + رابط الموقع نفسه
     sameAs: [
-      'https://www.facebook.com/profile.php?id=61562033186054',
-      'https://www.instagram.com/taalam.2024/',
+      'https://facebook.com/Taalam.Fze',
+      'https://instagram.com/Taalam.Fze',
       'https://www.tiktok.com/@t3allem.edu',
-      'https://youtube.com/@t3allemedu',
+      'https://www.youtube.com/@TaalamFze',
       'https://wa.me/971529426077',
+      'https://api.whatsapp.com/send?phone=971505374076',
       config.siteUrl,
     ],
   };

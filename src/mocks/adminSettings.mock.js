@@ -10,6 +10,7 @@ export const SETTINGS_CATEGORY_LABELS = {
   ranking: 'التقييمات والترتيب',
   general: 'عام',
   contact: 'بيانات التواصل',
+  content: 'محتوى الصفحة الرئيسية',
 };
 
 let mockSettings = [

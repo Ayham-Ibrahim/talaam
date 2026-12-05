@@ -78,6 +78,15 @@ export function useContactInfo() {
   });
 }
 
+/** مدة تبديل صور قسم الهيرو — تُعدَّل من لوحة الأدمن (الإعدادات)، تتغيّر نادراً */
+export function useHeroSettings() {
+  return useQuery({
+    queryKey: queryKeys.meta.heroSettings(),
+    queryFn: () => metaService.getHeroSettings(),
+    staleTime: 30 * 60 * 1000,
+  });
+}
+
 /** سياسة الخصوصية / الشروط والأحكام — عامة بلا مصادقة، تُعدَّل من لوحة الأدمن */
 export function useLegalPage(slug) {
   return useQuery({

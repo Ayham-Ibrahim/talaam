@@ -741,6 +741,16 @@ export const metaService = {
     const { data } = await client.get(endpoints.meta.contactInfo);
     return data.data;
   },
+
+  /** مدة تبديل صور قسم الهيرو — مصدرها إعداد hero_slide_interval_seconds (لوحة الأدمن، إعدادات) */
+  async getHeroSettings() {
+    if (config.useMocks) {
+      await mockDelay(150);
+      return { slideIntervalSeconds: 6 };
+    }
+    const { data } = await client.get(endpoints.meta.heroSettings);
+    return data.data;
+  },
 };
 
 const SESSION_TYPE_LABELS = { individual: 'جلسة فردية', group: 'جلسة جماعية', training: 'دورة تدريبية' };

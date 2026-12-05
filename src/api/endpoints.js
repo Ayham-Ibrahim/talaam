@@ -270,6 +270,7 @@ export const endpoints = {
     filters: '/meta/filters',
     stats: '/meta/stats',
     contactInfo: '/meta/contact-info',
+    heroSettings: '/meta/hero-settings',
   },
   legalPages: {
     show: (slug) => `/legal-pages/${slug}`,
