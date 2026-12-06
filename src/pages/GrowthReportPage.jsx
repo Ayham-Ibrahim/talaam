@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, Calendar, Columns2, Minus, RefreshCw, TrendingUp } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Calendar, Columns2, Download, Minus, RefreshCw, TrendingUp } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
-import { useGrowthMonths, useGrowthReport, useRefreshGrowthReport } from '@/hooks/useReports';
+import { useExportGrowthReport, useGrowthMonths, useGrowthReport, useRefreshGrowthReport } from '@/hooks/useReports';
+import { saveBlob } from '@/lib/download';
 // أرقام لاتينية في كل الصفحة — كتقريري حصص المعلمين والتسويق
 import { formatLatinNumber as formatNumber } from '@/lib/formatters';
 import { useT } from '@/hooks/useT';
@@ -267,6 +268,31 @@ function CardsSkeleton() {
   );
 }
 
+/** تصدير Excel لما هو معروض (الفلاتر المطبَّقة لا المكتوبة) — الملف يُبنى بالباك */
+function ExportButton({ mode, params, fileName, disabled, k }) {
+  const exportReport = useExportGrowthReport();
+
+  const handleExport = async () => {
+    try {
+      saveBlob(await exportReport.mutateAsync({ mode, params }), fileName);
+    } catch (err) {
+      window.alert(err?.message || k('exportFailed'));
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || exportReport.isPending}
+      onClick={handleExport}
+      className="flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-line/30 disabled:opacity-50"
+    >
+      <Download size={16} />
+      {exportReport.isPending ? k('exporting') : k('exportExcel')}
+    </button>
+  );
+}
+
 /** التبويب الأول: الفترة مقابل السابقة المماثلة + الاتجاه */
 function PeriodTab({ k }) {
   const [from, setFrom] = useState('');
@@ -329,6 +355,13 @@ function PeriodTab({ k }) {
           <RefreshCw size={16} className={refresh.isPending ? 'animate-spin' : ''} />
           {k('refresh')}
         </button>
+        <ExportButton
+          mode="period"
+          params={applied}
+          fileName={`growth-${data?.period?.from ?? ''}-to-${data?.period?.to ?? ''}.xlsx`}
+          disabled={isLoading || isError}
+          k={k}
+        />
         {data?.generatedAt && (
           <span className="text-xs text-ink-soft">
             {k('updatedAt')} {new Date(data.generatedAt).toLocaleTimeString('ar-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}
@@ -429,6 +462,13 @@ function MonthsTab({ k }) {
           <Columns2 size={16} />
           {k('monthsTab.compare')}
         </button>
+        <ExportButton
+          mode="months"
+          params={applied}
+          fileName={`growth-${applied.first}-vs-${applied.second}.xlsx`}
+          disabled={isLoading || isError}
+          k={k}
+        />
         {isFetching && isPlaceholderData && <span className="text-xs font-medium text-primary">{k('loading')}</span>}
         <span className="w-full text-xs text-ink-soft">{k('monthsTab.hint')}</span>
       </div>

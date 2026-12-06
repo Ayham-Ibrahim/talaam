@@ -100,6 +100,22 @@ export const reportsService = {
     return data.data;
   },
 
+  /** تصدير نمو المنصة Excel — mode: 'period' ({from,to}) أو 'months' ({first,second}) */
+  async exportGrowthReport(mode, params) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return new Blob(['Demo mode — no real export available.'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+    const url = mode === 'months' ? endpoints.reports.exportGrowthMonths : endpoints.reports.exportGrowth;
+    const { data } = await client.get(url, {
+      params: mode === 'months' ? params : { from: params.from || undefined, to: params.to || undefined },
+      responseType: 'blob',
+    });
+    return data;
+  },
+
   /** صافي أرباح المنصة: أرباح الحصص + أرباح الدعم الأكاديمي − رواتب الموظفين (افتراضياً الشهر الحالي) */
   async getPlatformNetProfitReport({ from, to } = {}) {
     if (config.useMocks) {

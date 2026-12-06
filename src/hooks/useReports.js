@@ -62,6 +62,12 @@ export function useGrowthMonths(filters) {
   });
 }
 
+export function useExportGrowthReport() {
+  return useMutation({
+    mutationFn: ({ mode, params }) => reportsService.exportGrowthReport(mode, params),
+  });
+}
+
 /** زر "تحديث": يجلب بتجاوز كاش الباك ويضع النتيجة مكان المخزّنة لنفس الفلاتر */
 export function useRefreshGrowthReport() {
   const queryClient = useQueryClient();
