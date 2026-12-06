@@ -6,6 +6,8 @@ import { TeacherPackagesFilterBar } from '@/components/dashboard/TeacherPackages
 import { TeacherPackagesTable } from '@/components/dashboard/TeacherPackagesTable';
 import { TeacherCoursesTable } from '@/components/dashboard/TeacherCoursesTable';
 import { AddPackageModal } from '@/components/dashboard/AddPackageModal';
+import { EditPackageTimesModal } from '@/components/dashboard/EditPackageTimesModal';
+import { ConfirmModal } from '@/components/dashboard/admin/ConfirmModal';
 import { AddCourseModal } from '@/components/dashboard/AddCourseModal';
 import { Pagination } from '@/components/dashboard/Pagination';
 import { ApiErrorList, EmptyState, ErrorState, Skeleton } from '@/components/ui';
@@ -13,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   useTeacherPackagesList,
   useSubmitTeacherPackage,
+  useApplyAvailabilityToAllPackages,
   useTeacherCoursesList,
   useSubmitTeacherCourse,
   useDisableTeacherCourse,
@@ -57,6 +60,9 @@ function PackageListView({ user, tabs }) {
   const [isModalOpen, setModalOpen] = useState(false);
   const [editingPackageId, setEditingPackageId] = useState(null);
   const [viewingPackageId, setViewingPackageId] = useState(null);
+  const [editingTimesPackageId, setEditingTimesPackageId] = useState(null);
+  const [confirmApplyAvailability, setConfirmApplyAvailability] = useState(false);
+  const applyAvailability = useApplyAvailabilityToAllPackages();
 
   const filteredPackages = useMemo(() => {
     if (!data?.packages) return [];
@@ -96,6 +102,14 @@ function PackageListView({ user, tabs }) {
     );
   }
 
+  if (editingTimesPackageId) {
+    return (
+      <DashboardLayout>
+        <EditPackageTimesModal packageId={editingTimesPackageId} onClose={() => setEditingTimesPackageId(null)} />
+      </DashboardLayout>
+    );
+  }
+
   if (viewingPackageId) {
     return (
       <DashboardLayout>
@@ -122,7 +136,30 @@ function PackageListView({ user, tabs }) {
         ) : (
           <>
             <TeacherPackageStatsGrid stats={data.stats} />
-            <TeacherPackagesFilterBar filters={filters} onChange={handleFilterChange} onCreate={() => setModalOpen(true)} />
+            <TeacherPackagesFilterBar
+              filters={filters}
+              onChange={handleFilterChange}
+              onCreate={() => setModalOpen(true)}
+              onApplyAvailability={() => {
+                applyAvailability.reset();
+                setConfirmApplyAvailability(true);
+              }}
+            />
+            {applyAvailability.isSuccess && (
+              <p className="rounded-xl bg-success-light px-4 py-3 text-sm font-semibold text-success">{applyAvailability.data.message}</p>
+            )}
+            {applyAvailability.error && <ApiErrorList error={applyAvailability.error} labelFor={() => null} />}
+            {confirmApplyAvailability && (
+              <ConfirmModal
+                title={t('dashboard.teacherPackages.applyAvailabilityTitle')}
+                message={t('dashboard.teacherPackages.applyAvailabilityWarning')}
+                confirmLabel={applyAvailability.isPending ? t('dashboard.addPackage.saving') : t('dashboard.teacherPackages.applyAvailabilityConfirm')}
+                cancelLabel={t('dashboard.addPackage.back')}
+                isPending={applyAvailability.isPending}
+                onClose={() => setConfirmApplyAvailability(false)}
+                onConfirm={() => applyAvailability.mutate(undefined, { onSettled: () => setConfirmApplyAvailability(false) })}
+              />
+            )}
 
             {filteredPackages.length === 0 ? (
               <EmptyState title={t('dashboard.teacherPackages.empty')} />
@@ -134,6 +171,7 @@ function PackageListView({ user, tabs }) {
                   onSubmit={(pkg) => submitPackage.mutate(pkg.id)}
                   onEdit={(pkg) => setEditingPackageId(pkg.id)}
                   onView={(pkg) => setViewingPackageId(pkg.id)}
+                  onEditTimes={(pkg) => setEditingTimesPackageId(pkg.id)}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />

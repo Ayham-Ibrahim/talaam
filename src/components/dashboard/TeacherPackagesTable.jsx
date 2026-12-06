@@ -1,4 +1,4 @@
-import { Eye, Pencil, Send } from 'lucide-react';
+import { CalendarClock, Eye, Pencil, Send } from 'lucide-react';
 import { TEACHER_PACKAGE_TYPE_STYLES, TEACHER_PACKAGE_STATUS_STYLES } from '@/mocks/teacherDashboard.mock';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
 import { useT } from '@/hooks/useT';
@@ -20,7 +20,12 @@ function SeatsCell({ capacity, enrolledCount, format }) {
   );
 }
 
-export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, isSubmitting }) {
+/** أوقات الباقة الفردية المعتمدة قابلة للتعديل وحدها (PUT /packages/{id}/schedules) — لا الجماعية ولا الحملة */
+function canEditTimes(pkg) {
+  return pkg.session_format === 'individual' && pkg.audience !== 'campaign' && ['active', 'full', 'disabled'].includes(pkg.status);
+}
+
+export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEditTimes, isSubmitting }) {
   const t = useT();
   const { data: subjects = [] } = useTaxonomyList('subjects');
 
@@ -94,6 +99,17 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, isSub
                         title={t('dashboard.teacherPackages.edit')}
                       >
                         <Pencil size={18} />
+                      </button>
+                    )}
+                    {canEditTimes(pkg) && onEditTimes && (
+                      <button
+                        type="button"
+                        onClick={() => onEditTimes(pkg)}
+                        className="text-primary hover:opacity-70"
+                        aria-label={t('dashboard.teacherPackages.editTimes')}
+                        title={t('dashboard.teacherPackages.editTimes')}
+                      >
+                        <CalendarClock size={18} />
                       </button>
                     )}
                     <button

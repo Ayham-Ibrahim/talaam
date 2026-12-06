@@ -61,6 +61,14 @@ function notificationContent(t, notification, role) {
         body: [data.packageTitle, `${t('notifications.bookingRequestReceivedDeadline')} ${formatDateTime(data.deadline)}`].join(' — '),
         link: '/dashboard/teacher/booking-requests',
       };
+    case 'IndividualBookingConfirmed':
+      return {
+        title: t('notifications.individualBookingConfirmed').replace('{name}', data.studentName),
+        body: [data.packageTitle, data.firstSessionAt ? `${t('notifications.individualBookingFirstSession')} ${formatDateTime(data.firstSessionAt)}` : null]
+          .filter(Boolean)
+          .join(' — '),
+        link: '/dashboard/teacher/sessions',
+      };
     case 'SessionQualityRatingRequested':
       return { title: t('notifications.sessionQualityRequested'), body: t('notifications.sessionQualityRequestedHint'), link: data.link };
     case 'SessionQualityRatingLinkSent':

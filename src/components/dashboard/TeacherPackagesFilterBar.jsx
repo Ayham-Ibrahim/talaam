@@ -1,9 +1,9 @@
-import { Plus, Search } from "lucide-react";
+import { CalendarCheck, Plus, Search } from "lucide-react";
 import { SmoothSelect } from "./SmoothSelect";
 import { TEACHER_PACKAGE_STATUS_STYLES } from "@/mocks/teacherDashboard.mock";
 import { useT } from "@/hooks/useT";
 
-export function TeacherPackagesFilterBar({ filters, onChange, onCreate }) {
+export function TeacherPackagesFilterBar({ filters, onChange, onCreate, onApplyAvailability }) {
   const t = useT();
 
   return (
@@ -16,6 +16,17 @@ export function TeacherPackagesFilterBar({ filters, onChange, onCreate }) {
         {t("dashboard.teacherPackages.createPackage")}
         <Plus size={20} />
       </button>
+
+      {onApplyAvailability && (
+        <button
+          type="button"
+          onClick={onApplyAvailability}
+          className="flex items-center justify-center gap-2 rounded-xl border border-primary bg-white px-5 py-3 text-sm font-medium text-primary hover:bg-primary/5"
+        >
+          {t("dashboard.teacherPackages.applyAvailability")}
+          <CalendarCheck size={18} />
+        </button>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1 max-w-full">
         <SmoothSelect

@@ -19,6 +19,16 @@ export function usePackageBusySlots(packageId, dateISO) {
   });
 }
 
+/** أوقات البداية المتاحة لباقة فردية في مدى تواريخ (شهر التقويم المعروض) — BookingWidget */
+export function usePackageAvailableSlots(packageId, fromISO, toISO) {
+  return useQuery({
+    queryKey: ['packages', packageId, 'available-slots', fromISO, toISO],
+    queryFn: () => packageService.getAvailableSlots(packageId, fromISO, toISO),
+    enabled: !!packageId && !!fromISO && !!toISO,
+    staleTime: 30 * 1000,
+  });
+}
+
 /**
  * Same as usePackageBusySlots, batched over every one of a group package's
  * fixed session dates at once — used to advisory-check the teacher's
@@ -46,8 +56,11 @@ export function useRequestIndividualBooking(packageId) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ slots, couponCode }) => bookingService.requestIndividualBooking(packageId, slots, couponCode),
-    // بطاقة الباقة في ملف المعلم تعرض الطلب الجديد (my_booking) فوراً
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.teachers.all }),
+    // بطاقة الباقة في ملف المعلم تعرض الحجز الجديد (my_booking) فوراً، ومواعيده لم تعد متاحة
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.teachers.all });
+      queryClient.invalidateQueries({ queryKey: ['packages', packageId, 'available-slots'] });
+    },
   });
 }
 

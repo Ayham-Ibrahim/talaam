@@ -62,8 +62,8 @@ export function mapStudentPackage(raw) {
     capacity: raw.capacity,
     enrolledCount: raw.enrolled_count,
     sessionsCount: raw.sessions_count,
-    // نوافذ باقة الحملة ساعات متاحة لا مدة جلسة — لا تُشتق منها المدة
-    durationPerSession: raw.audience === 'campaign' ? null : minutesBetween(schedules[0]?.start_time, schedules[0]?.end_time),
+    // الفردية (حملة أو عادية) صفوفها أوقات متاحة لا مدة جلسة — المدة تُشتق من الجماعية وحدها
+    durationPerSession: raw.session_format === 'group' ? minutesBetween(schedules[0]?.start_time, schedules[0]?.end_time) : null,
     price: raw.student_price,
     currency: raw.currency,
     discountPercent: raw.discount_percent,
@@ -111,11 +111,30 @@ export const packageService = {
       await mockDelay(200);
       return [];
     }
-    // dateISO يوم بتقويم المتصفح — نرسل منطقته كي يجلب الباك نفس هذا اليوم بالضبط،
-    // لا يوم منطقة الملف الشخصي (قد تختلف عن المتصفح).
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // dateISO يوم بتقويم منطقة الحساب (BookingWidget يعمل بها) — نرسلها كي يجلب الباك نفس اليوم
+    const timezone = accountTimeZone();
     const { data } = await client.get(endpoints.packages.busySlots(packageId), { params: { date: dateISO, timezone } });
     return data.data.map((slot) => ({ start: new Date(slot.start), end: new Date(slot.end) }));
+  },
+
+  /**
+   * أوقات البداية المتاحة للحجز الفوري بين تاريخين (شاملين، بتقويم منطقة الحساب) — الباك يستبعد
+   * المشغول وإجازات المعلم ومهلة التحضير، فالواجهة تعرضها كما هي. الفحص الملزم يبقى عند الحجز.
+   */
+  async getAvailableSlots(packageId, fromISO, toISO) {
+    if (config.useMocks) {
+      await mockDelay(200);
+      return { slots: [], minNoticeHours: 0, maxAdvanceDays: 90 };
+    }
+    const { data } = await client.get(endpoints.packages.availableSlots(packageId), {
+      params: { from: fromISO, to: toISO, timezone: accountTimeZone() },
+    });
+    return {
+      // date/start_time بتوقيت حائط منطقة الحساب — تُعرض وتُرسل في slots كما هي
+      slots: data.data.slots.map((slot) => ({ startsAt: new Date(slot.starts_at), date: slot.date, startTime: slot.start_time })),
+      minNoticeHours: data.data.min_notice_hours,
+      maxAdvanceDays: data.data.max_advance_days,
+    };
   },
 };
 
@@ -344,6 +363,8 @@ export const bookingService = {
     const { data } = await client.post(endpoints.bookings.createIndividual(packageId), {
       slots,
       coupon_code: couponCode || undefined,
+      // slots بتوقيت حائط منطقة الحساب (BookingWidget وavailable-slots يعملان بها)
+      timezone: accountTimeZone(),
     });
     return data.data;
   },
@@ -1531,6 +1552,26 @@ export const dashboardService = {
       return updateMockTeacherPackage(id, payload);
     }
     const { data } = await client.put(endpoints.packages.update(id), payload);
+    return data;
+  },
+
+  /** يضبط كل الباقات الفردية على أوقات توفّر الملف الشخصي دفعة واحدة — يُرجع { updated, message } */
+  async applyAvailabilityToAllPackages() {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return { updated: 0, message: '' };
+    }
+    const { data } = await client.post(endpoints.packages.applyAvailability);
+    return { updated: data.data.updated, message: data.message };
+  },
+
+  /** أوقات باقة فردية معتمدة فقط (PUT /packages/{id}/schedules) — الحجوزات السابقة لا تتأثر */
+  async updateTeacherPackageSchedules(id, schedules) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return updateMockTeacherPackage(id, { schedules });
+    }
+    const { data } = await client.put(endpoints.packages.updateSchedules(id), { schedules });
     return data;
   },
 

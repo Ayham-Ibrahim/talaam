@@ -130,8 +130,11 @@ export const endpoints = {
     create: '/packages',
     detail: (id) => `/packages/${id}`,
     update: (id) => `/packages/${id}`,
+    updateSchedules: (id) => `/packages/${id}/schedules`,
+    applyAvailability: '/packages/apply-availability',
     submit: (id) => `/packages/${id}/submit`,
     busySlots: (id) => `/packages/${id}/busy-slots`,
+    availableSlots: (id) => `/packages/${id}/available-slots`,
   },
   supportPackages: {
     list: '/support-packages',
