@@ -2194,6 +2194,8 @@
       "subtitle": "كل الحجوزات واشتراكات الدعم الأكاديمي مع المبالغ المدفوعة وصافي المعلم/الداعم وحصة المنصة",
       "academicSupportBadge": "دعم أكاديمي",
       "manualBadge": "يدوي من الأدمن",
+      "firstPaymentBadge": "أول دفعة",
+      "returningPayerBadge": "دفع سابقاً",
       "allStatuses": "كل الحالات",
       "empty": "لا توجد حجوزات",
       "exportExcel": "تصدير Excel",
