@@ -159,7 +159,18 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
                   {bookings.map((b) => (
                     <tr key={`${b.kind}-${b.id}`} className="text-right">
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-ink-soft" dir="ltr">{b.reference}</td>
-                      <td className="px-4 py-3">{b.studentName ?? '—'}</td>
+                      <td className="px-4 py-3">
+                        {b.studentName ?? '—'}
+                        {b.isFirstPayment !== null && (
+                          <span
+                            className={`mt-1 block w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${
+                              b.isFirstPayment ? 'bg-success-light text-success' : 'bg-gray-100 text-ink-soft'
+                            }`}
+                          >
+                            {t(`dashboard.financeBookings.${b.isFirstPayment ? 'firstPaymentBadge' : 'returningPayerBadge'}`)}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">{b.providerName ?? '—'}</td>
                       <td className="min-w-[180px] px-4 py-3 text-ink-soft">
                         {b.packageTitle ?? '—'}
