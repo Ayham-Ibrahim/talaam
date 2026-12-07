@@ -29,6 +29,8 @@ export const financeService = {
       platformAmount: r.platform_amount,
       status: r.status,
       isManual: !!r.is_manual,
+      // true أول دفعة للطالب على المنصة، false دفع قبلها، null لم يُدفع بعد
+      isFirstPayment: r.is_first_payment ?? null,
       createdAt: r.created_at,
       confirmedAt: r.confirmed_at,
     }));
