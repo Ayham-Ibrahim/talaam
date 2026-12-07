@@ -87,6 +87,16 @@ export function useHeroSettings() {
   });
 }
 
+/** المواد الأكثر طلباً فعلياً — ويدجت "اختيار سريع للمواد" بالهيرو، enabled لأنها تُطلب بس وقت الحاجة */
+export function useTopSubjects(limit = 4, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.meta.topSubjects(limit),
+    queryFn: () => metaService.getTopSubjects(limit),
+    staleTime: 10 * 60 * 1000,
+    enabled,
+  });
+}
+
 /** سياسة الخصوصية / الشروط والأحكام — عامة بلا مصادقة، تُعدَّل من لوحة الأدمن */
 export function useLegalPage(slug) {
   return useQuery({

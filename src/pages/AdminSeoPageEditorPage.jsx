@@ -155,13 +155,13 @@ export function AdminSeoPageEditorPage() {
 
                 <label className="flex flex-col gap-1.5 text-right">
                   <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.keywordsLabel")}</span>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={4}
                     value={keywords}
                     onChange={(e) => setKeywords(e.target.value)}
-                    maxLength={500}
+                    maxLength={20000}
                     placeholder="معلم خصوصي, رياضيات, الإمارات"
-                    className="rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="resize-y rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                   <span className="text-xs text-ink-soft">{t("dashboard.adminSeo.keywordsHint")}</span>
 

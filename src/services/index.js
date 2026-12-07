@@ -91,6 +91,23 @@ export function mapStudentPackage(raw) {
 }
 
 export const packageService = {
+  /** منتقي الباقات بويدجت "عرض خاص" بالهيرو (لوحة الأدمن) — باقات فعّالة فقط، قابلة للفلترة */
+  async searchForHeroPicker({ subjectId, sortByCheapest } = {}) {
+    if (config.useMocks) {
+      await mockDelay(200);
+      return [];
+    }
+    const { data } = await client.get(endpoints.packages.list, {
+      params: {
+        status: 'active',
+        subject_id: subjectId || undefined,
+        sort: sortByCheapest ? 'price_asc' : undefined,
+        per_page: 100,
+      },
+    });
+    return data.data;
+  },
+
   async getByTeacher(teacherId) {
     if (config.useMocks) {
       await mockDelay();
@@ -749,6 +766,16 @@ export const metaService = {
       return { slideIntervalSeconds: 6 };
     }
     const { data } = await client.get(endpoints.meta.heroSettings);
+    return data.data;
+  },
+
+  /** المواد الأكثر طلباً فعلياً (عدد الطلاب الفريدين المشتركين باقاتها) — ويدجت "اختيار سريع للمواد" بالهيرو */
+  async getTopSubjects(limit = 4) {
+    if (config.useMocks) {
+      await mockDelay(150);
+      return [];
+    }
+    const { data } = await client.get(endpoints.meta.topSubjects, { params: { limit } });
     return data.data;
   },
 };

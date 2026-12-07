@@ -74,6 +74,8 @@ export function SearchPage() {
   const [values, setValues] = useState(() => ({
     ...DEFAULT_FILTERS,
     level: searchParams.get("type") ?? DEFAULT_FILTERS.level,
+    // يدعم أيضاً دخول مباشر مُفلتَر بمادة (ويدجت "اختيار سريع للمواد" بالهيرو: /search?subject=5)
+    subject: searchParams.get("subject") ?? DEFAULT_FILTERS.subject,
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const minPrice = useDebouncedValue(values.minPrice, PRICE_DEBOUNCE_MS);
