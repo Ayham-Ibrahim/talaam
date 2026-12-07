@@ -24,7 +24,7 @@ import { teacherProfilePath } from "@/lib/teacherPath";
 // FileStorage::extractGradientColors (نفس آلية صور الأدمن).
 // الصورة القديمة (hero-teacher.webp) باقية بمجلد public للاستخدام لاحقاً لو احتجناها.
 const DEFAULT_SLIDE = {
-  path: "/hero-default.png",
+  path: "/hero-default.jpg",
   gradient: ["#183060", "#101040", "#102840"],
 };
 
@@ -156,7 +156,7 @@ function FeaturedTeachersCard({ teachers }) {
           <div key={teacher.id} className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface">
               {teacher.avatar ? (
-                <img src={teacher.avatar} alt="" className="h-full w-full object-cover" />
+                <img src={teacher.avatarThumb || teacher.avatar} alt="" className="h-full w-full object-cover" />
               ) : (
                 <Users size={18} className="text-ink-soft" />
               )}
@@ -373,7 +373,20 @@ export function Hero() {
       {/* ارتفاع أدنى موحَّد (شاشات lg فقط) — بدونه كانت شرائح البطاقات العائمة
           (عرض خاص/معلمون مميزون/اختيار مواد) أطول من الشريحة الافتراضية
           (صورة+نص فقط بلا بطاقة)، فيتغيّر ارتفاع قسم الهيرو كله بتبديل الشرائح */}
-      <div className="relative flex flex-col overflow-hidden rounded-card bg-white shadow-soft lg:min-h-[480px] lg:flex-row">
+      <motion.div
+        drag={slides.length > 1 ? "x" : false}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0}
+        onDragEnd={(_, info) => {
+          // سحب يدوي بالماوس/اللمس على كل المقاسات — dragElastic={0} يمنع أي
+          // تحريك بصري فعلي للبطاقة أثناء السحب (كان يُنتج خطاً عمودياً
+          // متذبذباً عند حافة القصّ القطري للوحة الصورة)، فقط اتجاه السحب
+          // ومسافته (info.offset.x) يُستخدَمان لتبديل الشريحة
+          if (info.offset.x < -60) goToNextSlide();
+          else if (info.offset.x > 60) goToPrevSlide();
+        }}
+        className="relative flex flex-col overflow-hidden rounded-card bg-white shadow-soft lg:min-h-[480px] lg:flex-row"
+      >
         {/* سهما التنقّل اليدوي — يظهران فقط لو كان هناك أكثر من شريحة واحدة */}
         {slides.length > 1 && (
           <>
@@ -523,8 +536,10 @@ export function Hero() {
           )}
         </div>
 
-        {/* اللوحة الملوَّنة (الصورة) — قصّ قطري بالأعلى فقط */}
-        <div className="relative min-h-[320px] overflow-hidden lg:w-[45%]">
+        {/* اللوحة الملوَّنة (الصورة) — قصّ قطري بالأعلى فقط. order-first تجعلها
+            أعلى لوحة النص على الشاشات الصغيرة (bellow lg) حيث العرض عمودي،
+            وlg:order-none يُعيدها لترتيبها الأصلي بالـDOM على الشاشات الكبيرة */}
+        <div className="relative order-first min-h-[320px] overflow-hidden lg:order-none lg:w-[45%]">
           <div className="absolute inset-0 lg:[clip-path:var(--hero-clip)]" style={{ "--hero-clip": DIAGONAL_CLIP }}>
             {/* خلفية الغراديانت — ألوانها مشتقة من الصورة الحالية، بحركة بطيئة
                 مستمرة وكروسفيد بين الشرائح عند التبديل. */}
@@ -577,8 +592,7 @@ export function Hero() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.9, ease: "easeInOut" }}
-                  className="absolute inset-0 h-full w-full object-cover"
-                  style={{ objectPosition: "center 20%" }}
+                  className="absolute inset-0 h-full w-full object-cover object-top lg:object-[center_20%]"
                 />
               </AnimatePresence>
             )}
@@ -616,7 +630,7 @@ export function Hero() {
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* نقاط تمثّل عدد شرائح الهيرو — قابلة للنقر للانتقال المباشر لأي شريحة */}
       {slides.length > 1 && (

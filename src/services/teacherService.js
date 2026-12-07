@@ -53,6 +53,9 @@ function mapSearchResult(raw) {
     slug: raw.slug ?? null,
     name: raw.user?.name,
     avatar: raw.user?.avatar_path,
+    // نسخة مصغَّرة (160px) — تُستخدَم بالكاردات الصغيرة (TeacherCard) بدل تحميل
+    // الصورة الكاملة (640px)؛ فاضية لمستخدمين لم يُعيدوا رفع صورتهم بعد هذه الميزة
+    avatarThumb: raw.user?.avatar_thumb_path ?? null,
     isVerified: true, // endpoint only ever returns status=verified
     type: raw.teacher_type,
     typeLabel: TEACHER_TYPE_LABELS[raw.teacher_type] ?? raw.teacher_type,

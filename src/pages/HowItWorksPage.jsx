@@ -2,14 +2,39 @@ import { motion } from "framer-motion";
 import { Video, BarChart3, Bell, CalendarClock } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
+import { faqJsonLd } from "@/lib/seo";
 import { HowItWorks } from "@/components/home/sections";
+import { FaqSection } from "@/components/common/FaqAccordion";
 import { useT } from "@/hooks/useT";
+import { usePageContentText } from "@/hooks/useMeta";
 
 const TOOL_ICONS = { video: Video, chart: BarChart3, bell: Bell };
+
+// أسئلة شائعة افتراضية — نفس النصوص الموجودة كـdefaultValue بـpageContentFields.js
+// (صفحة "how-it-works")، الأدمن يعدّلها من لوحة محتوى الصفحات الثابتة
+const DEFAULT_FAQS = [
+  {
+    question: "كم يستغرق إيجاد معلم وحجز أول حصة؟",
+    answer: "عادة بضع دقائق فقط: ابحث عن معلمك، اختر الباقة المناسبة، وأكمل الحجز والدفع أونلاين مباشرة.",
+  },
+  {
+    question: "هل أحتاج تثبيت برنامج لحضور الحصة؟",
+    answer: "لا، الحصص تُعقَد عبر منصة فيديو مدمجة بالموقع، يكفي رابط الجلسة من لوحة التحكم ومتصفح حديث.",
+  },
+  {
+    question: "كيف أتابع تقدمي بعد كل حصة؟",
+    answer: "تصلك تقارير أداء دورية من المعلم عبر لوحة التحكم، بالإضافة لإمكانية تقييم كل حصة بعد انتهائها.",
+  },
+];
 
 export function HowItWorksPage() {
   const t = useT();
   const tools = t("howItWorksPage.tools");
+
+  // نص الهيرو + الأسئلة الشائعة قابلان للتعديل من لوحة الأدمن (محتوى الصفحات
+  // الثابتة → صفحة كيف تعمل المنصة) — فاضٍ = النص الافتراضي كما هو
+  const content = usePageContentText("how-it-works");
+  const faqs = (content("faqs", DEFAULT_FAQS) || []).filter((faq) => faq.question && faq.answer);
 
   return (
     <PageContainer>
@@ -18,6 +43,7 @@ export function HowItWorksPage() {
         description="خطوات بسيطة لحجز درسك الخصوصي على TAALAM: ابحث عن معلمك، اختر الباقة المناسبة، واحجز حصتك أونلاين بسهولة وأمان."
         path="/how-it-works"
         pageKey="how-it-works"
+        jsonLd={faqJsonLd(faqs)}
       />
       {/* Hero */}
       <section className="container-app mt-8">
@@ -37,13 +63,13 @@ export function HowItWorksPage() {
           <div className="relative z-10 flex items-center justify-between gap-8">
             <div className="max-w-2xl ">
               <h1 className="font-cairo text-3xl font-bold text-white lg:text-4xl">
-                {t("howItWorksPage.heroTitle")}
+                {content("hero.title", t("howItWorksPage.heroTitle"))}
               </h1>
               <p className="mt-4 font-cairo text-lg font-medium text-white lg:text-xl">
-                {t("howItWorksPage.heroSubtitle")}
+                {content("hero.subtitle", t("howItWorksPage.heroSubtitle"))}
               </p>
               <p className="mt-2 font-cairo text-base leading-loose text-white/90 lg:text-lg">
-                {t("howItWorksPage.heroDesc")}
+                {content("hero.desc", t("howItWorksPage.heroDesc"))}
               </p>
             </div>
             <div className="hidden shrink-0 lg:block">
@@ -161,6 +187,8 @@ export function HowItWorksPage() {
           </div>
         </div>
       </section>
+
+      <FaqSection title={t("howItWorksPage.faqTitle")} faqs={faqs} />
     </PageContainer>
   );
 }

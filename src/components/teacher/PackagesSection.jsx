@@ -7,7 +7,7 @@ import { useNow } from '@/hooks/useNow';
 import { useT } from '@/hooks/useT';
 import { useCurrencyStore } from '@/store';
 import { convertPrice } from '@/lib/currency';
-import { formatDate, formatDateTime, isPastDate, lastScheduleDate } from '@/lib/formatters';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 import { timeLeft } from '@/lib/pendingActions';
 
 const CURRENCY_SYMBOL = { USD: '$', EUR: '€', GBP: '£', AED: 'د.إ' };
@@ -205,7 +205,6 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
   const currency = useCurrencyStore((s) => s.currency);
   const isGroup = pkg.sessionFormat === 'group';
   const isTrial = pkg.isTrial;
-  const isEnded = isGroup && isPastDate(lastScheduleDate(pkg.schedules));
   const state = viewerState(pkg, now);
   const badge = STATE_BADGE[state];
   const detail = badge ? stateDetail(t, state, pkg.myBooking, now) : null;
@@ -224,8 +223,8 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
     <div
       style={{ background: gradient }}
       className={`relative flex min-h-[290px] flex-col overflow-hidden rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
-        isEnded ? 'opacity-60 grayscale-[30%]' : ''
-      } ${selected ? 'ring-4 ring-white/80' : isTrial ? 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]' : ''}`}
+        selected ? 'ring-4 ring-white/80' : isTrial ? 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]' : ''
+      }`}
     >
       {isTrial && (
         <>
@@ -349,7 +348,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
           </span>
         ) : (
           <span dir="ltr" className="text-2xl font-bold leading-none text-white">
-            {isEnded ? t('teacher.packageEnded') : priceLabel(pkg.price, currency)}
+            {priceLabel(pkg.price, currency)}
           </span>
         )}
 
@@ -375,7 +374,6 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
           ) : (
             <button
               type="button"
-              disabled={isEnded}
               onClick={() => onSelect(pkg)}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >

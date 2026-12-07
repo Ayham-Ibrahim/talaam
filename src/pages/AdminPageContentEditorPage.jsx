@@ -3,15 +3,22 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { HeroImagesManager } from "@/components/dashboard/admin/HeroImagesManager";
+import { FaqListEditor } from "@/components/dashboard/admin/FaqListEditor";
 import { ApiErrorList, ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageContentSettings } from "@/hooks/useMeta";
 import { useUpdatePageContent } from "@/hooks/useAdminSettings";
 import { useT } from "@/hooks/useT";
-import { PAGE_CONTENT_FIELDS } from "@/lib/pageContentFields";
+import { PAGE_CONTENT_FIELDS, PAGES_WITH_FAQ, DEFAULT_PAGE_FAQS } from "@/lib/pageContentFields";
 
 const PAGE_LABELS = {
   home: "dashboard.adminPageContent.pages.home",
+  search: "dashboard.adminPageContent.pages.search",
+  "how-it-works": "dashboard.adminPageContent.pages.how-it-works",
+  contact: "dashboard.adminPageContent.pages.contact",
+  "teaching-school": "dashboard.adminPageContent.pages.teaching-school",
+  "teaching-university": "dashboard.adminPageContent.pages.teaching-university",
+  "teaching-training": "dashboard.adminPageContent.pages.teaching-training",
 };
 
 /** راجع pageContentFields.js (كتالوج الحقول) وPageContentController بالباك — نفس المفاتيح بالضبط */
@@ -37,7 +44,9 @@ export function AdminPageContentEditorPage() {
   if (!groups) return <Navigate to="/dashboard/admin/content" replace />;
 
   const handleSave = () => {
-    const content = {};
+    // نبدأ من محتوى الصفحة الحالي كاملاً (يحافظ على content.faqs المُدار من
+    // FaqListEditor أدناه بشكل مستقل — وإلا يُفقَد عند حفظ حقول هذا الفورم فقط)
+    const content = { ...(pageContents?.[pageKey] ?? {}) };
     for (const group of groups) {
       for (const field of group.fields) {
         const value = (values[field.key] ?? "").trim();
@@ -120,6 +129,10 @@ export function AdminPageContentEditorPage() {
                 </div>
               </div>
             ))}
+
+            {PAGES_WITH_FAQ.includes(pageKey) && (
+              <FaqListEditor pageKey={pageKey} defaultFaqs={DEFAULT_PAGE_FAQS[pageKey] ?? []} />
+            )}
 
             <button
               type="button"

@@ -8,6 +8,12 @@ import { PAGE_CONTENT_FIELDS, PAGE_CONTENT_PAGE_KEYS } from "@/lib/pageContentFi
 
 const PAGE_LABELS = {
   home: "dashboard.adminPageContent.pages.home",
+  search: "dashboard.adminPageContent.pages.search",
+  "how-it-works": "dashboard.adminPageContent.pages.how-it-works",
+  contact: "dashboard.adminPageContent.pages.contact",
+  "teaching-school": "dashboard.adminPageContent.pages.teaching-school",
+  "teaching-university": "dashboard.adminPageContent.pages.teaching-university",
+  "teaching-training": "dashboard.adminPageContent.pages.teaching-training",
 };
 
 export function AdminPageContentListPage() {

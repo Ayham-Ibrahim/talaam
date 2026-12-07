@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, FileSpreadsheet } from "lucide-react";
+import { ArrowRight, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { ApiErrorList, ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,6 +8,7 @@ import { useSeoSettings } from "@/hooks/useMeta";
 import { useUpdateSeoSetting, useImportSeoKeywords } from "@/hooks/useAdminSettings";
 import { useT } from "@/hooks/useT";
 import { SEO_PAGES } from "@/lib/seoPages";
+import { auditSeoInput, SEO_TITLE_MAX_LENGTH, SEO_DESCRIPTION_MAX_LENGTH } from "@/lib/seoValidation";
 
 const KEYWORDS_IMPORT_EXTENSIONS = [".csv", ".xlsx", ".xls"];
 const KEYWORDS_IMPORT_MAX_SIZE_BYTES = 5 * 1024 * 1024; // يطابق max:5120 بـ ImportSeoKeywordsRequest
@@ -41,9 +42,16 @@ export function AdminSeoPageEditorPage() {
     setNoindex(current?.noindex ?? false);
   }, [seoSettings, pageKey]);
 
-  if (!user) return <Navigate to="/login" replace />;
-
   const page = SEO_PAGES[pageKey];
+
+  // فحص تلقائي حيّ لعنوان/وصف السيو مقابل H1 والفقرة الأولى الحقيقيين لهذه
+  // الصفحة (راجع lib/seoValidation.js) — تنبيهات إرشادية فقط، لا يمنع الحفظ
+  const { warnings: seoWarnings, pageKeywords } = useMemo(
+    () => auditSeoInput({ h1: page?.h1, firstParagraph: page?.firstParagraph, title, description }),
+    [page, title, description],
+  );
+
+  if (!user) return <Navigate to="/login" replace />;
   if (!page) return <Navigate to="/dashboard/admin/seo" replace />;
 
   const handleImportFile = (file) => {
@@ -117,10 +125,29 @@ export function AdminSeoPageEditorPage() {
           <Skeleton className="h-96 rounded-2xl" />
         ) : (
           <div className="flex flex-col gap-4">
+            {pageKeywords.length > 0 && (
+              <div className="rounded-2xl border border-primary/15 bg-primary/5 p-4 text-right">
+                <p className="text-xs font-semibold text-ink">الكلمات المفتاحية المستخرجة من عنوان هذه الصفحة الفعلي وفقرتها الأولى</p>
+                <p className="mt-1 text-xs text-ink-soft">حاول تضمين بعضها بعنوان ووصف السيو أدناه كي يبقيا قريبين من محتوى الصفحة الحقيقي:</p>
+                <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                  {pageKeywords.map((word) => (
+                    <span key={word} className="rounded-pill bg-white px-2.5 py-1 text-xs font-medium text-primary shadow-sm">
+                      {word}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="rounded-2xl bg-white p-5 shadow-card">
               <div className="flex flex-col gap-4">
                 <label className="flex flex-col gap-1.5 text-right">
-                  <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.pageTitleLabel")}</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.pageTitleLabel")}</span>
+                    <span className={`text-xs font-semibold ${title.length > SEO_TITLE_MAX_LENGTH ? "text-accent-pink" : "text-ink-soft"}`}>
+                      {title.length}/{SEO_TITLE_MAX_LENGTH}
+                    </span>
+                  </div>
                   <input
                     type="text"
                     value={title}
@@ -134,10 +161,25 @@ export function AdminSeoPageEditorPage() {
                       {t("dashboard.adminSeo.currentDefault")}: {page.defaultTitle}
                     </span>
                   )}
+                  {seoWarnings
+                    .filter((w) => w.field === "title")
+                    .map((w, i) => (
+                      <span key={i} className="flex items-start gap-1.5 rounded-lg bg-[#FFF7E6] px-3 py-2 text-xs text-[#9A6700]">
+                        <TriangleAlert size={14} className="mt-0.5 shrink-0" />
+                        {w.message}
+                      </span>
+                    ))}
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-right">
-                  <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.descriptionLabel")}</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.descriptionLabel")}</span>
+                    <span
+                      className={`text-xs font-semibold ${description.length > SEO_DESCRIPTION_MAX_LENGTH ? "text-accent-pink" : "text-ink-soft"}`}
+                    >
+                      {description.length}/{SEO_DESCRIPTION_MAX_LENGTH}
+                    </span>
+                  </div>
                   <textarea
                     rows={4}
                     value={description}
@@ -151,6 +193,14 @@ export function AdminSeoPageEditorPage() {
                       {t("dashboard.adminSeo.currentDefault")}: {page.defaultDescription}
                     </span>
                   )}
+                  {seoWarnings
+                    .filter((w) => w.field === "description")
+                    .map((w, i) => (
+                      <span key={i} className="flex items-start gap-1.5 rounded-lg bg-[#FFF7E6] px-3 py-2 text-xs text-[#9A6700]">
+                        <TriangleAlert size={14} className="mt-0.5 shrink-0" />
+                        {w.message}
+                      </span>
+                    ))}
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-right">

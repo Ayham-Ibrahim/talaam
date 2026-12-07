@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, ChevronDown, SlidersHorizontal, X, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
-import { teacherListJsonLd } from "@/lib/seo";
+import { teacherListJsonLd, faqJsonLd } from "@/lib/seo";
 import { SearchHero } from "@/components/search/SearchHero";
 import { SearchFilters } from "@/components/search/SearchFilters";
 import { SortDropdown } from "@/components/search/SortDropdown";
@@ -12,11 +12,32 @@ import {
   TeacherCard,
   TeacherCardSkeleton,
 } from "@/components/teacher/TeacherCard";
+import { Pagination } from "@/components/dashboard/Pagination";
+import { FaqSection } from "@/components/common/FaqAccordion";
 import { Button, EmptyState, ErrorState } from "@/components/ui";
-import { useInfiniteTeachers } from "@/hooks/useTeachers";
-import { useInfiniteScrollTrigger } from "@/hooks/useInfiniteScrollTrigger";
-import { useFilters } from "@/hooks/useMeta";
+import { useTeachers } from "@/hooks/useTeachers";
+import { useFilters, usePageContentText } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
+
+const RESULTS_PER_PAGE = 12;
+
+// أسئلة شائعة افتراضية — نفس النصوص الموجودة كـdefaultValue بـpageContentFields.js
+// (صفحة "search")، الأدمن يعدّلها من لوحة محتوى الصفحات الثابتة
+const DEFAULT_FAQS = [
+  {
+    question: "كيف أختار المعلم المناسب لي؟",
+    answer:
+      "يمكنك تصفية النتائج حسب المادة والمرحلة الدراسية والمنهج واللغة والسعر والتقييم، ثم مقارنة الملفات الشخصية للمعلمين المعتمدين قبل الحجز.",
+  },
+  {
+    question: "هل كل المعلمين الظاهرين بالبحث موثّقون؟",
+    answer: "نعم، لا يظهر أي معلم بنتائج البحث العامة إلا بعد مراجعة وثائقه والموافقة عليه من فريق TAALAM.",
+  },
+  {
+    question: "ماذا لو لم أجد معلماً يناسب احتياجي بالضبط؟",
+    answer: "جرّب تخفيف بعض الفلاتر (مثل المنهج أو اللغة) أو تواصل معنا مباشرة وسنساعدك بإيجاد المعلم المناسب.",
+  },
+];
 
 const DEFAULT_FILTERS = {
   level: "school",
@@ -78,6 +99,8 @@ export function SearchPage() {
     subject: searchParams.get("subject") ?? DEFAULT_FILTERS.subject,
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const resultsRef = useRef(null);
   const minPrice = useDebouncedValue(values.minPrice, PRICE_DEBOUNCE_MS);
   const maxPrice = useDebouncedValue(values.maxPrice, PRICE_DEBOUNCE_MS);
 
@@ -129,21 +152,26 @@ export function SearchPage() {
     isLoading,
     isError,
     refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteTeachers(filters);
-  const teachers = useMemo(
-    () => data?.pages.flatMap((page) => page.data) ?? [],
-    [data],
-  );
-  const total = data?.pages[0]?.total;
-  console.log("Full API Response Data:", data);
-  console.log("Flattened Teachers Array:", teachers);
-  const sentinelRef = useInfiniteScrollTrigger({
-    onIntersect: fetchNextPage,
-    enabled: Boolean(hasNextPage) && !isFetchingNextPage && !isLoading,
-  });
+  } = useTeachers({ ...filters, page, perPage: RESULTS_PER_PAGE });
+  const teachers = data?.data ?? [];
+  const total = data?.total;
+  const totalPages = data?.lastPage ?? 1;
+
+  // تغيير أي فلتر (أو البحث النصي) يرجع للصفحة الأولى — الصفحة الحالية
+  // بفلتر سابق قد لا تكون موجودة أصلاً بنتائج الفلتر الجديد
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
+
+  const goToPage = (p) => {
+    setPage(p);
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // قائمة أسئلة شائعة ديناميكية (إضافة/حذف حر من الداشبورد، راجع
+  // FaqListEditor.jsx) — فاضية = ما يظهر إطلاقاً (راجع FaqSection)
+  const faqContent = usePageContentText("search");
+  const faqs = (faqContent("faqs", DEFAULT_FAQS) || []).filter((faq) => faq.question && faq.answer);
 
   const handleChange = (key, value) =>
     setValues((prev) => {
@@ -238,7 +266,7 @@ export function SearchPage() {
         title={seoTitle}
         description={seoDescription}
         path="/search"
-        jsonLd={teacherListJsonLd(teachers)}
+        jsonLd={[teacherListJsonLd(teachers), faqJsonLd(faqs)].filter(Boolean)}
         pageKey="search"
       />
       <div className="container-app py-8">
@@ -372,31 +400,28 @@ export function SearchPage() {
               </div>
             )}
 
-            {/* Results grid — infinite scroll: the sentinel div past the last card
-                triggers fetchNextPage() once it nears the viewport (see
-                useInfiniteScrollTrigger), appending the next backend page
-                instead of a "load more" click or fetching everything up front. */}
-            <div className="mt-6">
+            {/* شبكة النتائج — ترقيم صفحات كلاسيكي (12 معلماً بالصفحة)، لا سحب لانهائي */}
+            <div ref={resultsRef} className="mt-6">
               {isError ? (
                 <ErrorState onRetry={refetch} />
               ) : (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-4 lg:gap-y-3">
                   {isLoading
-                    ? Array.from({ length: 8 }).map((_, i) => (
+                    ? Array.from({ length: RESULTS_PER_PAGE }).map((_, i) => (
                         <TeacherCardSkeleton key={i} />
                       ))
                     : teachers.map((teacher) => (
                         <TeacherCard key={teacher.id} teacher={teacher} />
                       ))}
-                  {isFetchingNextPage &&
-                    Array.from({ length: 3 }).map((_, i) => (
-                      <TeacherCardSkeleton key={`next-${i}`} />
-                    ))}
                 </div>
               )}
-              {!isLoading && hasNextPage && (
-                <div ref={sentinelRef} aria-hidden="true" className="h-1" />
+
+              {!isLoading && !isError && teachers.length > 0 && totalPages > 1 && (
+                <div className="mt-8 flex justify-center">
+                  <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
+                </div>
               )}
+
               {!isLoading &&
                 !isError &&
                 teachers.length === 0 &&
@@ -420,6 +445,8 @@ export function SearchPage() {
           </div>
         </div>
       </div>
+
+      <FaqSection title={t("search.faqTitle")} faqs={faqs} />
     </PageContainer>
   );
 }
