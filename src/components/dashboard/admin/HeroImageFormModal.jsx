@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { ApiErrorList } from "@/components/ui";
 import { Drawer } from "@/components/ui/Drawer";
+import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
 import { useFilters } from "@/hooks/useMeta";
 import { useHeroPackagePicker } from "@/hooks/useAdminSettings";
 
@@ -77,6 +78,12 @@ export function HeroImageFormModal({ item, onSave, onClose, isPending, error }) 
     (item?.ctas ?? []).map((cta) => ({ label: cta.label ?? "", link: cta.link ?? "", color: cta.color ?? "" })),
   );
 
+  // سعر قديم وهمي (نمط "عرض خاص" فقط) — يُعرض مشطوباً فوق سعر الباقة الحقيقي بالواجهة
+  const [oldPrice, setOldPrice] = useState(item?.oldPrice != null ? String(item.oldPrice) : "");
+  // لون خلفية الوسم/الزر — متاحان لكل الأنماط، فاضي = اللون الافتراضي (هوية العلامة)
+  const [tagColor, setTagColor] = useState(item?.tagColor ?? "");
+  const [buttonColor, setButtonColor] = useState(item?.buttonColor ?? "");
+
   const { data: filters } = useFilters();
   const subjects = filters?.subjects ?? [];
 
@@ -120,6 +127,9 @@ export function HeroImageFormModal({ item, onSave, onClose, isPending, error }) 
         : undefined,
       subjectCount: isSubjectPicker ? subjectPickerCount : undefined,
       ctas: isPhoto ? photoCtas.filter((cta) => cta.label || cta.link) : undefined,
+      oldPrice: isPackageOffer ? oldPrice || undefined : undefined,
+      tagColor: tagColor || undefined,
+      buttonColor: buttonColor || undefined,
     });
   };
 
@@ -192,39 +202,47 @@ export function HeroImageFormModal({ item, onSave, onClose, isPending, error }) 
 
             {isPackageOffer && (
               <div className="flex flex-col gap-3 rounded-xl bg-surface p-3">
-                <div className="flex flex-wrap gap-3">
-                  <select
+                <div className="flex flex-wrap items-start gap-3">
+                  <SmoothSelect
+                    className="flex-1"
                     value={newSubjectId}
-                    onChange={(e) => {
-                      setNewSubjectId(e.target.value);
+                    onChange={(value) => {
+                      setNewSubjectId(value);
                       setNewPackageId("");
                     }}
-                    className="flex-1 rounded-btn border border-line bg-white p-2 text-xs text-ink focus:border-primary focus:outline-none"
-                  >
-                    <option value="">كل المواد</option>
-                    {subjects.map((s) => (
-                      <option key={s.value} value={s.value}>{s.label}</option>
-                    ))}
-                  </select>
-                  <label className="flex items-center gap-1.5 text-xs text-ink-soft">
+                    placeholder="كل المواد"
+                    options={[{ value: "", label: "كل المواد" }, ...subjects]}
+                  />
+                  <label className="flex h-[46px] items-center gap-1.5 text-xs text-ink-soft">
                     <input type="checkbox" checked={newSortCheapest} onChange={(e) => setNewSortCheapest(e.target.checked)} />
                     الأرخص أولاً
                   </label>
                 </div>
 
-                <select
+                <SmoothSelect
                   value={newPackageId}
-                  onChange={(e) => setNewPackageId(e.target.value)}
-                  disabled={isPickerLoading}
-                  className="rounded-btn border border-line bg-white p-2.5 text-xs text-ink focus:border-primary focus:outline-none disabled:opacity-50"
-                >
-                  <option value="">{isPickerLoading ? "جارِ التحميل..." : "اختر الباقة..."}</option>
-                  {(pickerPackages ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} — {p.teacher?.name} — {p.subject} — {p.student_price} {p.currency} ({p.sessions_count} جلسات)
-                    </option>
-                  ))}
-                </select>
+                  onChange={setNewPackageId}
+                  placeholder={isPickerLoading ? "جارِ التحميل..." : "اختر الباقة..."}
+                  options={(pickerPackages ?? []).map((p) => ({
+                    value: String(p.id),
+                    label: `${p.title} — ${p.teacher?.name} — ${p.subject} — ${p.student_price} ${p.currency} (${p.sessions_count} جلسات)`,
+                  }))}
+                />
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs text-ink-soft">
+                    السعر القديم (اختياري) — قيمة وهمية تُعرض مشطوبة فوق السعر الحقيقي للباقة
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={oldPrice}
+                    onChange={(e) => setOldPrice(e.target.value)}
+                    placeholder="مثال: 300"
+                    className={FIELD_CLASS}
+                  />
+                </label>
               </div>
             )}
 
@@ -326,9 +344,44 @@ export function HeroImageFormModal({ item, onSave, onClose, isPending, error }) 
           </section>
         )}
 
-        {/* 4. نص الهيرو المخصص — اختياري لكل الأنماط */}
+        {/* 4. ألوان الوسم/الزر — اختياري لكل الأنماط */}
         <section className="flex flex-col gap-2">
-          <SectionLabel index={4} text="نص الهيرو المخصص" hint="اختياري — اتركه فارغاً لعرض نص الهيرو الافتراضي" />
+          <SectionLabel index={4} text="ألوان العنصر" hint="اختياري — فاضي = لون هويتنا البصرية الافتراضي" />
+          <div className="flex flex-wrap gap-5 rounded-xl bg-surface p-3">
+            <label className="flex items-center gap-2 text-xs text-ink-soft">
+              لون خلفية الوسم/الشارة
+              <input
+                type="color"
+                value={tagColor || "#3B5998"}
+                onChange={(e) => setTagColor(e.target.value)}
+                className="h-8 w-10 cursor-pointer rounded-md border border-line bg-white p-0.5"
+              />
+              {tagColor && (
+                <button type="button" onClick={() => setTagColor("")} className="text-[11px] text-ink-soft underline hover:text-accent-pink">
+                  إعادة الافتراضي
+                </button>
+              )}
+            </label>
+            <label className="flex items-center gap-2 text-xs text-ink-soft">
+              لون خلفية الزر
+              <input
+                type="color"
+                value={buttonColor || "#3B5998"}
+                onChange={(e) => setButtonColor(e.target.value)}
+                className="h-8 w-10 cursor-pointer rounded-md border border-line bg-white p-0.5"
+              />
+              {buttonColor && (
+                <button type="button" onClick={() => setButtonColor("")} className="text-[11px] text-ink-soft underline hover:text-accent-pink">
+                  إعادة الافتراضي
+                </button>
+              )}
+            </label>
+          </div>
+        </section>
+
+        {/* 5. نص الهيرو المخصص — اختياري لكل الأنماط */}
+        <section className="flex flex-col gap-2">
+          <SectionLabel index={5} text="نص الهيرو المخصص" hint="اختياري — اتركه فارغاً لعرض نص الهيرو الافتراضي" />
           <div className="flex flex-col gap-3 rounded-xl bg-surface p-3">
             <input
               type="text"

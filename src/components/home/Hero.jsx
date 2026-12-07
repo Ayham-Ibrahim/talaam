@@ -11,6 +11,8 @@ import {
   Users,
   Tag,
   Star,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { usePageContentText, useHeroImages, useHeroSettings, useStats, useTopSubjects } from "@/hooks/useMeta";
@@ -23,7 +25,7 @@ import { teacherProfilePath } from "@/lib/teacherPath";
 // الصورة القديمة (hero-teacher.webp) باقية بمجلد public للاستخدام لاحقاً لو احتجناها.
 const DEFAULT_SLIDE = {
   path: "/hero-default.png",
-  gradient: ["#402810", "#6B2B1B", "#603018"],
+  gradient: ["#183060", "#101040", "#102840"],
 };
 
 // قصّ قطري بسيط للوحة الصورة (خط مستقيم، يتمدّد بثبات مهما كانت أبعاد
@@ -37,7 +39,7 @@ const DEFAULT_SLIDE = {
 const DIAGONAL_CLIP = "polygon(0% 0%, 86% 0%, 100% 100%, 0% 100%)";
 
 // يُستبدَل بإعداد hero_slide_interval_seconds (لوحة الأدمن) بمجرّد وصوله — راجع useHeroSettings
-const DEFAULT_SLIDE_INTERVAL_MS = 6000;
+const DEFAULT_SLIDE_INTERVAL_MS = 8000;
 
 // لون أزرار CTA الافتراضي (نمط "صورة عادية") لما الأدمن لا يحدّد لوناً للزر — نفس primary الهوية
 const DEFAULT_CTA_COLOR = "#3B5998";
@@ -55,15 +57,22 @@ function formatStatValue(value) {
 }
 
 /** بطاقة "عرض خاص" عائمة فوق خلفية اللوحة — بيانات باقة حقيقية (محدَّثة لحظياً
-    من السيرفر، راجع HeroImageController::present) لا مجمَّدة وقت الإضافة. */
-function PackageOfferCard({ image, pkg }) {
+    من السيرفر، راجع HeroImageController::present) لا مجمَّدة وقت الإضافة.
+    tagColor/buttonColor اختياريان من الداشبورد — فاضيان = هوية العلامة
+    الافتراضية (DEFAULT_CTA_COLOR). oldPrice قيمة وهمية يُدخلها الأدمن يدوياً
+    (لا علاقة لها بسعر الباقة الحقيقي) لعرضها مشطوبة فوق السعر الفعلي. */
+function PackageOfferCard({ image, pkg, oldPrice, tagColor, buttonColor }) {
   if (!pkg) return null;
 
-  const bookingHref = `${teacherProfilePath({ slug: pkg.teacherSlug })}#packages`;
+  // openPackage يفتح دروار حجز هذه الباقة تحديداً فوراً بصفحة المعلم (راجع TeacherProfilePage)
+  const bookingHref = `${teacherProfilePath({ slug: pkg.teacherSlug })}?openPackage=${pkg.id}#packages`;
 
   return (
     <div className="relative z-10 ml-auto w-full max-w-[280px] rounded-2xl bg-white p-4 text-start shadow-lift">
-      <span className="absolute -top-3 right-4 rounded-pill bg-[#F5A623] px-3 py-1 text-xs font-bold text-white">
+      <span
+        className="absolute -top-3 right-4 rounded-pill px-3 py-1 text-xs font-bold text-white"
+        style={{ backgroundColor: tagColor || DEFAULT_CTA_COLOR }}
+      >
         عرض خاص
       </span>
 
@@ -82,6 +91,14 @@ function PackageOfferCard({ image, pkg }) {
         </span>
         <span className="text-sm font-bold text-primary">
           {pkg.sessionsCount} جلسات بسعر {pkg.price} {pkg.currency}
+          {oldPrice != null && (
+            <>
+              {" "}بدل{" "}
+              <span className="text-accent-pink line-through">
+                {oldPrice} {pkg.currency}
+              </span>
+            </>
+          )}
           {pkg.discountPercent ? ` (خصم ${pkg.discountPercent}%)` : ""}
         </span>
         {pkg.validityDays && (
@@ -91,7 +108,8 @@ function PackageOfferCard({ image, pkg }) {
 
       <Link
         to={bookingHref}
-        className="mt-3 flex items-center justify-center rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
+        className="mt-3 flex items-center justify-center rounded-xl py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+        style={{ backgroundColor: buttonColor || DEFAULT_CTA_COLOR }}
       >
         احجز الباقة
       </Link>
@@ -232,16 +250,17 @@ export function Hero() {
 
   const [slideIndex, setSlideIndex] = useState(0);
 
-  // صور الهيرو المرفوعة من داشبورد الأدمن (كل صورة بتدرّجها المحسوَّب وقت
-  // الرفع بالسيرفر) — فاضية = الصورة الافتراضية
-  const { data: heroImages } = useHeroImages();
-  const isCustom = (heroImages?.length ?? 0) > 0;
-  const slides = isCustom ? heroImages : [DEFAULT_SLIDE];
-
-  // مدة التبديل قابلة للتعديل من لوحة الأدمن (الإعدادات) — افتراضياً 6 ثواني
+  // مدة التبديل قابلة للتعديل من لوحة الأدمن (الإعدادات) — افتراضياً 8 ثوانٍ
   // ريثما يصل الإعداد الحقيقي من السيرفر
   const { data: heroSettings } = useHeroSettings();
   const slideIntervalMs = (heroSettings?.slideIntervalSeconds ?? DEFAULT_SLIDE_INTERVAL_MS / 1000) * 1000;
+
+  // صور الهيرو المرفوعة من داشبورد الأدمن (كل صورة بتدرّجها المحسوَّب وقت
+  // الرفع بالسيرفر) — الشريحة الافتراضية المدمجة بالكود (DEFAULT_SLIDE) تظهر
+  // دائماً أولاً بالتسلسل، وتُضاف عناصر الأدمن (إن وُجدت) بعدها بالدور، بدل
+  // أن تختفي الافتراضية كلياً حين توجد عناصر أخرى
+  const { data: heroImages } = useHeroImages();
+  const slides = [DEFAULT_SLIDE, ...(heroImages ?? [])];
 
   // إحصاءات حقيقية (نفس مصدر StatsBand) — ثلاثة فقط هون بترتيب ثابت
   const { data: stats } = useStats();
@@ -267,6 +286,11 @@ export function Hero() {
     if (slideIndex >= slides.length) setSlideIndex(0);
   }, [slideIndex, slides.length]);
 
+  // تنقّل يدوي (نقاط/سهمان) — يلتف للطرف الآخر عند تجاوز الحدّين، يعمل فقط لما توجد أكثر من شريحة
+  const goToSlide = (i) => setSlideIndex(((i % slides.length) + slides.length) % slides.length);
+  const goToPrevSlide = () => goToSlide(slideIndex - 1);
+  const goToNextSlide = () => goToSlide(slideIndex + 1);
+
   const currentSlide = slides[slideIndex] ?? slides[0];
   // يكرّر اللون الأول بنهاية التدرّج كي تُغلق الحلقة بصرياً بلا قفزة لونية
   // مفاجئة لما تدور الحركة من 100% رجوعاً لـ0%.
@@ -277,6 +301,9 @@ export function Hero() {
   const widgetBadgeText = currentSlide.badgeText;
   const widgetHeading = currentSlide.heading;
   const widgetSubtitle = currentSlide.subtitle;
+  // لون خلفية الوسم/الزر — متاحان لكل الأنماط من الداشبورد، فاضيان = الألوان الافتراضية أدناه
+  const widgetTagColor = currentSlide.tagColor;
+  const widgetButtonColor = currentSlide.buttonColor;
 
   // نمط "حملة/عدّ تنازلي": يستبدل أزرار البحث بزرّي "تصفح/احجز بالخصم"،
   // وصف الإحصاءات بعدّاد حقيقي، وشارة خصم فوق الصورة.
@@ -343,23 +370,62 @@ export function Hero() {
 
   return (
     <section className="container-app pt-6" ref={heroRef}>
-      <div className="relative flex flex-col overflow-hidden rounded-card bg-white shadow-soft lg:flex-row">
+      {/* ارتفاع أدنى موحَّد (شاشات lg فقط) — بدونه كانت شرائح البطاقات العائمة
+          (عرض خاص/معلمون مميزون/اختيار مواد) أطول من الشريحة الافتراضية
+          (صورة+نص فقط بلا بطاقة)، فيتغيّر ارتفاع قسم الهيرو كله بتبديل الشرائح */}
+      <div className="relative flex flex-col overflow-hidden rounded-card bg-white shadow-soft lg:min-h-[480px] lg:flex-row">
+        {/* سهما التنقّل اليدوي — يظهران فقط لو كان هناك أكثر من شريحة واحدة */}
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={goToPrevSlide}
+              aria-label="الشريحة السابقة"
+              className="absolute inset-y-0 left-2 z-20 flex items-center"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink shadow-lift transition-colors hover:bg-white">
+                <ChevronLeft size={20} />
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={goToNextSlide}
+              aria-label="الشريحة التالية"
+              className="absolute inset-y-0 right-2 z-20 flex items-center"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink shadow-lift transition-colors hover:bg-white">
+                <ChevronRight size={20} />
+              </span>
+            </button>
+          </>
+        )}
+
         {/* اللوحة البيضاء (النص) */}
-        <div className="relative z-10 flex flex-col gap-6 px-6 py-10 text-center sm:px-10 lg:w-[55%] lg:px-14 lg:py-16 lg:text-start">
+        <div className="relative z-10 flex flex-col justify-center gap-6 px-6 py-10 text-center sm:px-10 lg:w-[55%] lg:px-14 lg:py-16 lg:text-start">
           <span
             className={`mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill px-3 py-1.5 text-xs font-semibold lg:mx-0 ${
-              campaign ? "bg-[#F5A623]/10 text-[#F5A623]" : "bg-success-light text-[#34C759]"
+              widgetTagColor ? "" : campaign ? "bg-[#F5A623]/10 text-[#F5A623]" : "bg-success-light text-[#34C759]"
             }`}
+            style={widgetTagColor ? { backgroundColor: `${widgetTagColor}1A`, color: widgetTagColor } : undefined}
           >
             <CheckCircle2 size={16} /> {widgetBadgeText || content("hero.badge", t("home.heroBadge"))}
           </span>
 
+          {/* سطران كحد أقصى (line-clamp-2) مع ارتفاع محجوز لسطرين دائماً — بعض
+              العناوين المخصَّصة سطر واحد وبعضها سطران، فبلا هذا الحجز كانت
+              ارتفاعات الشرائح تتفاوت بتبديل السلايدر */}
           {widgetHeading ? (
-            <h1 ref={titleRef} className="text-3xl font-bold leading-tight text-ink lg:text-[44px]">
+            <h1
+              ref={titleRef}
+              className="line-clamp-2 min-h-[76px] text-3xl font-bold leading-tight text-ink lg:min-h-[110px] lg:text-[44px]"
+            >
               {widgetHeading}
             </h1>
           ) : (
-            <h1 ref={titleRef} className="text-3xl font-bold leading-tight text-ink lg:text-[44px]">
+            <h1
+              ref={titleRef}
+              className="line-clamp-2 min-h-[76px] text-3xl font-bold leading-tight text-ink lg:min-h-[110px] lg:text-[44px]"
+            >
               {content("hero.title1", t("home.heroTitle1"))}{" "}
               <span className="text-primary">{content("hero.title2", t("home.heroTitle2"))}</span>
             </h1>
@@ -380,7 +446,8 @@ export function Hero() {
               </Link>
               <Link
                 to={campaign.ctaLink || "/search"}
-                className="rounded-pill bg-[#F5A623] px-6 py-3 text-center text-sm font-bold text-white transition-opacity hover:opacity-90"
+                className="rounded-pill px-6 py-3 text-center text-sm font-bold text-white transition-opacity hover:opacity-90"
+                style={{ backgroundColor: widgetButtonColor || "#F5A623" }}
               >
                 احجز الآن بالخصم
               </Link>
@@ -484,7 +551,10 @@ export function Hero() {
 
             {/* شارة نسبة الخصم — نمط "حملة/عدّ تنازلي" فقط */}
             {campaign && (
-              <div className="absolute right-6 top-6 z-10 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-[#F5A623] text-white shadow-lift">
+              <div
+                className="absolute right-6 top-6 z-10 flex h-16 w-16 flex-col items-center justify-center rounded-full text-white shadow-lift"
+                style={{ backgroundColor: widgetTagColor || "#F5A623" }}
+              >
                 <span className="text-sm font-bold leading-none">{campaign.discountPercent}%</span>
                 <span className="text-[9px] leading-none">خصم</span>
               </div>
@@ -529,7 +599,13 @@ export function Hero() {
                   transition={{ duration: 0.4 }}
                 >
                   {isPackageOffer ? (
-                    <PackageOfferCard image={currentSlide.path} pkg={currentSlide.package} />
+                    <PackageOfferCard
+                      image={currentSlide.path}
+                      pkg={currentSlide.package}
+                      oldPrice={currentSlide.oldPrice}
+                      tagColor={widgetTagColor}
+                      buttonColor={widgetButtonColor}
+                    />
                   ) : isFeaturedTeachers ? (
                     <FeaturedTeachersCard teachers={featuredTeachers} />
                   ) : (
@@ -541,6 +617,23 @@ export function Hero() {
           )}
         </div>
       </div>
+
+      {/* نقاط تمثّل عدد شرائح الهيرو — قابلة للنقر للانتقال المباشر لأي شريحة */}
+      {slides.length > 1 && (
+        <div className="mt-4 flex items-center justify-center gap-2">
+          {slides.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => goToSlide(i)}
+              aria-label={`الانتقال للشريحة ${i + 1}`}
+              className={`h-2.5 rounded-full transition-all ${
+                i === slideIndex ? "w-7 bg-primary" : "w-2.5 bg-line hover:bg-primary/40"
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

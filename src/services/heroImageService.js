@@ -8,7 +8,10 @@ import { endpoints } from '@/api/endpoints';
  * backgroundFile خلفية ثانية اختيارية — حالياً نمط "عرض خاص" فقط (file صورة
  * الباقة بالثمبنيل، backgroundFile لوحة الخلفية كاملة خلف البطاقة).
  */
-function buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) {
+function buildHeroWidgetFormData(
+  file,
+  { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor } = {},
+) {
   const formData = new FormData();
   if (file) formData.append('image', file);
   if (backgroundFile) formData.append('background_image', backgroundFile);
@@ -23,6 +26,11 @@ function buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, su
     if (campaign.ctaLink) formData.append('cta_link', campaign.ctaLink);
   }
   if (subjectCount) formData.append('subject_count', subjectCount);
+  // سعر قديم وهمي (نمط "عرض خاص") — يُعرض مشطوباً فوق سعر الباقة الحقيقي
+  if (oldPrice) formData.append('old_price', oldPrice);
+  // لون خلفية الوسم/الزر — متاحان لكل الأنماط، فاضي = اللون الافتراضي بالفرونت
+  if (tagColor) formData.append('tag_color', tagColor);
+  if (buttonColor) formData.append('button_color', buttonColor);
   // أزرار CTA لنمط "صورة عادية" — ترميز bracket-notation كي يحوّلها Laravel لمصفوفة
   (ctas ?? []).forEach((cta, i) => {
     if (cta?.label) formData.append(`ctas[${i}][label]`, cta.label);
@@ -43,7 +51,7 @@ export const heroImageService = {
     return data.data;
   },
 
-  async upload(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) {
+  async upload(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor } = {}) {
     if (config.useMocks) {
       await mockDelay(300);
       return {
@@ -57,7 +65,9 @@ export const heroImageService = {
         ctas: [],
       };
     }
-    const formData = buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas });
+    const formData = buildHeroWidgetFormData(file, {
+      type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor,
+    });
     const { data } = await client.post(endpoints.heroImages.create, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
@@ -65,12 +75,14 @@ export const heroImageService = {
   },
 
   /** كل صورة (الباقة/الخلفية) اختيارية هون — بدون ملف جديد لها تبقى كما هي بالباك */
-  async update(id, file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) {
+  async update(id, file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor } = {}) {
     if (config.useMocks) {
       await mockDelay(300);
       return { id, type: type || 'photo', package: null, campaign: null, subjectCount: null, ctas: [] };
     }
-    const formData = buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas });
+    const formData = buildHeroWidgetFormData(file, {
+      type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor,
+    });
     const { data } = await client.post(endpoints.heroImages.update(id), formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

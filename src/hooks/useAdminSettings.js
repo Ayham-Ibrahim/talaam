@@ -132,8 +132,8 @@ export function useUpdatePageContent(pageKey) {
 export function useUploadHeroImage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ file, type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) =>
-      heroImageService.upload(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas }),
+    mutationFn: ({ file, type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor } = {}) =>
+      heroImageService.upload(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
   });
 }
@@ -141,8 +141,8 @@ export function useUploadHeroImage() {
 export function useUpdateHeroImage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, file, type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) =>
-      heroImageService.update(id, file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas }),
+    mutationFn: ({ id, file, type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor } = {}) =>
+      heroImageService.update(id, file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas, oldPrice, tagColor, buttonColor }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
   });
 }

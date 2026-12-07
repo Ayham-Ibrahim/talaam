@@ -100,6 +100,8 @@ export const packageService = {
     const { data } = await client.get(endpoints.packages.list, {
       params: {
         status: 'active',
+        // يستثني الباقات الجماعية المنتهية المواعيد — الفردية تبقى دوماً مشمولة
+        bookable_only: true,
         subject_id: subjectId || undefined,
         sort: sortByCheapest ? 'price_asc' : undefined,
         per_page: 100,
@@ -763,10 +765,10 @@ export const metaService = {
   async getHeroSettings() {
     if (config.useMocks) {
       await mockDelay(150);
-      return { slideIntervalSeconds: 6 };
+      return { slideIntervalSeconds: 8 };
     }
     const { data } = await client.get(endpoints.meta.heroSettings);
-    return data.data;
+    return { slideIntervalSeconds: data.data.slideIntervalSeconds };
   },
 
   /** المواد الأكثر طلباً فعلياً (عدد الطلاب الفريدين المشتركين باقاتها) — ويدجت "اختيار سريع للمواد" بالهيرو */
