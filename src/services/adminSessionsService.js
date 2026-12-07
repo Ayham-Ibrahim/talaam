@@ -74,11 +74,12 @@ function mapSessionRow(row) {
     recordingUrl: row.recording_url ?? null,
     // تقارير الجلسة PDF من BBB — واحد لكل مرة فُتحت فيها غرفتها (للأدمن فقط)
     bbbReportUrls: row.bbb_report_urls ?? [],
-    // نفس قيود RescheduleService::adminReschedule — يُخفي الزر مسبقاً، والباك اند يرفض 422 على أي حال
+    // نفس قيود RescheduleService::adminReschedule — يُخفي الزر مسبقاً، والباك اند يرفض 422 على أي حال.
+    // متاح حتى نهاية الجلسة (تأجيل باتفاق الطرفين من داخلها)
     canReschedule:
       row.status === 'scheduled' &&
       Number.isFinite(startsAt) &&
-      Date.now() < startsAt &&
+      Date.now() < startsAt + (Number(row.duration_min) || 0) * 60 * 1000 &&
       !attendees.some((a) => RECORDED_ATTENDANCE.includes(a.attendance)),
     // تعويضية واحدة لجلسة منتهية غاب عنها المعلم أو الطلاب — الباك اند يرفض 422 غير ذلك
     canCreateMakeup:
