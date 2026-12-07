@@ -15,11 +15,13 @@ import {
 import {
   EXPERIENCE_LABELS,
   QUALIFICATION_LABELS,
+  TEACHING_MODE_LABELS,
 } from '@/services/teacherService';
 import { useT } from '@/hooks/useT';
 
 const QUALIFICATION_OPTIONS = Object.entries(QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }));
 const EXPERIENCE_OPTIONS = Object.entries(EXPERIENCE_LABELS).map(([value, label]) => ({ value, label }));
+const TEACHING_MODE_OPTIONS = Object.entries(TEACHING_MODE_LABELS).map(([value, label]) => ({ value, label }));
 
 const TEACHING_METHOD_SUGGESTIONS = [
   'شرح مباشر', 'حل واجبات', 'تدريب امتحانات', 'تدريب عملي', 'مشاريع', 'مراجعة', 'خطة فردية',
@@ -40,6 +42,7 @@ const FIELD_LABELS = {
   language_ids: 'اللغات',
   major_ids: 'التخصصات',
   teaching_methods: 'طريقة التدريس',
+  teaching_mode: 'نوع التدريس (اونلاين/حضوري)',
   exam_prep: 'التحضير للامتحانات',
 };
 const errorLabel = (path) => FIELD_LABELS[path.replace(/\.\d+$/, '')] ?? path;
@@ -89,6 +92,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         language_ids: idsOf(teacher.languages),
         major_ids: idsOf(teacher.majors),
         teaching_methods: teacher.teaching_methods ?? [],
+        teaching_mode: teacher.teaching_mode ?? '',
         exam_prep: teacher.exam_prep ?? [],
       });
     }
@@ -112,6 +116,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
       language_ids: idsOf(teacher.languages),
       major_ids: idsOf(teacher.majors),
       teaching_methods: teacher.teaching_methods ?? [],
+      teaching_mode: teacher.teaching_mode ?? '',
       exam_prep: teacher.exam_prep ?? [],
     });
   }, [form, teacher]);
@@ -139,6 +144,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         language_ids: form.language_ids,
         ...(isUniversity ? { major_ids: form.major_ids } : {}),
         teaching_methods: form.teaching_methods,
+        teaching_mode: form.teaching_mode || null,
         exam_prep: form.exam_prep,
         // Backend re-validates the training-center required fields on every PUT
         ...(isTrainingCenter
@@ -307,6 +313,13 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
           onChange={set('teaching_methods')}
           suggestions={TEACHING_METHOD_SUGGESTIONS}
           placeholder={t('teacherSettings.addTagPlaceholder')}
+        />
+        <SmoothSelect
+          label={FIELD_LABELS.teaching_mode}
+          value={form.teaching_mode}
+          onChange={set('teaching_mode')}
+          options={TEACHING_MODE_OPTIONS}
+          placeholder="— (اونلاين افتراضياً)"
         />
         <TagChipsInput
           label={FIELD_LABELS.exam_prep}

@@ -2,6 +2,36 @@ import { config } from '@/config/env';
 import { client, mockDelay } from '@/api/client';
 import { endpoints } from '@/api/endpoints';
 
+/**
+ * مشتركة بين upload()/update() — الملف اختياري (update بدون صورة جديدة).
+ * الشارة/العنوان/الوصف المخصصة متاحة لكل الأنماط (لا حملة العدّ التنازلي فقط).
+ * backgroundFile خلفية ثانية اختيارية — حالياً نمط "عرض خاص" فقط (file صورة
+ * الباقة بالثمبنيل، backgroundFile لوحة الخلفية كاملة خلف البطاقة).
+ */
+function buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) {
+  const formData = new FormData();
+  if (file) formData.append('image', file);
+  if (backgroundFile) formData.append('background_image', backgroundFile);
+  if (type) formData.append('type', type);
+  if (packageId) formData.append('package_id', packageId);
+  if (badgeText) formData.append('badge_text', badgeText);
+  if (heading) formData.append('heading', heading);
+  if (subtitle) formData.append('subtitle', subtitle);
+  if (campaign) {
+    if (campaign.discountPercent) formData.append('discount_percent', campaign.discountPercent);
+    if (campaign.endsAt) formData.append('ends_at', campaign.endsAt);
+    if (campaign.ctaLink) formData.append('cta_link', campaign.ctaLink);
+  }
+  if (subjectCount) formData.append('subject_count', subjectCount);
+  // أزرار CTA لنمط "صورة عادية" — ترميز bracket-notation كي يحوّلها Laravel لمصفوفة
+  (ctas ?? []).forEach((cta, i) => {
+    if (cta?.label) formData.append(`ctas[${i}][label]`, cta.label);
+    if (cta?.link) formData.append(`ctas[${i}][link]`, cta.link);
+    if (cta?.color) formData.append(`ctas[${i}][color]`, cta.color);
+  });
+  return formData;
+}
+
 /** صور الهيرو العائمة (تجربة محلية) — index عامة بلا مصادقة، باقي العمليات للأدمن فقط */
 export const heroImageService = {
   async getAll() {
@@ -13,14 +43,35 @@ export const heroImageService = {
     return data.data;
   },
 
-  async upload(file) {
+  async upload(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) {
     if (config.useMocks) {
       await mockDelay(300);
-      return { id: Math.floor(Math.random() * 100000), path: URL.createObjectURL(file), sort_order: 0 };
+      return {
+        id: Math.floor(Math.random() * 100000),
+        path: URL.createObjectURL(file),
+        type: type || 'photo',
+        sort_order: 0,
+        package: null,
+        campaign: null,
+        subjectCount: null,
+        ctas: [],
+      };
     }
-    const formData = new FormData();
-    formData.append('image', file);
+    const formData = buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas });
     const { data } = await client.post(endpoints.heroImages.create, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data.data;
+  },
+
+  /** كل صورة (الباقة/الخلفية) اختيارية هون — بدون ملف جديد لها تبقى كما هي بالباك */
+  async update(id, file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return { id, type: type || 'photo', package: null, campaign: null, subjectCount: null, ctas: [] };
+    }
+    const formData = buildHeroWidgetFormData(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas });
+    const { data } = await client.post(endpoints.heroImages.update(id), formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return data.data;

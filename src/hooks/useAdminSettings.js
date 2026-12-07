@@ -7,6 +7,7 @@ import { legalPageService } from '@/services/legalPageService';
 import { seoSettingService } from '@/services/seoSettingService';
 import { pageContentService } from '@/services/pageContentService';
 import { heroImageService } from '@/services/heroImageService';
+import { packageService } from '@/services';
 
 export function useAdminSettings() {
   return useQuery({
@@ -131,7 +132,17 @@ export function useUpdatePageContent(pageKey) {
 export function useUploadHeroImage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (file) => heroImageService.upload(file),
+    mutationFn: ({ file, type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) =>
+      heroImageService.upload(file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
+  });
+}
+
+export function useUpdateHeroImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file, type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas } = {}) =>
+      heroImageService.update(id, file, { type, packageId, badgeText, heading, subtitle, campaign, subjectCount, backgroundFile, ctas }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
   });
 }
@@ -149,5 +160,14 @@ export function useReorderHeroImage() {
   return useMutation({
     mutationFn: ({ id, direction }) => heroImageService.reorder(id, direction),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
+  });
+}
+
+/** منتقي الباقات بنمط "عرض خاص" عند إضافة ويدجت هيرو جديد — يُستدعى فقط لما النمط مختار */
+export function useHeroPackagePicker({ subjectId, sortByCheapest, enabled = true } = {}) {
+  return useQuery({
+    queryKey: ['admin', 'hero-package-picker', subjectId ?? null, !!sortByCheapest],
+    queryFn: () => packageService.searchForHeroPicker({ subjectId, sortByCheapest }),
+    enabled,
   });
 }

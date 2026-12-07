@@ -27,6 +27,7 @@ export const queryKeys = {
     stats: () => ['meta', 'stats'],
     contactInfo: () => ['meta', 'contact-info'],
     heroSettings: () => ['meta', 'hero-settings'],
+    topSubjects: (limit) => ['meta', 'top-subjects', limit ?? 4],
   },
   legalPages: {
     detail: (slug) => ['legal-pages', slug],

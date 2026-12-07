@@ -273,6 +273,7 @@ export const endpoints = {
     stats: '/meta/stats',
     contactInfo: '/meta/contact-info',
     heroSettings: '/meta/hero-settings',
+    topSubjects: '/meta/top-subjects',
   },
   legalPages: {
     show: (slug) => `/legal-pages/${slug}`,
@@ -290,6 +291,7 @@ export const endpoints = {
   heroImages: {
     index: '/hero-images',
     create: '/admin/hero-images',
+    update: (id) => `/admin/hero-images/${id}/update`,
     delete: (id) => `/admin/hero-images/${id}`,
     reorder: (id) => `/admin/hero-images/${id}/reorder`,
   },
