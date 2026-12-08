@@ -91,6 +91,25 @@ export function mapStudentPackage(raw) {
 }
 
 export const packageService = {
+  /** منتقي الباقات بويدجت "عرض خاص" بالهيرو (لوحة الأدمن) — باقات فعّالة فقط، قابلة للفلترة */
+  async searchForHeroPicker({ subjectId, sortByCheapest } = {}) {
+    if (config.useMocks) {
+      await mockDelay(200);
+      return [];
+    }
+    const { data } = await client.get(endpoints.packages.list, {
+      params: {
+        status: 'active',
+        // يستثني الباقات الجماعية المنتهية المواعيد — الفردية تبقى دوماً مشمولة
+        bookable_only: true,
+        subject_id: subjectId || undefined,
+        sort: sortByCheapest ? 'price_asc' : undefined,
+        per_page: 100,
+      },
+    });
+    return data.data;
+  },
+
   async getByTeacher(teacherId) {
     if (config.useMocks) {
       await mockDelay();
@@ -767,9 +786,19 @@ export const metaService = {
   async getHeroSettings() {
     if (config.useMocks) {
       await mockDelay(150);
-      return { slideIntervalSeconds: 6 };
+      return { slideIntervalSeconds: 8 };
     }
     const { data } = await client.get(endpoints.meta.heroSettings);
+    return { slideIntervalSeconds: data.data.slideIntervalSeconds };
+  },
+
+  /** المواد الأكثر طلباً فعلياً (عدد الطلاب الفريدين المشتركين باقاتها) — ويدجت "اختيار سريع للمواد" بالهيرو */
+  async getTopSubjects(limit = 4) {
+    if (config.useMocks) {
+      await mockDelay(150);
+      return [];
+    }
+    const { data } = await client.get(endpoints.meta.topSubjects, { params: { limit } });
     return data.data;
   },
 };
@@ -849,9 +878,13 @@ function isIndividualPackageSession(session) {
  * لا بدايتها)، فلا يكفي isUpcoming وحده لإخفاء زر "تعديل الموعد". الباك اند يرفض
  * الطلب 422 على أي حال؛ هذا يُخفي الزر مسبقاً.
  */
-function isBeforeSessionStart(session) {
-  const { startsAtMs, nowMs } = getSessionTiming(session.scheduled_at);
-  return Number.isFinite(startsAtMs) && nowMs < startsAtMs;
+/**
+ * طلب تغيير الموعد متاح حتى نهاية الجلسة — أثناءها أيضاً (اتفق الطرفان على التأجيل من داخلها).
+ * مرآة لما يرفضه RescheduleService::request بالباك اند بـ 422 بعد نهاية الجلسة.
+ */
+function isBeforeSessionEnd(session) {
+  const { endsAtMs, nowMs } = getSessionTiming(session.scheduled_at, session.duration_min);
+  return Number.isFinite(endsAtMs) && nowMs < endsAtMs;
 }
 
 /** يطابق SessionService::EARLY_JOIN_MINUTES بالباك اند تماماً — يُسمح بالانضمام قبل الموعد بخمس دقائق */
@@ -893,7 +926,7 @@ export function canRequestTeacherReschedule(session) {
   return (
     session.status === 'scheduled' &&
     !isSessionBookingInactive(session) &&
-    isBeforeSessionStart(session) &&
+    isBeforeSessionEnd(session) &&
     !hasPendingRescheduleRequest(session) &&
     isSessionPaid(session) &&
     isIndividualPackageSession(session)
@@ -1107,7 +1140,7 @@ function mapSessionListRow(session) {
     // (isSessionRowJoinable) كي يظهر عند فتح نافذة الانضمام ويختفي بنهايتها بلا تحديث للصفحة.
     joinWindow: bookingInactive ? null : joinWindow(session),
     canJoin,
-    canReschedule: !bookingInactive && isUpcoming && isBeforeSessionStart(session) && !hasPendingReschedule && isSessionPaid(session) && isIndividualPackageSession(session),
+    canReschedule: !bookingInactive && isUpcoming && isBeforeSessionEnd(session) && !hasPendingReschedule && isSessionPaid(session) && isIndividualPackageSession(session),
     // جلسات الدورة مشتركة بين كل المسجّلين — لا إلغاء فردي لها
     canCancel: !session.course_id && !bookingInactive && isUpcoming,
     recordingUrl: session.recording_url ?? null,
@@ -1187,7 +1220,7 @@ function mapCalendarSessionRow(session) {
     period,
     durationMinutes: session.duration_min,
     countdown: status === 'upcoming' ? computeCountdown(session.scheduled_at) : null,
-    canReschedule: status === 'upcoming' && isBeforeSessionStart(session) && !hasPendingReschedule && isSessionPaid(session) && isIndividualPackageSession(session),
+    canReschedule: status === 'upcoming' && isBeforeSessionEnd(session) && !hasPendingReschedule && isSessionPaid(session) && isIndividualPackageSession(session),
     joinUrl: session.join_url_student ?? null,
     joinRedirectUrl: session.join_redirect_url ?? null,
     joinWindow: joinWindow(session),
@@ -1213,7 +1246,7 @@ function mapTeacherCalendarSessionRow(session) {
     period,
     durationMinutes: session.duration_min,
     countdown: status === 'upcoming' ? computeCountdown(session.scheduled_at) : null,
-    canReschedule: status === 'upcoming' && isBeforeSessionStart(session) && !hasPendingReschedule && isSessionPaid(session) && isIndividualPackageSession(session),
+    canReschedule: status === 'upcoming' && isBeforeSessionEnd(session) && !hasPendingReschedule && isSessionPaid(session) && isIndividualPackageSession(session),
     joinUrl: session.join_url_teacher ?? null,
     joinRedirectUrl: session.join_redirect_url ?? null,
     joinWindow: joinWindow(session),

@@ -3,15 +3,35 @@ import { motion } from "framer-motion";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
+import { faqJsonLd } from "@/lib/seo";
 import { Card, ApiErrorList } from "@/components/ui";
+import { FaqSection } from "@/components/common/FaqAccordion";
 import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
 import { useAuth } from "@/hooks/useAuth";
 import { useCreateComplaint, useCreateGuestComplaint } from "@/hooks/useComplaint";
-import { useContactInfo } from "@/hooks/useMeta";
+import { useContactInfo, usePageContentText } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
 import { PHONE_PATTERN, sanitizeName, validateEmail, validateName } from "@/lib/accountFormValidation";
 
 const INFO_ICONS = { email: Mail, phone: Phone, address: MapPin };
+
+// أسئلة شائعة افتراضية — نفس النصوص الموجودة كـdefaultValue بـpageContentFields.js
+// (صفحة "contact")، الأدمن يعدّلها من لوحة محتوى الصفحات الثابتة
+const DEFAULT_FAQS = [
+  {
+    question: "ما أفضل طريقة للتواصل بخصوص مشكلة عاجلة؟",
+    answer:
+      "للمشاكل العاجلة (مثل تعذّر حضور حصة قائمة) يُفضَّل التواصل عبر واتساب أو الهاتف مباشرة، أما الاستفسارات العامة فعبر النموذج أدناه أو البريد الإلكتروني.",
+  },
+  {
+    question: "خلال كم تحصل على رد على شكوى أو استفسار؟",
+    answer: "يراجع فريق الدعم الرسائل والشكاوى خلال وقت قصير في أيام العمل، وتصلك إشعارات بأي تحديث على طلبك.",
+  },
+  {
+    question: "هل يمكنني التواصل دون إنشاء حساب؟",
+    answer: "نعم، يمكن لأي زائر إرسال استفسار عام عبر نموذج التواصل أدناه بلا حاجة لتسجيل الدخول.",
+  },
+];
 
 const CATEGORY_KEYS = [
   "session_quality",
@@ -301,6 +321,11 @@ export function ContactPage() {
     return item;
   });
 
+  // نص الهيرو + الأسئلة الشائعة قابلان للتعديل من لوحة الأدمن (محتوى الصفحات
+  // الثابتة → صفحة تواصل معنا) — فاضٍ = النص الافتراضي كما هو
+  const content = usePageContentText("contact");
+  const faqs = (content("faqs", DEFAULT_FAQS) || []).filter((faq) => faq.question && faq.answer);
+
   return (
     <PageContainer>
       <Seo
@@ -308,6 +333,7 @@ export function ContactPage() {
         description="تواصل مع فريق TAALAM عبر الهاتف أو واتساب أو البريد الإلكتروني لأي استفسار حول الدروس الخصوصية أو الحجز أو الشكاوى."
         path="/contact"
         pageKey="contact"
+        jsonLd={faqJsonLd(faqs)}
       />
       {/* Hero */}
       <section className="container-app mt-8">
@@ -327,10 +353,10 @@ export function ContactPage() {
           <div className="relative z-10 flex items-center w-full justify-between gap-8">
             <div className="max-w-2xl text-start ">
               <h1 className="font-cairo text-3xl font-bold text-white lg:text-4xl">
-                {t("contact.heroTitle")}
+                {content("hero.title", t("contact.heroTitle"))}
               </h1>
               <p className="mt-4 font-cairo text-lg font-medium leading-10 text-white lg:text-xl">
-                {t("contact.heroSubtitle")}
+                {content("hero.subtitle", t("contact.heroSubtitle"))}
               </p>
             </div>
             <div className="hidden shrink-0 lg:block">
@@ -387,6 +413,8 @@ export function ContactPage() {
           {canFileComplaint ? <ComplaintForm /> : <GuestComplaintForm />}
         </Card>
       </section>
+
+      <FaqSection title={t("contact.faqTitle")} faqs={faqs} />
     </PageContainer>
   );
 }

@@ -166,6 +166,17 @@ export function TeacherProfilePage() {
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [teacher?.id, location.hash, packagesLoading, coursesLoading]);
 
+  // زر "احجز الباقة" بويدجت "عرض خاص" بالهيرو يحمل ?openPackage=<id> — يفتح
+  // دروار حجز هذه الباقة تحديداً فوراً بدل مجرد التمرير لقسم الباقات
+  useEffect(() => {
+    if (packagesLoading) return;
+    const openPackageId = new URLSearchParams(location.search).get('openPackage');
+    if (!openPackageId) return;
+    if ((packages ?? []).some((p) => String(p.id) === openPackageId)) {
+      setSelectedPackageId(Number(openPackageId));
+    }
+  }, [location.search, packages, packagesLoading]);
+
   // الدورة بلا صفحة مستقلة — تُعرض في Drawer عند اختيارها، فاختيارها هو "مشاهدتها"
   useEffect(() => {
     if (!selectedCourse || !isTrackedVisitor) return;

@@ -415,7 +415,7 @@ export function TeacherCard({ teacher, courseMode = false }) {
             >
               {teacher.avatar ? (
                 <img
-                  src={teacher.avatar}
+                  src={teacher.avatarThumb || teacher.avatar}
                   alt={teacher.name}
                   className="h-full w-full object-cover"
                 />

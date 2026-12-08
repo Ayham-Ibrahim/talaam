@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
-import { teacherListJsonLd } from "@/lib/seo";
+import { teacherListJsonLd, faqJsonLd } from "@/lib/seo";
 import { TeachingTypeBanner } from "@/components/teaching/TeachingTypeBanner";
 import { TeachingTypeFilters } from "@/components/teaching/TeachingTypeFilters";
+import { TeachingTypeSeoSection } from "@/components/teaching/TeachingTypeSeoSection";
 import {
   TEACHING_TYPE_SLUGS,
   SLUG_TO_TEACHER_TYPE,
@@ -16,17 +17,92 @@ import {
   TeacherCardSkeleton,
 } from "@/components/teacher/TeacherCard";
 import { EmptyState, ErrorState } from "@/components/ui";
-import { useInfiniteTeachers } from "@/hooks/useTeachers";
-import { useInfiniteScrollTrigger } from "@/hooks/useInfiniteScrollTrigger";
-import { useFilters } from "@/hooks/useMeta";
+import { Pagination } from "@/components/dashboard/Pagination";
+import { useTeachers } from "@/hooks/useTeachers";
+import { useFilters, usePageContentText } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
 import { TrainingCenterFilters } from "../components/teacher/TrainingCenterFilters";
 
-const TYPE_SEO_LABEL = {
-  school: "مدرسي",
-  university: "جامعي",
-  training: "مراكز تدريب",
+// عنوان/وصف مخصَّص لكل نوع — يطابق صياغة بحث المستخدم الفعلية ("خصوصي"،
+// "أونلاين"، "الإمارات") بدل قالب عام واحد مكرر بتغيير كلمة واحدة بين الصفحات
+const TYPE_SEO = {
+  school: {
+    title: "دروس خصوصي مدرسية أونلاين في الإمارات | TAALAM",
+    description:
+      "احجز درساً خصوصياً مدرسياً أونلاين مع معلمين معتمدين في المناهج البريطانية والأمريكية والإماراتية، لكل المراحل من الأول حتى الثاني عشر، بأي إمارة.",
+    // فقرة نصية حقيقية تظهر للزائر فعلياً (لا نص مخفي) — تحتوي الكلمات
+    // المستهدفة طبيعياً بدل صفحة بلا أي محتوى نصي يربطها بكلمات البحث
+    intro:
+      "توفّر TAALAM دروساً خصوصية أونلاين لجميع المراحل الدراسية في الإمارات، من الصف الأول حتى الثاني عشر، بمعلمين معتمدين في المناهج البريطانية والأمريكية والإماراتية. احجز حصتك الأولى مع معلم خصوصي في دبي أو أبوظبي أو الشارقة أو أي إمارة أخرى خلال دقائق، وقارن بين المعلمين حسب المادة والمرحلة الدراسية والتقييم وسعر الحصة قبل الاشتراك. كل معلم على المنصة يمرّ بمراجعة شهاداته وخبرته قبل الظهور للطلاب، وتتوفّر حصص فردية أو ضمن مجموعة صغيرة حسب حاجة الطالب. سواء كنت تبحث عن معلم لمساعدة ابنك في مادة معينة أو مراجعة مكثفة قبل الامتحانات النهائية، يمكنك إيجاد المعلم المناسب والبدء بالتعلّم أونلاين بمرونة تامة بالوقت الذي يناسبك.",
+    faqs: [
+      {
+        question: "كم تكلفة الدرس الخصوصي الأونلاين في الإمارات؟",
+        answer:
+          "تختلف تكلفة الدرس الخصوصي الأونلاين حسب المادة والمرحلة الدراسية وخبرة المعلم، وتظهر بوضوح في صفحة كل معلم قبل الحجز. يمكنك مقارنة الأسعار بين عدة معلمين معتمدين واختيار ما يناسب ميزانيتك.",
+      },
+      {
+        question: "هل يمكن حجز حصة تجريبية مجانية قبل الاشتراك؟",
+        answer:
+          "نعم، يتيح العديد من المعلمين على TAALAM حصة تجريبية مجانية أو بسعر رمزي للتأكد من أسلوب الشرح قبل الاشتراك بباقة حصص كاملة.",
+      },
+      {
+        question: "ما الفرق بين المعلم الخصوصي والمدرس الجامعي على المنصة؟",
+        answer:
+          "المعلم الخصوصي هنا متخصص بمناهج المرحلة المدرسية من الأول حتى الثاني عشر بالمناهج البريطانية والأمريكية والإماراتية، بينما المدرس الجامعي متخصص بمواد وتخصصات المرحلة الجامعية. كلاهما معتمد على TAALAM بعد مراجعة مؤهلاته وخبرته.",
+      },
+    ],
+  },
+  university: {
+    title: "مدرس جامعي خصوصي أونلاين في الإمارات | TAALAM",
+    description:
+      "دروس خصوصية جامعية أونلاين في جميع التخصصات، مع مدرّسين وخبراء أكاديميين معتمدين، حجز فوري ومتابعة أداء دورية.",
+    intro:
+      "تتيح لك TAALAM إيجاد مدرس جامعي خصوصي أونلاين في الإمارات لمساعدتك بأي تخصص أو مادة جامعية، من الهندسة والعلوم إلى إدارة الأعمال والأدب واللغات. المدرّسون والخبراء الأكاديميون على المنصة معتمدون بعد مراجعة مؤهلاتهم العلمية وخبرتهم العملية، ويمكنك حجز حصتك الأولى فوراً دون انتظار. تناسب هذه الحصص الطالب الجامعي الذي يحتاج شرحاً إضافياً لمادة صعبة، أو مساعدة بمشروع تخرج أو بحث أكاديمي، أو تحضيراً مكثفاً لامتحان نهائي. يمكنك متابعة أدائك بشكل دوري مع المدرّس نفسه عبر باقات حصص متعددة بدل حصة واحدة متفرقة، ما يضمن استمرارية حقيقية في الفهم بدل حل سريع لمشكلة لحظية. كل ذلك أونلاين بالكامل وبمرونة تامة بالوقت والمكان، من أي إمارة كنت فيها.",
+    faqs: [
+      {
+        question: "كم تكلفة الدرس الجامعي الخصوصي الأونلاين؟",
+        answer:
+          "تختلف التكلفة حسب التخصص وعدد الحصص المطلوبة وخبرة المدرّس، وتظهر بوضوح في صفحة كل مدرّس قبل الحجز. يمكنك مقارنة عدة مدرّسين بنفس التخصص واختيار الأنسب لميزانيتك.",
+      },
+      {
+        question: "هل يمكن حجز حصة تجريبية مجانية قبل الاشتراك؟",
+        answer:
+          "نعم، يتيح عدد من المدرّسين الجامعيين على TAALAM حصة تجريبية مجانية أو بسعر رمزي قبل الاشتراك بباقة حصص كاملة، للتأكد من ملاءمة أسلوب الشرح لك.",
+      },
+      {
+        question: "ما الفرق بين المدرس الجامعي ومراكز التدريب على المنصة؟",
+        answer:
+          "المدرس الجامعي يقدّم دروساً خصوصية فردية بمواد وتخصصات أكاديمية محددة، بينما مراكز التدريب تقدّم دورات تدريبية منظَّمة بشهادات معتمدة في مجالات مهنية متنوعة. كلاهما معتمد على TAALAM وفق مراجعة مستقلة.",
+      },
+    ],
+  },
+  training: {
+    title: "دورات تدريبية معتمدة أونلاين في الإمارات | TAALAM",
+    description:
+      "تصفّح دورات تدريبية من مراكز معتمدة في الإمارات، بشهادات موثوقة ومدربين محترفين في مجالات متنوعة.",
+    intro:
+      "تجمع TAALAM لك أفضل مراكز التدريب المعتمدة في الإمارات لتصفّح دوراتها التدريبية أونلاين ومقارنتها بسهولة قبل التسجيل. تغطي الدورات المتاحة مجالات متنوعة مثل اللغات ومهارات الأعمال والتقنية والتطوير المهني، بمدربين محترفين وشهادات موثوقة عند إتمام الدورة. يمكنك تصفية الدورات حسب المجال والمستوى والسعر لإيجاد ما يناسب هدفك المهني أو الدراسي بسرعة. كل مركز تدريب على المنصة يمرّ بمراجعة قبل الظهور للطلاب، فتطمئن أن الشهادة التي ستحصل عليها معترف بها فعلياً عند جهة الاعتماد الخاصة بها. سواء كنت تبحث عن دورة قصيرة لصقل مهارة محددة أو برنامجاً تدريبياً أشمل، يمكنك حجز مكانك أونلاين خلال دقائق والبدء بالتعلّم من أي إمارة كنت فيها.",
+    faqs: [
+      {
+        question: "هل الشهادات الصادرة عن مراكز التدريب على TAALAM معتمدة؟",
+        answer:
+          "نعم، مراكز التدريب الظاهرة على المنصة تمرّ بمراجعة قبل قبولها، والشهادة الصادرة عن كل دورة معترف بها من جهة الاعتماد الخاصة بذلك المركز كما هو موضّح بصفحة الدورة.",
+      },
+      {
+        question: "هل يمكن حجز دورة تدريبية أونلاين بالكامل؟",
+        answer:
+          "نعم، جميع الدورات المعروضة هنا تُقدَّم أونلاين بالكامل، ما يتيح لك المتابعة من أي إمارة أو حتى خارج الإمارات بمرونة بالوقت الذي يناسبك.",
+      },
+      {
+        question: "ما الفرق بين مركز التدريب والمعلم الخصوصي على المنصة؟",
+        answer:
+          "مركز التدريب يقدّم دورات منظَّمة بمنهج وجدول زمني محدد وشهادة عند الإتمام، بينما المعلم الخصوصي يقدّم حصصاً فردية مرنة حسب حاجة الطالب بدون شهادة رسمية. كلاهما معتمد على TAALAM بعد مراجعة مستقلة.",
+      },
+    ],
+  },
 };
+
+const RESULTS_PER_PAGE = 12;
 
 const DEFAULT_FILTERS = {
   grade: null,
@@ -49,6 +125,8 @@ export function TeachingTypePage() {
 
   const [selected, setSelected] = useState(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const resultsRef = useRef(null);
 
   const { data: meta } = useFilters(slug);
 
@@ -75,20 +153,21 @@ export function TeachingTypePage() {
     isLoading,
     isError,
     refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteTeachers(filters);
-  const teachers = useMemo(
-    () => data?.pages.flatMap((page) => page.data) ?? [],
-    [data],
-  );
-  const total = data?.pages?.[0]?.total ?? 0;
+  } = useTeachers({ ...filters, page, perPage: RESULTS_PER_PAGE });
+  const teachers = data?.data ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.lastPage ?? 1;
 
-  const sentinelRef = useInfiniteScrollTrigger({
-    onIntersect: fetchNextPage,
-    enabled: Boolean(hasNextPage) && !isFetchingNextPage && !isLoading,
-  });
+  // تغيير أي فلتر يرجع للصفحة الأولى — الصفحة الحالية بفلتر سابق قد لا تكون
+  // موجودة أصلاً بنتائج الفلتر الجديد
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
+
+  const goToPage = (p) => {
+    setPage(p);
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // تغيير المرحلة يمسح الصف المختار إلا لو بقي ضمن نطاق المرحلة الجديدة —
   // نفس منطق SearchPage.jsx (handleChange) تماماً.
@@ -107,9 +186,21 @@ export function TeachingTypePage() {
     setFiltersOpen(false);
   };
   const isTrainingPage = slug === "training";
+
+  // يدمج نص مخصَّص من لوحة الأدمن (إن وُجد) فوق الفقرة/الأسئلة الافتراضية
+  // المبرمَجة أعلاه — content(key, fallback) تعيد fallback كما هو إن لم
+  // يُعدِّل الأدمن هذا الحقل تحديداً (راجع pageContentFields.js لنفس المفاتيح).
+  // يبقى هذا الهوك قبل أي return مبكر (isValidSlug) احتراماً لقاعدة ثبات ترتيب
+  // الهوكس — slug نفسه يبقى "school" افتراضياً حتى لو الرابط غير صالح (أعلاه)
+  // فلا قيمة undefined هنا رغم ذلك.
+  const content = usePageContentText(`teaching-${slug}`);
+  const intro = content("intro", TYPE_SEO[slug].intro);
+  // قائمة أسئلة شائعة ديناميكية (إضافة/حذف حر من الداشبورد، راجع
+  // FaqListEditor.jsx) — فاضية = لا يظهر القسم إطلاقاً (راجع filter أدناه)
+  const faqs = (content("faqs", TYPE_SEO[slug].faqs) || []).filter((faq) => faq.question && faq.answer);
+
   if (!isValidSlug) return <Navigate to="/" replace />;
 
-  const typeLabel = TYPE_SEO_LABEL[slug];
 
   // Choose the correct filter component based on whether it's a training center page
   const renderFilters = (isMobile = false) => {
@@ -130,10 +221,11 @@ export function TeachingTypePage() {
   return (
     <PageContainer>
       <Seo
-        title={`معلمون ${typeLabel} معتمدون | TAALAM`}
-        description={`تصفّح أفضل المعلمين ${typeLabel === "مراكز تدريب" ? "من مراكز التدريب المعتمدة" : `لـ ${typeLabel} المعتمدين`} على TAALAM، قارن حسب المادة والتقييم واحجز حصتك الآن.`}
+        title={TYPE_SEO[slug].title}
+        description={TYPE_SEO[slug].description}
         path={`/teaching/${slug}`}
-        jsonLd={teacherListJsonLd(teachers)}
+        jsonLd={[teacherListJsonLd(teachers), faqJsonLd(faqs)].filter(Boolean)}
+        pageKey={`teaching-${slug}`}
       />
       <div className="container-app py-8">
         <TeachingTypeBanner slug={slug} teachersCount={total} />
@@ -196,26 +288,25 @@ export function TeachingTypePage() {
               </AnimatePresence>
             </div>
 
-            <div className="mt-6 lg:mt-0">
+            <div ref={resultsRef} className="mt-6 lg:mt-0">
               {isError ? (
                 <ErrorState onRetry={refetch} />
               ) : (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-4 lg:gap-y-3">
                   {isLoading
-                    ? Array.from({ length: 8 }).map((_, i) => (
+                    ? Array.from({ length: RESULTS_PER_PAGE }).map((_, i) => (
                         <TeacherCardSkeleton key={i} />
                       ))
                     : teachers.map((teacher) => (
                         <TeacherCard key={teacher.id} teacher={teacher} courseMode={isTrainingPage} />
                       ))}
-                  {isFetchingNextPage &&
-                    Array.from({ length: 3 }).map((_, i) => (
-                      <TeacherCardSkeleton key={`next-${i}`} />
-                    ))}
                 </div>
               )}
-              {!isLoading && hasNextPage && (
-                <div ref={sentinelRef} aria-hidden="true" className="h-1" />
+
+              {!isLoading && !isError && teachers.length > 0 && totalPages > 1 && (
+                <div className="mt-8 flex justify-center">
+                  <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
+                </div>
               )}
 
               {!isLoading && !isError && teachers.length === 0 && (
@@ -227,6 +318,8 @@ export function TeachingTypePage() {
             </div>
           </div>
         </div>
+
+        <TeachingTypeSeoSection intro={intro} faqs={faqs} />
       </div>
     </PageContainer>
   );

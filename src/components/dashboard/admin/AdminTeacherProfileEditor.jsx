@@ -22,13 +22,14 @@ import {
   useAdminRemoveExperience,
 } from '@/hooks/useAdmin';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
-import { QUALIFICATION_LABELS, EXPERIENCE_LABELS } from '@/services/teacherService';
+import { QUALIFICATION_LABELS, EXPERIENCE_LABELS, TEACHING_MODE_LABELS } from '@/services/teacherService';
 import { DOCUMENT_TYPE_LABELS, DOCUMENT_STATUS_STYLES } from '@/mocks/admin.mock';
 import { isEditingKey, isNameInputCharacterValid, sanitizeName } from '@/lib/accountFormValidation';
 import { useT } from '@/hooks/useT';
 
 const QUALIFICATION_OPTIONS = Object.entries(QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }));
 const EXPERIENCE_OPTIONS = Object.entries(EXPERIENCE_LABELS).map(([value, label]) => ({ value, label }));
+const TEACHING_MODE_OPTIONS = Object.entries(TEACHING_MODE_LABELS).map(([value, label]) => ({ value, label }));
 const DOCUMENT_TYPE_OPTIONS = Object.entries(DOCUMENT_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 
 /** يطابق Teacher::REQUIRED_DOCUMENT_TYPES في الباك تماماً (نفس ثابت CompleteTeacherProfilePage) */
@@ -79,6 +80,7 @@ const PROFILE_FIELD_LABELS = {
   language_ids: 'اللغات',
   major_ids: 'التخصصات',
   teaching_methods: 'طريقة التدريس',
+  teaching_mode: 'نوع التدريس (اونلاين/حضوري)',
   exam_prep: 'التحضير للامتحانات',
   display_name_en: 'الاسم بالإنجليزية',
   commercial_register: 'السجل التجاري',
@@ -161,6 +163,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
     language_ids: [],
     major_ids: [],
     teaching_methods: [],
+    teaching_mode: '',
     exam_prep: [],
     display_name_en: '',
     commercial_register: '',
@@ -211,6 +214,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         language_ids: (teacher.languages ?? []).map((l) => l.id),
         major_ids: (teacher.majors ?? []).map((m) => m.id),
         teaching_methods: teacher.teachingMethods ?? [],
+        teaching_mode: teacher.teachingMode ?? '',
         exam_prep: teacher.examPrep ?? [],
         display_name_en: teacher.displayNameEn ?? '',
         commercial_register: teacher.commercialRegister ?? '',
@@ -279,6 +283,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         ...(isSchool ? { curriculum_ids: form.curriculum_ids } : {}),
         ...(isUniversity ? { major_ids: form.major_ids } : {}),
         teaching_methods: form.teaching_methods,
+        teaching_mode: form.teaching_mode || null,
         exam_prep: form.exam_prep,
         ...(isTrainingCenter
           ? { display_name_en: form.display_name_en, commercial_register: form.commercial_register }
@@ -555,6 +560,13 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               onChange={(v) => setForm((prev) => ({ ...prev, teaching_methods: v }))}
               suggestions={TEACHING_METHOD_SUGGESTIONS}
               placeholder={t('teacherSettings.addTagPlaceholder')}
+            />
+            <SmoothSelect
+              label={PROFILE_FIELD_LABELS.teaching_mode}
+              value={form.teaching_mode}
+              onChange={(v) => setForm((prev) => ({ ...prev, teaching_mode: v }))}
+              options={TEACHING_MODE_OPTIONS}
+              placeholder="— (اونلاين افتراضياً)"
             />
             <TagChipsInput
               label={t('dashboard.adminTeacherDetail.profileEditor.examPrepLabel')}

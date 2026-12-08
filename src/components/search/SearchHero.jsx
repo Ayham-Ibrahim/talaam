@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { School, GraduationCap, BookOpen } from "lucide-react";
 import { useT } from "@/hooks/useT";
+import { usePageContentText } from "@/hooks/useMeta";
 
 const CATEGORY_ICONS = [School, GraduationCap, BookOpen];
 const CATEGORY_TYPES = ["school", "university", "training"];
@@ -8,6 +9,8 @@ const CATEGORY_TYPES = ["school", "university", "training"];
 export function SearchHero({ activeType, onSelectType }) {
   const t = useT();
   const categories = t("search.categories");
+  // نص مخصَّص اختياري من لوحة الأدمن (محتوى الصفحات الثابتة → صفحة البحث عن معلم)
+  const content = usePageContentText("search");
 
   return (
     <div className="relative overflow-hidden rounded-card px-5 py-8 shadow-soft sm:px-10 sm:py-10">
@@ -34,10 +37,10 @@ export function SearchHero({ activeType, onSelectType }) {
 
       <div className="relative z-10 max-w-lg font-cairo sm:ml-auto">
         <h2 className="text-2xl font-bold text-white sm:text-3xl">
-          {t("search.heroTitle")}
+          {content("hero.title", t("search.heroTitle"))}
         </h2>
         <p className="mt-3 text-sm text-white/90 sm:text-base">
-          {t("search.heroSubtitle")}
+          {content("hero.subtitle", t("search.heroSubtitle"))}
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">

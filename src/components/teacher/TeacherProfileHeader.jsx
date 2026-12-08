@@ -109,8 +109,8 @@ export function TeacherProfileHeader({
     }
   };
 
-  const teachingType =
-    teacher.teachingMethods?.slice(0, 2).join(" / ") || teacher.typeLabel;
+  // اونلاين/حضوري/كلاهما — بلا قيمة محفوظة بالداتابيز يُفترَض اونلاين افتراضياً (راجع teacherService.js)
+  const teachingType = teacher.teachingModeLabel;
 
   const bullets = [
     (teacher.experienceShort || teacher.experienceLabel) && {
@@ -137,7 +137,6 @@ export function TeacherProfileHeader({
       label: t("teacher.stats.teachingType"),
       value: teachingType,
       orderClass: "order-4 lg:order-3",
-      hideIconLabelOnMobile: true,
     },
   ].filter(Boolean);
 

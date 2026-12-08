@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 
 /**
  * الطرف الآخر في الجلسة يرد على اقتراح موعد جديد: الموافقة تطبّقه فوراً بلا إدارة،
- * والرفض يحيل الطلب للإدارة لتقرر. مهلة الرد بداية الجلسة (respond_until).
+ * والرفض يحيل الطلب للإدارة لتقرر. مهلة الرد نهاية الجلسة (respond_until).
  * `request` = pending_reschedule_request كما يرسله ClassSessionResource.
  */
 export function RescheduleResponseModal({ request, onClose, onDone }) {

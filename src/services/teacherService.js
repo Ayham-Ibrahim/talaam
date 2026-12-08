@@ -32,6 +32,14 @@ export const QUALIFICATION_LABELS = {
   diploma: 'دبلوم',
 };
 
+/** بلا قيمة محفوظة بقاعدة البيانات = اونلاين افتراضياً (راجع مكان الاستخدام أدناه) */
+export const TEACHING_MODE_LABELS = {
+  online: 'اونلاين',
+  onsite: 'حضوري',
+  both: 'اونلاين وحضوري معاً',
+};
+export const DEFAULT_TEACHING_MODE = 'online';
+
 function formatDuration(seconds) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -45,6 +53,9 @@ function mapSearchResult(raw) {
     slug: raw.slug ?? null,
     name: raw.user?.name,
     avatar: raw.user?.avatar_path,
+    // نسخة مصغَّرة (160px) — تُستخدَم بالكاردات الصغيرة (TeacherCard) بدل تحميل
+    // الصورة الكاملة (640px)؛ فاضية لمستخدمين لم يُعيدوا رفع صورتهم بعد هذه الميزة
+    avatarThumb: raw.user?.avatar_thumb_path ?? null,
     isVerified: true, // endpoint only ever returns status=verified
     type: raw.teacher_type,
     typeLabel: TEACHER_TYPE_LABELS[raw.teacher_type] ?? raw.teacher_type,
@@ -102,6 +113,8 @@ function mapPublicProfile(raw) {
     stages: (raw.stages ?? []).map((s) => s.name_ar),
     grades: raw.grades ?? [],
     teachingMethods: raw.teaching_methods ?? [],
+    teachingMode: raw.teaching_mode ?? DEFAULT_TEACHING_MODE,
+    teachingModeLabel: TEACHING_MODE_LABELS[raw.teaching_mode] ?? TEACHING_MODE_LABELS[DEFAULT_TEACHING_MODE],
     examPrep: raw.exam_prep ?? [],
     // شارات إنجاز حقيقية يمنحها الأدمن (Badge/BadgeAward عبر PublicTeacherResource)
     badges: (raw.badges ?? []).map((b) => ({ id: b.award_id, code: b.code, label: b.name_ar, icon: b.icon })),

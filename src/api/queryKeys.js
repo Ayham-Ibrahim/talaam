@@ -11,7 +11,6 @@ export const queryKeys = {
   teachers: {
     all: ['teachers'],
     list: (filters) => ['teachers', 'list', filters],
-    infiniteList: (filters) => ['teachers', 'infinite-list', filters],
     featured: () => ['teachers', 'featured'],
     detail: (id) => ['teachers', 'detail', id],
     packages: (id) => ['teachers', id, 'packages'],
@@ -27,6 +26,7 @@ export const queryKeys = {
     stats: () => ['meta', 'stats'],
     contactInfo: () => ['meta', 'contact-info'],
     heroSettings: () => ['meta', 'hero-settings'],
+    topSubjects: (limit) => ['meta', 'top-subjects', limit ?? 4],
   },
   legalPages: {
     detail: (slug) => ['legal-pages', slug],
