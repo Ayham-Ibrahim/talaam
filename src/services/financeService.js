@@ -29,6 +29,9 @@ export const financeService = {
       platformAmount: r.platform_amount,
       status: r.status,
       isManual: !!r.is_manual,
+      // جلسات إضافية على اشتراك قائم — parentReference مرجع الحجز الأصلي
+      isExtension: !!r.is_extension,
+      parentReference: r.parent_reference ?? null,
       // true أول دفعة للطالب على المنصة، false دفع قبلها، null لم يُدفع بعد
       isFirstPayment: r.is_first_payment ?? null,
       createdAt: r.created_at,

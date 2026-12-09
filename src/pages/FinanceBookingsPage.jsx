@@ -174,6 +174,17 @@ export function FinanceBookingsPage({ variant = 'admin' }) {
                       <td className="px-4 py-3">{b.providerName ?? '—'}</td>
                       <td className="min-w-[180px] px-4 py-3 text-ink-soft">
                         {b.packageTitle ?? '—'}
+                        {/* سطر مستقل تحت اسم الباقة — كشارة "أول دفعة" تحت اسم الطالب */}
+                        {b.isExtension && (
+                          <span className="mt-1 flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                            {b.parentReference ? t('dashboard.financeBookings.extensionOf') : t('dashboard.financeBookings.extensionBadge')}
+                            {b.parentReference && (
+                              <span dir="ltr" className="font-mono text-[11px] tracking-tight text-amber-800">
+                                {b.parentReference}
+                              </span>
+                            )}
+                          </span>
+                        )}
                         {b.kind === 'support' && (
                           <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                             {t('dashboard.financeBookings.academicSupportBadge')}

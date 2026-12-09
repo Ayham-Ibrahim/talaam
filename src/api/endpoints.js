@@ -109,6 +109,10 @@ export const endpoints = {
     createIndividual: (packageId) => `/packages/${packageId}/bookings/individual`,
     createGroup: (packageId) => `/packages/${packageId}/bookings/group`,
     createManual: (packageId) => `/packages/${packageId}/bookings/manual`,
+    // جلسات إضافية على اشتراك فردي بنفس سعر الجلسة المدفوع (حجز تمديد مربوط بالأصلي)
+    extend: (id) => `/bookings/${id}/extend`,
+    // المعلم يمدّد اشتراك طالبه بمواعيد يحددها — الطالب يُبلَّغ بطلب الدفع
+    extendForStudent: (id) => `/bookings/${id}/extend-for-student`,
     approve: (id) => `/bookings/${id}/approve`,
     reject: (id) => `/bookings/${id}/reject`,
     checkout: (id) => `/bookings/${id}/checkout`,

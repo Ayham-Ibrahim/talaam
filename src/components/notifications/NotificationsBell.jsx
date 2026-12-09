@@ -57,17 +57,28 @@ function notificationContent(t, notification, role) {
       };
     case 'BookingRequestReceived':
       return {
-        title: t('notifications.bookingRequestReceived').replace('{name}', data.studentName),
+        // طلب جلسات إضافية على اشتراك قائم (BookingRequestReceived::isExtension)
+        title: t(data.isExtension ? 'notifications.bookingExtensionRequestReceived' : 'notifications.bookingRequestReceived').replace('{name}', data.studentName),
         body: [data.packageTitle, `${t('notifications.bookingRequestReceivedDeadline')} ${formatDateTime(data.deadline)}`].join(' — '),
         link: '/dashboard/teacher/booking-requests',
       };
     case 'IndividualBookingConfirmed':
       return {
-        title: t('notifications.individualBookingConfirmed').replace('{name}', data.studentName),
+        // تمديد: الطالب دفع جلسات إضافية على اشتراك قائم (IndividualBookingConfirmed::isExtension)
+        title: t(data.isExtension ? 'notifications.individualExtensionConfirmed' : 'notifications.individualBookingConfirmed').replace('{name}', data.studentName),
         body: [data.packageTitle, data.firstSessionAt ? `${t('notifications.individualBookingFirstSession')} ${formatDateTime(data.firstSessionAt)}` : null]
           .filter(Boolean)
           .join(' — '),
         link: '/dashboard/teacher/sessions',
+      };
+    case 'BookingExtensionPaymentRequested':
+      // للطالب: معلمه مدّد اشتراكه — الدفع من صفحة التمديد خلال مهلة الحجز
+      return {
+        title: t('notifications.bookingExtensionPaymentRequested').replace('{name}', data.teacherName),
+        body: [data.packageTitle, data.holdExpiresAt && `${t('notifications.bookingExtensionPaymentDeadline')} ${formatDateTime(data.holdExpiresAt)}`]
+          .filter(Boolean)
+          .join(' — '),
+        link: `/dashboard/student/packages/booking-${data.bookingId}`,
       };
     case 'SessionQualityRatingRequested':
       return { title: t('notifications.sessionQualityRequested'), body: t('notifications.sessionQualityRequestedHint'), link: data.link };

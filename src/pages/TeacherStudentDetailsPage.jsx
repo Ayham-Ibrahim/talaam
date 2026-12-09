@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
+import { TeacherStudentSubscriptions } from '@/components/dashboard/TeacherStudentSubscriptions';
 import { Avatar, ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useTeacherStudentDetails } from '@/hooks/useDashboard';
@@ -31,40 +32,48 @@ function InfoRow({ icon: Icon, label, value }) {
   );
 }
 
+/**
+ * صف جلسة بأعمدة ثابتة (الطالب والباقة | الحالة | اليوم والتاريخ | الوقت والمدة) — كانت flex
+ * بعرض متغير فلا تتحاذى الأعمدة بين الصفوف. على الجوال تتراص.
+ */
 function SessionHistoryRow({ session }) {
   const statusStyle = STUDENT_SESSION_HISTORY_STATUS_STYLES[session.status];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-      <div className="flex items-center gap-3">
-        <div className="text-right">
-          <div className="font-semibold text-ink">{session.studentName}</div>
-          <div className="text-sm text-ink-soft">{session.subject}</div>
-        </div>
+    <div className="grid grid-cols-2 items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-12">
+      <div className="col-span-2 flex items-center gap-3 sm:col-span-5">
         <Avatar name={session.studentName} src={session.studentAvatar} size="md" className="!rounded-full" />
+        <div className="min-w-0 text-start">
+          <div className="font-semibold text-ink">{session.studentName}</div>
+          <div className="flex flex-wrap items-center gap-1.5 text-sm text-ink-soft">
+            <span className="truncate">{session.subject}</span>
+            {session.isExtension && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700">تمديد</span>
+            )}
+          </div>
+        </div>
       </div>
 
-      <span className="h-8 w-px bg-line" />
+      <div className="flex flex-col items-start gap-1 sm:col-span-3">
+        {statusStyle && (
+          <span
+            className="rounded-pill px-3 py-1 text-xs font-bold"
+            style={{ backgroundColor: statusStyle.bg, color: statusStyle.color }}
+          >
+            {statusStyle.label}
+          </span>
+        )}
+        {session.startsIn && <span className="text-xs text-ink-soft">{session.startsIn}</span>}
+      </div>
 
-      <span
-        className="rounded-pill px-4 py-1.5 text-xs font-medium"
-        style={{ backgroundColor: statusStyle?.bg, color: statusStyle?.color }}
-      >
-        {statusStyle?.label}
-      </span>
-
-      <span className="h-8 w-px bg-line" />
-
-      <div className="text-right">
+      <div className="text-start sm:col-span-2">
         <div className="font-semibold text-ink">{session.day}</div>
-        <div className="text-ink-soft">{session.date}</div>
+        <div className="text-sm text-ink-soft">{session.date}</div>
       </div>
 
-      <span className="h-8 w-px bg-line" />
-
-      <div className="text-right">
+      <div className="text-start sm:col-span-2">
         <div className="font-semibold text-ink">{session.time}</div>
-        <div className="text-ink-soft">{session.duration} دقيقة</div>
+        <div className="text-sm text-ink-soft">{session.duration} دقيقة</div>
       </div>
     </div>
   );
@@ -79,6 +88,17 @@ export function TeacherStudentDetailsPage() {
   if (!user) return <Navigate to="/login" replace />;
 
   const typeStyle = student ? TEACHER_SESSION_TYPE_STYLES[student.type] : null;
+  // المستوى: المرحلة (اسم عربي جاهز) أو رمز المستوى الأكاديمي/التدريبي مترجماً
+  const translated = (path) => {
+    const label = t(path);
+    return label === path ? null : label;
+  };
+  const levelValue = student
+    ? (student.level
+      ?? (student.academicLevel && (translated(`completeProfile.academicLevels.${student.academicLevel}`) ?? student.academicLevel))
+      ?? (student.trainingLevel && (translated(`completeProfile.trainingLevels.${student.trainingLevel}`) ?? student.trainingLevel))
+      ?? '—')
+    : '—';
   const packageTypeValue = typeStyle ? (student.type === 'training' ? typeStyle.label : `باقة ${typeStyle.label}`) : '—';
 
   return (
@@ -113,12 +133,16 @@ export function TeacherStudentDetailsPage() {
             <div className="flex min-w-[260px] flex-1 flex-col gap-4">
               <InfoRow icon={User} label={t('dashboard.teacherStudents.name')} value={student.studentName} />
               <InfoRow icon={BookOpen} label={t('dashboard.teacherStudents.subject')} value={student.subject} />
-              <InfoRow icon={GraduationCap} label={t('dashboard.teacherStudents.level')} value={student.level} />
+              <InfoRow icon={GraduationCap} label={t('dashboard.teacherStudents.level')} value={levelValue} />
               <InfoRow icon={CalendarDays} label={t('dashboard.teacherStudents.joinDate')} value={student.joinDate} />
             </div>
 
             <div className="flex min-w-[260px] flex-1 flex-col gap-4">
-              <InfoRow icon={Crown} label={t('dashboard.teacherStudents.package')} value={student.packageTitle} />
+              <InfoRow
+                icon={Crown}
+                label={t(student.packagesCount > 1 ? 'dashboard.teacherStudents.packagesPlural' : 'dashboard.teacherStudents.package')}
+                value={student.packageTitle ?? '—'}
+              />
               <InfoRow icon={LayoutGrid} label={t('dashboard.teacherStudents.packageTypeLabel')} value={packageTypeValue} />
               <InfoRow
                 icon={CheckCircle2}
@@ -132,6 +156,8 @@ export function TeacherStudentDetailsPage() {
               />
             </div>
           </div>
+
+          <TeacherStudentSubscriptions subscriptions={student.extendableSubscriptions} />
 
           <div className="rounded-2xl bg-white p-6 shadow-card">
             <div className="flex items-center justify-between border-b border-line pb-4">

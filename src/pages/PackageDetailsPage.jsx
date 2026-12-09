@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, Clock3, CreditCard, TicketPercent } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Clock3, CreditCard, TicketPercent } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { PackageDetailSummary } from '@/components/dashboard/PackageDetailSummary';
 import { PackageSpecsRow } from '@/components/dashboard/PackageSpecsRow';
 import { PackageRebookBanner } from '@/components/dashboard/PackageRebookBanner';
 import { PackageSessionsList } from '@/components/dashboard/PackageSessionsList';
+import { PackageExtensionCard } from '@/components/dashboard/PackageExtensionCard';
 import { ApiErrorList, ErrorState, Skeleton } from '@/components/ui';
 import { PolicyNotice } from '@/components/common/PolicyNotice';
 import { useAuth } from '@/hooks/useAuth';
@@ -96,6 +97,18 @@ export function PackageDetailsPage() {
         <ErrorState onRetry={refetch} />
       ) : (
         <div className="flex flex-col gap-4">
+          {data.package.isExtension && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-primary-light p-4 text-sm font-medium text-primary">
+              <span className="flex items-center gap-2">
+                <CalendarPlus size={18} />
+                {t('dashboard.myPackages.extensionOf')}
+              </span>
+              <Link to={`/dashboard/student/packages/${data.package.parentId}`} className="font-bold underline">
+                {t('dashboard.myPackages.extensionOfLink')}
+              </Link>
+            </div>
+          )}
+
           {isPendingRequest && (
             <div className="flex items-center gap-2 rounded-2xl bg-[#FFF6E5] p-4 text-sm font-medium text-[#B8860B]">
               <Clock3 size={18} />
@@ -133,6 +146,8 @@ export function PackageDetailsPage() {
 
           {isPendingPayment &&
             !data.package.isCampaign &&
+            // سعر التمديد هو سعر الجلسة المدفوع في الأصلي (الكوبون محسوب فيه)
+            !data.package.isExtension &&
             (data.package.hasCoupon ? (
               <div className="flex items-center gap-2 rounded-2xl bg-success-light p-4 text-sm font-medium text-success">
                 <TicketPercent size={18} />
@@ -177,6 +192,7 @@ export function PackageDetailsPage() {
             <div className="flex flex-1 flex-col gap-4">
               <PackageDetailSummary pkg={data.package} />
               <PackageSpecsRow pkg={data.package} />
+              {kind === 'booking' && <PackageExtensionCard pkg={data.package} />}
               {/* {['confirmed', 'active', 'in_progress'].includes(data.package.status) &&
                 data.package.remainingSessions > 0 &&
                 data.package.remainingSessions <= 2 && <PackageRebookBanner />} */}

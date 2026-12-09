@@ -10,10 +10,10 @@ export function usePendingBookingRequests() {
 }
 
 /** أوقات معلم الباقة المشغولة في اليوم المختار — لعرض "غير متاح" قبل الإرسال في BookingWidget */
-export function usePackageBusySlots(packageId, dateISO) {
+export function usePackageBusySlots(packageId, dateISO, studentId = null) {
   return useQuery({
-    queryKey: ['packages', packageId, 'busy-slots', dateISO],
-    queryFn: () => packageService.getBusySlots(packageId, dateISO),
+    queryKey: ['packages', packageId, 'busy-slots', dateISO, studentId],
+    queryFn: () => packageService.getBusySlots(packageId, dateISO, studentId),
     enabled: !!packageId && !!dateISO,
     staleTime: 30 * 1000,
   });
@@ -60,6 +60,32 @@ export function useRequestIndividualBooking(packageId) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.teachers.all });
       queryClient.invalidateQueries({ queryKey: ['packages', packageId, 'available-slots'] });
+    },
+  });
+}
+
+/** جلسات إضافية على اشتراك فردي — slots بنفس شكل useRequestIndividualBooking */
+export function useRequestBookingExtension(bookingId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (slots) => bookingService.requestBookingExtension(bookingId, slots),
+    // صفحة الاشتراك تعرض التمديد الجديد تحته، و"مطلوب منك"/الباقات تتحدّث
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+    },
+  });
+}
+
+/** المعلم يمدّد اشتراك طالبه — slots بنفس شكل useRequestBookingExtension */
+export function useCreateExtensionForStudent(bookingId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (slots) => bookingService.createExtensionForStudent(bookingId, slots),
+    // تفاصيل الطالب (التمديد المعلَّق) وجلسات المعلم تتحدّث
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
     },
   });
 }
