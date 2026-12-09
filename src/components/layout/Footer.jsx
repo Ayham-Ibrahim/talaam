@@ -6,18 +6,34 @@ import { useContactInfo } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
 import { SplitWords } from "@/motion/scroll/SplitWords";
 import { LEGAL_PAGES } from "@/lib/legalPages";
-import { WHATSAPP_DISPLAY, WHATSAPP_DIGITS } from "@/lib/contactNumbers";
+import {
+  PHONE_DISPLAY,
+  PHONE_DIGITS,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_DIGITS,
+} from "@/lib/contactNumbers";
 
 // رقم الاتصال (tel:) ورقم الواتساب (wa.me) رقمان منفصلان.
-const PHONE_DISPLAY = "+971 50 537 4076";
-const PHONE_DIGITS = "971505374076";
+
 // احتياط قبل اكتمال جلب الإعداد أو عند فشل الطلب — المصدر الحقيقي هو إعدادات الأدمن (contact_email)
 const EMAIL_FALLBACK = "taalam@t3allem.com";
 
 const SOCIAL_LINKS = [
-  { Icon: Facebook, href: "https://www.facebook.com/profile.php?id=61562033186054", label: "Facebook" },
-  { Icon: Instagram, href: "https://www.instagram.com/taalam.2024/", label: "Instagram" },
-  { Icon: TikTokIcon, href: "https://www.tiktok.com/@t3allem.edu", label: "TikTok" },
+  {
+    Icon: Facebook,
+    href: "https://www.facebook.com/profile.php?id=61562033186054",
+    label: "Facebook",
+  },
+  {
+    Icon: Instagram,
+    href: "https://www.instagram.com/taalam.2024/",
+    label: "Instagram",
+  },
+  {
+    Icon: TikTokIcon,
+    href: "https://www.tiktok.com/@t3allem.edu",
+    label: "TikTok",
+  },
   { Icon: Youtube, href: "https://youtube.com/@t3allemedu", label: "YouTube" },
 ];
 
@@ -37,8 +53,14 @@ export function Footer() {
     { label: t("footer.about"), to: "/about" },
     { label: t("footer.privacy"), to: "/privacy-policy" },
     { label: t("footer.terms"), to: "/terms-conditions" },
-    { label: t("footer.studentPolicy"), to: LEGAL_PAGES["student-policy"].path },
-    { label: t("footer.teacherPolicy"), to: LEGAL_PAGES["teacher-policy"].path },
+    {
+      label: t("footer.studentPolicy"),
+      to: LEGAL_PAGES["student-policy"].path,
+    },
+    {
+      label: t("footer.teacherPolicy"),
+      to: LEGAL_PAGES["teacher-policy"].path,
+    },
     { label: t("footer.contactUs"), to: "/contact" },
   ];
 
@@ -71,11 +93,16 @@ export function Footer() {
               {quickLinks.map((l) => (
                 <li key={l.label}>
                   {l.to ? (
-                    <Link to={l.to} className="hover:text-ink transition-colors">
+                    <Link
+                      to={l.to}
+                      className="hover:text-ink transition-colors"
+                    >
                       {l.label}
                     </Link>
                   ) : (
-                    <span className="cursor-default text-ink-soft/70">{l.label}</span>
+                    <span className="cursor-default text-ink-soft/70">
+                      {l.label}
+                    </span>
                   )}
                 </li>
               ))}
@@ -119,19 +146,34 @@ export function Footer() {
             >
               {t("footer.contact")}
             </SplitWords>
+
             <ul className="space-y-3 text-sm text-ink-soft">
+              {/* Phone: Calls + WhatsApp */}
               <li className="flex items-center gap-2">
                 <Phone size={15} />
-                <a href={`tel:+${PHONE_DIGITS}`} dir="ltr" className="hover:text-ink transition-colors">
+                <a
+                  href={`tel:+${PHONE_DIGITS}`}
+                  dir="ltr"
+                  className="hover:text-ink transition-colors"
+                >
                   {PHONE_DISPLAY}
                 </a>
               </li>
+
               <li className="flex items-center gap-2">
-                <Mail size={15} />
-                <a href={`mailto:${email}`} className="hover:text-ink transition-colors">
-                  {email}
+                <WhatsAppIcon size={15} />
+                <a
+                  href={`https://wa.me/${PHONE_DIGITS}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className="hover:text-ink transition-colors"
+                >
+                  {PHONE_DISPLAY}
                 </a>
               </li>
+
+              {/* WhatsApp Only */}
               <li className="flex items-center gap-2">
                 <WhatsAppIcon size={15} />
                 <a
@@ -144,8 +186,20 @@ export function Footer() {
                   {WHATSAPP_DISPLAY}
                 </a>
               </li>
+
+              {/* Email */}
+              <li className="flex items-center gap-2">
+                <Mail size={15} />
+                <a
+                  href={`mailto:${email}`}
+                  className="hover:text-ink transition-colors"
+                >
+                  {email}
+                </a>
+              </li>
             </ul>
-            <div className="flex gap-3 mt-4 ">
+
+            <div className="flex gap-3 mt-4">
               {SOCIAL_LINKS.map(({ Icon, href, label }) => (
                 <a
                   key={label}
