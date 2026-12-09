@@ -5,8 +5,11 @@ import { X } from 'lucide-react';
  * Generic slide-in side panel — closes via the X button or a backdrop click.
  * Slides in from the left edge of the screen regardless of page direction, so
  * it reads as a distinct "action panel" layered over the RTL content.
+ * size="lg" لمحتوى أكثف (نافذة الحجز: تقويم + أوقات + ملخص).
  */
-export function Drawer({ open, onClose, title, children }) {
+const SIZE_CLASSES = { md: 'max-w-md', lg: 'max-w-2xl' };
+
+export function Drawer({ open, onClose, title, size = 'md', children }) {
   return (
     <AnimatePresence>
       {open && (
@@ -29,7 +32,7 @@ export function Drawer({ open, onClose, title, children }) {
             transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
             role="dialog"
             aria-modal="true"
-            className="fixed inset-y-0 left-0 z-[61] flex w-full max-w-md flex-col bg-canvas shadow-2xl"
+            className={`fixed inset-y-0 left-0 z-[61] flex w-full ${SIZE_CLASSES[size] ?? SIZE_CLASSES.md} flex-col bg-canvas shadow-2xl`}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-line bg-white px-5 py-4">
               <h2 className="text-base font-bold text-ink">{title}</h2>

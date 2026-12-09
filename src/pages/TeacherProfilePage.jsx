@@ -330,11 +330,12 @@ export function TeacherProfilePage() {
         </Drawer>
       )}
       {!isCenter && (
-        <Drawer open={Boolean(selectedPackage)} onClose={() => setSelectedPackageId(null)} title={t('booking.title')}>
+        <Drawer open={Boolean(selectedPackage)} onClose={() => setSelectedPackageId(null)} title={t('booking.title')} size="lg">
           <BookingWidget
             selectedPackage={selectedPackage}
             teacherAvailabilityTimes={teacher.availabilityTimes}
             teacherTimezone={teacher.timezone}
+            teacherId={teacher.id}
             bare
           />
         </Drawer>

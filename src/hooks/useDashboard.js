@@ -52,6 +52,32 @@ export function useUpdateTeacherPackage() {
   });
 }
 
+/** ضبط كل الباقات الفردية على أوقات التوفّر — تُبطَل كل تفاصيل الباقات المخزّنة لأن أوقاتها تغيّرت */
+export function useApplyAvailabilityToAllPackages() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => dashboardService.applyAvailabilityToAllPackages(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'teacher-package-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['packages'] });
+    },
+  });
+}
+
+/** أوقات باقة فردية معتمدة — بلا باقي الحقول ولا إعادة مراجعة */
+export function useUpdateTeacherPackageSchedules() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, schedules }) => dashboardService.updateTeacherPackageSchedules(id, schedules),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackageDetail(id) });
+      queryClient.invalidateQueries({ queryKey: ['packages', id, 'available-slots'] });
+    },
+  });
+}
+
 /** draft → pending_approval — a separate, explicit action from creating the draft (mirrors POST /packages/{id}/submit) */
 export function useSubmitTeacherPackage() {
   const queryClient = useQueryClient();

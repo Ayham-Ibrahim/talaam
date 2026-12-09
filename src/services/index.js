@@ -66,11 +66,11 @@ export function mapStudentPackage(raw) {
     capacity: raw.capacity,
     enrolledCount: raw.enrolled_count,
     sessionsCount: raw.sessions_count,
-    // نوافذ باقة الحملة ساعات متاحة لا مدة جلسة — لا تُشتق منها المدة
+    // الفردية (حملة أو عادية) صفوفها أوقات متاحة لا مدة جلسة — المدة تُشتق من الجماعية وحدها
     durationPerSession:
-      raw.audience === "campaign"
-        ? null
-        : minutesBetween(schedules[0]?.start_time, schedules[0]?.end_time),
+      raw.session_format === "group"
+        ? minutesBetween(schedules[0]?.start_time, schedules[0]?.end_time)
+        : null,
     price: raw.student_price,
     currency: raw.currency,
     discountPercent: raw.discount_percent,
@@ -132,21 +132,52 @@ export const packageService = {
    * الباك اند وقت الحجز الفعلي عبر ScheduleConflictService، وقد يتغير الوضع
    * بين لحظة هذا الاستدعاء ولحظة الإرسال بسباق واقعي).
    */
-  async getBusySlots(packageId, dateISO) {
+  async getBusySlots(packageId, dateISO, studentId = null) {
     if (config.useMocks) {
       await mockDelay(200);
       return [];
     }
-    // dateISO يوم بتقويم المتصفح — نرسل منطقته كي يجلب الباك نفس هذا اليوم بالضبط،
-    // لا يوم منطقة الملف الشخصي (قد تختلف عن المتصفح).
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // dateISO يوم بتقويم منطقة الحساب (BookingWidget يعمل بها) — نرسلها كي يجلب الباك نفس اليوم
+    const timezone = accountTimeZone();
+    // studentId: المعلم يمدّد لطالبه — يُضاف انشغال الطالب أيضاً (الباك يسمح به لمعلم الطالب فقط)
     const { data } = await client.get(endpoints.packages.busySlots(packageId), {
-      params: { date: dateISO, timezone },
+      params: {
+        date: dateISO,
+        timezone,
+        ...(studentId ? { student_id: studentId } : {}),
+      },
     });
     return data.data.map((slot) => ({
       start: new Date(slot.start),
       end: new Date(slot.end),
     }));
+  },
+
+  /**
+   * أوقات البداية المتاحة للحجز الفوري بين تاريخين (شاملين، بتقويم منطقة الحساب) — الباك يستبعد
+   * المشغول وإجازات المعلم ومهلة التحضير، فالواجهة تعرضها كما هي. الفحص الملزم يبقى عند الحجز.
+   */
+  async getAvailableSlots(packageId, fromISO, toISO) {
+    if (config.useMocks) {
+      await mockDelay(200);
+      return { slots: [], minNoticeHours: 0, maxAdvanceDays: 90 };
+    }
+    const { data } = await client.get(
+      endpoints.packages.availableSlots(packageId),
+      {
+        params: { from: fromISO, to: toISO, timezone: accountTimeZone() },
+      },
+    );
+    return {
+      // date/start_time بتوقيت حائط منطقة الحساب — تُعرض وتُرسل في slots كما هي
+      slots: data.data.slots.map((slot) => ({
+        startsAt: new Date(slot.starts_at),
+        date: slot.date,
+        startTime: slot.start_time,
+      })),
+      minNoticeHours: data.data.min_notice_hours,
+      maxAdvanceDays: data.data.max_advance_days,
+    };
   },
 };
 
@@ -414,7 +445,45 @@ export const bookingService = {
       {
         slots,
         coupon_code: couponCode || undefined,
+        // slots بتوقيت حائط منطقة الحساب (BookingWidget وavailable-slots يعملان بها)
+        timezone: accountTimeZone(),
       },
+    );
+    return data.data;
+  },
+
+  /**
+   * جلسات إضافية على اشتراك فردي مدفوع — حجز تمديد بانتظار موافقة المعلم، ثم يكمل مسار
+   * الطلب الفردي (موافقة ثم دفع). `slots` بنفس شكل requestIndividualBooking.
+   */
+  async requestBookingExtension(bookingId, slots) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return {
+        id: Math.floor(Math.random() * 100000),
+        status: "pending_teacher_confirmation",
+        parent_booking_id: bookingId,
+      };
+    }
+    const { data } = await client.post(endpoints.bookings.extend(bookingId), {
+      slots,
+    });
+    return data.data;
+  },
+
+  /** المعلم يمدّد اشتراك طالبه — الجلسات تُنشأ فوراً والتمديد بانتظار دفع الطالب (pending_payment) */
+  async createExtensionForStudent(bookingId, slots) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return {
+        id: Math.floor(Math.random() * 100000),
+        status: "pending_payment",
+        parent_booking_id: bookingId,
+      };
+    }
+    const { data } = await client.post(
+      endpoints.bookings.extendForStudent(bookingId),
+      { slots },
     );
     return data.data;
   },
@@ -481,15 +550,20 @@ export const bookingService = {
       subject: booking.package?.subject?.name_ar ?? null,
       // موعد مستقل لكل جلسة — requested_slots هو مصدر الحقيقة؛ الحجوزات القديمة
       // (قبل دعم عدة مواعيد) ليس لها إلا موعداً واحداً محفوظاً في العمودين القديمين.
-      requestedSlots: booking.requested_slots?.length
-        ? booking.requested_slots
-        : [
-            {
-              date: booking.requested_date,
-              start_time: booking.requested_start_time,
-            },
-          ],
+      requestedSlots: withSlotInstants(
+        booking.requested_slots?.length
+          ? booking.requested_slots
+          : [
+              {
+                date: booking.requested_date,
+                start_time: booking.requested_start_time,
+              },
+            ],
+        booking.requested_starts_at,
+      ),
       createdAt: booking.created_at,
+      // طلب جلسات إضافية على اشتراك قائم لا اشتراك جديد
+      isExtension: booking.parent_booking_id != null,
     }));
   },
 
@@ -1137,6 +1211,21 @@ function mapAwaitingPayment(item) {
     discountAmount: Number(item.discount_amount ?? 0),
     hasCoupon: Boolean(item.has_coupon),
     isCampaign: Boolean(item.is_campaign),
+    isExtension: Boolean(item.is_extension),
+    extension: item.extension
+      ? {
+          parentId: item.extension.parent_id,
+          reference: item.extension.reference ?? null,
+          createdAt: item.extension.created_at ?? null,
+          sessionsCount: item.extension.sessions_count,
+          pricePerSession: Number(item.extension.price_per_session ?? 0),
+          createdByTeacher: Boolean(item.extension.created_by_teacher),
+          sessions: (item.extension.sessions ?? []).map((s) => ({
+            scheduledAt: s.scheduled_at,
+            durationMin: s.duration_min,
+          })),
+        }
+      : null,
     holdExpiresAt: item.hold_expires_at,
   };
 }
@@ -1149,9 +1238,13 @@ function mapAwaitingConfirmation(item) {
     studentAvatar: item.student_avatar,
     packageTitle: item.title,
     subject: item.subject,
-    requestedSlots: item.requested_slots ?? [],
+    requestedSlots: withSlotInstants(
+      item.requested_slots ?? [],
+      item.requested_starts_at,
+    ),
     createdAt: item.created_at,
     deadline: item.deadline,
+    isExtension: Boolean(item.is_extension),
   };
 }
 
@@ -1305,6 +1398,8 @@ function mapSessionListRow(session) {
     time,
     period,
     durationMinutes: session.duration_min,
+    // جلسة من تمديد الاشتراك (booking تمديد مربوط بالأصلي) — شارة في جدول جلسات الاشتراك
+    isExtension: session.booking?.parent_booking_id != null,
     countdown: isUpcoming ? computeCountdown(session.scheduled_at) : null,
     // "ادفع قبل ..." — بتوقيت الحساب كموعد الجلسة نفسه
     paymentDeadline: holdTime
@@ -1475,10 +1570,81 @@ function joinCurricula(curricula) {
 function mapBookingToPackageCard(booking) {
   const pkg = booking.package;
   const schedules = pkg?.schedules ?? [];
-  const total = booking.sessions_total ?? 0;
-  const used = booking.sessions_used ?? 0;
+  // تفاصيل الحجز (GET /bookings/{id}) ترجع تمديداته — المدفوعة منها تُضاف لرصيد الاشتراك
+  const extensions = (booking.extensions ?? []).map(mapBookingExtension);
+  const paidExtensions = extensions.filter((e) =>
+    PAID_BOOKING_STATUSES.includes(e.status),
+  );
+  const total =
+    (booking.sessions_total ?? 0) +
+    paidExtensions.reduce((sum, e) => sum + e.sessionsTotal, 0);
+  const used =
+    (booking.sessions_used ?? 0) +
+    paidExtensions.reduce((sum, e) => sum + e.sessionsUsed, 0);
+  const remaining =
+    (booking.sessions_remaining ??
+      Math.max(
+        (booking.sessions_total ?? 0) - (booking.sessions_used ?? 0),
+        0,
+      )) + paidExtensions.reduce((sum, e) => sum + e.sessionsRemaining, 0);
+  const ownTotal = booking.sessions_total ?? 0;
+  const isExtension = booking.parent_booking_id != null;
+  // مهلة التمديد (booking_extension_window_days بعد آخر جلسة) — null = بلا مهلة بعد
+  const extendableUntil = booking.extendable_until ?? null;
+  // نفس شروط BookingService::assertExtendable (عدا المهلة) — الباك اند يبقى الفاحص الملزم
+  const isExtendableKind =
+    !isExtension &&
+    pkg?.session_format === "individual" &&
+    pkg?.audience !== "campaign" &&
+    !pkg?.is_trial &&
+    PAID_BOOKING_STATUSES.includes(booking.status) &&
+    Number(booking.amount_paid ?? 0) > 0 &&
+    ownTotal > 0;
+  const extensionWindowExpired =
+    isExtendableKind &&
+    !!extendableUntil &&
+    new Date(extendableUntil) < new Date();
+  const hasPendingExtension = extensions.some(
+    (e) =>
+      e.status === "pending_teacher_confirmation" ||
+      (e.status === "pending_payment" &&
+        (!e.holdExpiresAt || new Date(e.holdExpiresAt) > new Date())),
+  );
   return {
     id: `booking-${booking.id}`,
+    bookingId: booking.id,
+    packageId: pkg?.id ?? booking.package_id ?? null,
+    isExtension,
+    parentId: isExtension ? `booking-${booking.parent_booking_id}` : null,
+    // نفس شكل تفاصيل التمديد في "مطلوب منك" — بلا مواعيد ومُنشئ (لا يرجعهما GET /bookings)
+    extension: isExtension
+      ? {
+          parentId: booking.parent_booking_id,
+          sessionsCount: ownTotal,
+          pricePerSession:
+            ownTotal > 0 ? Number(booking.amount_paid ?? 0) / ownTotal : 0,
+          createdByTeacher: null,
+          sessions: [],
+        }
+      : null,
+    extensions,
+    hasPendingExtension,
+    extendableUntil,
+    extensionWindowExpired,
+    // سعر الجلسة الذي دُفع فعلاً (بعد الكوبون) — نفس حساب الباك اند لسعر جلسات التمديد
+    pricePerSession:
+      ownTotal > 0 ? Number(booking.amount_paid ?? 0) / ownTotal : 0,
+    // أيام الباقة الفردية (day_of_week) لاختيار مواعيد التمديد
+    schedules,
+    // مدة الجلسة الفعلية (class_sessions.duration_min) — أدق من فرق أوقات الجدول لفحص أوقات التمديد
+    sessionDurationMinutes:
+      booking.attended_sessions?.[0]?.duration_min ?? null,
+    // ساعات عمل المعلم بمنطقته — نفس شكل teacherService (fitsTeacherAvailabilityHours)، يوم بلا نوافذ = متاح طوال اليوم
+    teacherAvailabilityTimes: groupAvailabilityTimes(
+      booking.teacher?.availability_times,
+    ),
+    teacherTimezone: booking.teacher?.user?.timezone ?? "UTC",
+    canExtend: isExtendableKind && !extensionWindowExpired,
     status: booking.status,
     type: pkg?.session_format ?? "individual",
     teacherName: booking.teacher?.user?.name ?? null,
@@ -1488,13 +1654,14 @@ function mapBookingToPackageCard(booking) {
     packageTitle: pkg?.title ?? null,
     description: pkg?.description ?? null,
     curriculum: joinCurricula(pkg?.curricula),
-    durationMinutes: minutesBetween(
-      schedules[0]?.start_time,
-      schedules[0]?.end_time,
-    ),
+    // مدة الجلسة الفعلية أولاً — جدول الباقة صار نوافذ أوقات (أو ساعة بلا نهاية) لا مدة جلسة
+    durationMinutes:
+      booking.attended_sessions?.[0]?.duration_min ??
+      minutesBetween(schedules[0]?.start_time, schedules[0]?.end_time) ??
+      60,
     totalSessions: total,
     usedSessions: used,
-    remainingSessions: booking.sessions_remaining ?? Math.max(total - used, 0),
+    remainingSessions: remaining,
     usagePercent: total > 0 ? Math.round((used / total) * 100) : 0,
     purchaseDate: formatDate(booking.created_at),
     expiryDate: booking.expires_at ? formatDate(booking.expires_at) : null,
@@ -1504,6 +1671,115 @@ function mapBookingToPackageCard(booking) {
     // باقة حملة مخفضة: لا كوبونات عليها (الباك يرفضها)، ولا موافقة معلم قبل الدفع
     isCampaign: pkg?.audience === "campaign",
     cancellationReason: booking.cancellation_reason ?? null,
+  };
+}
+
+/** صفوف TeacherAvailabilityTime الخام → [{ dayOfWeek, slots: [{ start, end }] }] */
+function groupAvailabilityTimes(rows) {
+  const byDay = new Map();
+  for (const row of rows ?? []) {
+    if (!byDay.has(row.day_of_week)) byDay.set(row.day_of_week, []);
+    byDay
+      .get(row.day_of_week)
+      .push({
+        start: row.start_time?.slice(0, 5),
+        end: row.end_time?.slice(0, 5),
+      });
+  }
+  return [...byDay].map(([dayOfWeek, slots]) => ({ dayOfWeek, slots }));
+}
+
+/**
+ * requested_slots وقت حائط بتوقيت الطالب وقت الطلب — startsAt (من requested_starts_at بنفس الترتيب)
+ * هو اللحظة الفعلية، فيعرضها كل طرف بتوقيت حسابه هو (المعلم بتوقيته لا بتوقيت الطالب).
+ */
+function withSlotInstants(slots, startsAt) {
+  return slots.map((slot, i) => ({ ...slot, startsAt: startsAt?.[i] ?? null }));
+}
+
+/**
+ * حالة جلسة في صفحة الطالب عند المعلم: upcoming / live / pending_payment / reschedule_pending /
+ * attended (انتهت) / missed / cancelled — نفس اشتقاق جدول الجلسات (mapSessionStatus + display_status).
+ */
+function teacherStudentSessionStatus(session) {
+  if (["expired", "cancelled"].includes(session.booking?.status))
+    return "cancelled";
+  if (session.display_status === "missed") return "missed";
+  if (session.display_status === "reschedule_pending")
+    return "reschedule_pending";
+  const status = mapSessionStatus(
+    session.status,
+    session.scheduled_at,
+    session.duration_min,
+  );
+  if (status !== "upcoming") return status;
+  if (!isSessionPaid(session)) return "pending_payment";
+  const startMs = new Date(session.scheduled_at).getTime();
+  return Number.isFinite(startMs) && startMs <= Date.now()
+    ? "live"
+    : "upcoming";
+}
+
+/** القادمة أولاً (الأقرب فالأبعد)، ثم الماضية (الأحدث فالأقدم) */
+function sortTeacherStudentSessions(sessions) {
+  const now = Date.now();
+  const time = (s) => new Date(s.scheduled_at).getTime();
+  const upcoming = sessions
+    .filter((s) => time(s) >= now)
+    .sort((a, b) => time(a) - time(b));
+  const past = sessions
+    .filter((s) => time(s) < now)
+    .sort((a, b) => time(b) - time(a));
+  return [...upcoming, ...past];
+}
+
+/** "بعد 3 أيام" / "بعد ساعتين" / "بعد 20 دقيقة" */
+function relativeFromNow(date) {
+  const diffMinutes = Math.round((date.getTime() - Date.now()) / 60000);
+  const rtf = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+  if (diffMinutes < 60) return rtf.format(diffMinutes, "minute");
+  if (diffMinutes < 24 * 60)
+    return rtf.format(Math.round(diffMinutes / 60), "hour");
+  return rtf.format(Math.round(diffMinutes / (24 * 60)), "day");
+}
+
+/** حالات الحجز المدفوع — نفس EXTENDABLE_STATUSES في BookingService */
+const PAID_BOOKING_STATUSES = ["confirmed", "active", "completed"];
+
+/** تمديد ضمن تفاصيل الحجز الأصلي (booking.extensions) */
+function mapBookingExtension(extension) {
+  return {
+    id: `booking-${extension.id}`,
+    status: extension.status,
+    sessionsTotal: extension.sessions_total ?? 0,
+    sessionsUsed: extension.sessions_used ?? 0,
+    sessionsRemaining: extension.sessions_remaining ?? 0,
+    price: Number(extension.amount_paid ?? 0),
+    holdExpiresAt: extension.hold_expires_at ?? null,
+    createdAt: extension.created_at,
+    reference: extension.reference,
+    cancellationReason: extension.cancellation_reason ?? null,
+    // المواعيد المطلوبة (وقت حائط بتوقيت الطالب) — تُعرض قبل أن تُنشأ الجلسات بموافقة المعلم
+    requestedSlots: withSlotInstants(
+      extension.requested_slots?.length
+        ? extension.requested_slots
+        : extension.requested_date
+          ? [
+              {
+                date: extension.requested_date,
+                start_time: extension.requested_start_time,
+              },
+            ]
+          : [],
+      extension.requested_starts_at,
+    ),
+    // مواعيد جلسات هذا التمديد (تُنشأ بموافقة المعلم أو بإنشائه) — للعرض في سجل التمديدات
+    sessions: (extension.attended_sessions ?? [])
+      .map((s) => ({
+        scheduledAt: s.scheduled_at,
+        durationMin: s.duration_min,
+      }))
+      .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)),
   };
 }
 
@@ -1569,6 +1845,8 @@ function mapBookingToInvoice(booking) {
     amount: Number(booking.amount_paid ?? 0),
     price: Number(booking.amount_paid ?? 0),
     packageTitle: pkg?.title ?? null,
+    // التمديد فاتورة مستقلة — شارة تميّزه عن الاشتراك الأصلي بنفس الباقة
+    isExtension: booking.parent_booking_id != null,
     packageType: pkg?.session_format ?? "individual",
     sessionsCount: booking.sessions_total ?? null,
     paymentStatus: mapPaymentStatus(booking.status),
@@ -1710,16 +1988,18 @@ export const dashboardService = {
     const paidCount = records.filter(
       (r) => mapPaymentStatus(r.status) === "paid",
     ).length;
+    // التمديد يُعرض تحت اشتراكه الأصلي لا كباقة مستقلة (يبقى في "بانتظار الدفع" أدناه)
+    const subscriptions = records.filter((r) => r.parent_booking_id == null);
     // كل اشتراك مدفوع لم يكتمل بعد (حجز confirmed/active، دورة confirmed/in_progress) — الأحدث أولاً،
     // يتنقل الطالب بينها في بطاقة "الباقات". الحجز يصير completed باستهلاك كل جلساته (syncBookingUsage)
-    const current = records
+    const current = subscriptions
       .filter((r) => ["confirmed", "active", "in_progress"].includes(r.status))
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     return {
       stats: {
         totalPaid: paidCount,
-        totalPackages: records.length,
+        totalPackages: subscriptions.length,
         learningHours: Math.round((completedMinutes / 60) * 10) / 10,
         upcomingSessionsCount: upcoming.length,
       },
@@ -1838,6 +2118,28 @@ export const dashboardService = {
       return updateMockTeacherPackage(id, payload);
     }
     const { data } = await client.put(endpoints.packages.update(id), payload);
+    return data;
+  },
+
+  /** يضبط كل الباقات الفردية على أوقات توفّر الملف الشخصي دفعة واحدة — يُرجع { updated, message } */
+  async applyAvailabilityToAllPackages() {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return { updated: 0, message: "" };
+    }
+    const { data } = await client.post(endpoints.packages.applyAvailability);
+    return { updated: data.data.updated, message: data.message };
+  },
+
+  /** أوقات باقة فردية معتمدة فقط (PUT /packages/{id}/schedules) — الحجوزات السابقة لا تتأثر */
+  async updateTeacherPackageSchedules(id, schedules) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return updateMockTeacherPackage(id, { schedules });
+    }
+    const { data } = await client.put(endpoints.packages.updateSchedules(id), {
+      schedules,
+    });
     return data;
   },
 
@@ -2065,8 +2367,13 @@ export const dashboardService = {
     const [studentRes, bookingsRes, enrollmentsRes, sessionsRes] =
       await Promise.all([
         client.get(endpoints.students.detail(id)),
-        client.get(endpoints.bookings.list, { params: { student_id: id } }),
-        client.get(endpoints.enrollments.list, { params: { student_id: id } }),
+        // بلا per_page كانت تُجلب أول 20 فقط — طالب كثير الحجوزات تضيع اشتراكاته القديمة
+        client.get(endpoints.bookings.list, {
+          params: { student_id: id, per_page: 100 },
+        }),
+        client.get(endpoints.enrollments.list, {
+          params: { student_id: id, per_page: 100 },
+        }),
         client.get(endpoints.classSessions.list, {
           params: { student_id: id, per_page: 100 },
         }),
@@ -2077,34 +2384,116 @@ export const dashboardService = {
     const enrollments = enrollmentsRes.data.data;
     const sessions = sessionsRes.data.data;
 
-    const records = [...bookings, ...enrollments].sort(
-      (a, b) => new Date(b.created_at ?? 0) - new Date(a.created_at ?? 0),
-    );
+    // الاشتراكات الفعلية فقط: مدفوعة، والتمديد ليس اشتراكاً جديداً (رصيده يُحسب أدناه). بلا أي
+    // مدفوع (طالب لم يدفع بعد) نعرض آخر طلباته كي لا تبقى الصفحة فارغة
+    const isPaidEnrollment = (e) =>
+      ["confirmed", "in_progress", "completed"].includes(e.status);
+    const byNewest = (a, b) =>
+      new Date(b.created_at ?? 0) - new Date(a.created_at ?? 0);
+    const paidRecords = [
+      ...bookings.filter(
+        (b) =>
+          b.parent_booking_id == null &&
+          PAID_BOOKING_STATUSES.includes(b.status),
+      ),
+      ...enrollments.filter(isPaidEnrollment),
+    ].sort(byNewest);
+    const records = paidRecords.length
+      ? paidRecords
+      : [
+          ...bookings.filter((b) => b.parent_booking_id == null),
+          ...enrollments,
+        ].sort(byNewest);
     const latest = records[0] ?? null;
+    const earliest = records[records.length - 1] ?? null;
     const isCourse = latest != null && "course_id" in latest;
+    const recordTitle = (r) => r.package?.title ?? r.course?.title ?? null;
 
+    // منتهية بوقتها كباقي المنصة (mapSessionStatus 'attended') — status=completed وحدها لا تُضبط إلا بإغلاق يدوي
     const completedSessions = sessions.filter(
-      (s) => s.status === "completed",
+      (s) =>
+        mapSessionStatus(s.status, s.scheduled_at, s.duration_min) ===
+        "attended",
     ).length;
-    const remainingSessions = bookings.reduce(
-      (sum, b) => sum + (b.sessions_remaining ?? 0),
-      0,
-    );
+    // رصيد الاشتراكات المدفوعة وتمديداتها المدفوعة فقط — لا المنتهي/الملغى/بانتظار الدفع
+    const remainingSessions = bookings
+      .filter((b) => PAID_BOOKING_STATUSES.includes(b.status))
+      .reduce((sum, b) => sum + (b.sessions_remaining ?? 0), 0);
+
+    // اشتراكات فردية مدفوعة يستطيع المعلم تمديدها لطالبه — نفس شروط BookingService::assertExtendable
+    // (المهلة يفحصها الباك اند). التمديد المعلَّق (بانتظار المعلم/الدفع) يمنع تمديداً جديداً.
+    const paidExtensions = (list) =>
+      list.filter((e) => PAID_BOOKING_STATUSES.includes(e.status));
+    const isPendingExtension = (b) =>
+      b.status === "pending_teacher_confirmation" ||
+      (b.status === "pending_payment" &&
+        (!b.hold_expires_at || new Date(b.hold_expires_at) > new Date()));
+    const extendableSubscriptions = bookings
+      .filter(
+        (b) =>
+          b.parent_booking_id == null &&
+          b.package?.session_format === "individual" &&
+          b.package?.audience !== "campaign" &&
+          !b.package?.is_trial &&
+          PAID_BOOKING_STATUSES.includes(b.status) &&
+          Number(b.amount_paid ?? 0) > 0 &&
+          (b.sessions_total ?? 0) > 0,
+      )
+      .map((b) => {
+        const extensions = bookings.filter((e) => e.parent_booking_id === b.id);
+        return {
+          bookingId: b.id,
+          studentId: b.student_id,
+          // لتنبيه المعلم: يختار المواعيد بتوقيته، والطالب يراها بتوقيته هو
+          studentTimezone: student.timezone ?? null,
+          packageId: b.package_id,
+          packageTitle: b.package?.title ?? null,
+          sessionsTotal: b.sessions_total,
+          // جلسات الاشتراك مع تمديداته المدفوعة — "جلسة واحدة · تمديد واحد" كانت تُفهم جلسة واحدة فقط
+          totalSessions:
+            b.sessions_total +
+            paidExtensions(extensions).reduce(
+              (sum, e) => sum + (e.sessions_total ?? 0),
+              0,
+            ),
+          pricePerSession: Number(b.amount_paid ?? 0) / b.sessions_total,
+          extensionsCount: paidExtensions(extensions).length,
+          pendingExtension: extensions.find(isPendingExtension) ?? null,
+        };
+      });
 
     return {
       id: student.id,
       studentName: student.name,
-      subject: latest?.package?.title ?? latest?.course?.title ?? null,
+      // المادة نفسها لا اسم الباقة — اسم الباقة احتياط فقط
+      subject:
+        latest?.package?.subject?.name_ar ??
+        latest?.course?.subject?.name_ar ??
+        latest?.course?.course_field?.name_ar ??
+        (latest ? recordTitle(latest) : null),
       type: isCourse ? "training" : (latest?.package?.session_format ?? null),
-      level: student.stage ?? student.academic_level ?? student.level ?? null,
-      joinDate: latest?.created_at ? formatDate(latest.created_at) : null,
-      packageTitle: latest?.package?.title ?? latest?.course?.title ?? null,
+      level: student.stage ?? null,
+      // رموز خام (bachelor/beginner) — تُترجم في الصفحة
+      academicLevel: student.academic_level ?? null,
+      trainingLevel: student.level ?? null,
+      // أول اشتراك مدفوع مع هذا المعلم (تاريخ الدفع إن وُجد)
+      joinDate: earliest
+        ? formatDate(earliest.confirmed_at ?? earliest.created_at)
+        : null,
+      // كل اشتراكات الطالب لا أحدثها فقط
+      packageTitle:
+        [...new Set(records.map(recordTitle).filter(Boolean))].join("، ") ||
+        null,
+      packagesCount: new Set(records.map(recordTitle).filter(Boolean)).size,
       completedSessions,
       remainingSessions,
-      sessions: sessions.map((session) => {
+      extendableSubscriptions,
+      sessions: sortTeacherStudentSessions(sessions).map((session) => {
         const scheduled = session.scheduled_at
           ? new Date(session.scheduled_at)
           : null;
+        // بتوقيت حساب المعلم كباقي جداول المنصة (لا توقيت الجهاز)
+        const timeZone = accountTimeZone();
         return {
           id: session.id,
           studentName: student.name,
@@ -2115,21 +2504,30 @@ export const dashboardService = {
             ? new Intl.DateTimeFormat("ar", {
                 hour: "numeric",
                 minute: "2-digit",
+                timeZone,
               }).format(scheduled)
             : null,
           duration: session.duration_min,
           day: scheduled
-            ? new Intl.DateTimeFormat("ar", { weekday: "long" }).format(
-                scheduled,
-              )
+            ? new Intl.DateTimeFormat("ar", {
+                weekday: "long",
+                timeZone,
+              }).format(scheduled)
             : null,
           date: scheduled
             ? new Intl.DateTimeFormat("ar", {
                 day: "numeric",
                 month: "long",
+                timeZone,
               }).format(scheduled)
             : null,
-          status: session.status,
+          status: teacherStudentSessionStatus(session),
+          // "بعد 3 أيام" / "بعد ساعتين" — للقادمة فقط
+          startsIn:
+            scheduled && scheduled > new Date()
+              ? relativeFromNow(scheduled)
+              : null,
+          isExtension: session.booking?.parent_booking_id != null,
         };
       }),
     };
@@ -2259,6 +2657,8 @@ export const dashboardService = {
       })),
     ]
       .filter(({ kind, record }) => isLiveSubscriptionRecord(kind, record))
+      // التمديد يُعرض داخل صفحة اشتراكه الأصلي
+      .filter(({ record }) => record.parent_booking_id == null)
       .sort(
         (a, b) => new Date(b.record.created_at) - new Date(a.record.created_at),
       );
@@ -2298,6 +2698,22 @@ export const dashboardService = {
         ...session,
         booking: session.booking ?? booking,
       }));
+      // جلسات التمديدات القائمة تُعرض مع جلسات الاشتراك الأصلي — كل جلسة بحالة حجز تمديدها
+      (booking.extensions ?? [])
+        .filter(
+          (extension) => !["expired", "cancelled"].includes(extension.status),
+        )
+        .forEach((extension) => {
+          (extension.attended_sessions ?? []).forEach((session) => {
+            sessions.push({
+              ...session,
+              booking: { ...extension, package: booking.package },
+            });
+          });
+        });
+      sessions.sort(
+        (a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at),
+      );
       return {
         package: mapBookingToPackageCard(booking),
         sessions: sessions.map(mapSessionListRow),

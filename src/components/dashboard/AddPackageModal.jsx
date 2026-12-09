@@ -37,8 +37,16 @@ function mapPackageToWizardData(pkg) {
   const curriculumIds = Array.isArray(pkg.curriculum_ids) ? pkg.curriculum_ids : (pkg.curricula ?? []).map((c) => c.id);
   const stageIds = Array.isArray(pkg.stage_ids) ? pkg.stage_ids : (pkg.stages ?? []).map((s) => s.id);
   const grades = Array.isArray(pkg.grades) ? pkg.grades : [];
+  // الباقة الفردية القديمة (أيام فقط بلا ساعات) تظهر صفوفاً بلا وقت فيُطلب إكمالها قبل الحفظ
   const schedules = (pkg.schedules ?? []).map((s) =>
-    pkg.session_format === 'individual' ? { day_of_week: s.day_of_week } : { date: s.date, start_time: s.start_time }
+    pkg.session_format === 'individual'
+      ? {
+          day_of_week: s.day_of_week,
+          type: s.type ?? (s.end_time ? 'range' : 'fixed'),
+          start_time: s.start_time?.slice(0, 5) ?? '',
+          end_time: s.end_time?.slice(0, 5) ?? '',
+        }
+      : { date: s.date, start_time: s.start_time }
   );
 
   return {

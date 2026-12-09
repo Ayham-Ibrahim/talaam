@@ -119,7 +119,7 @@ export function CampaignOffersPage() {
         )}
       </div>
 
-      <Drawer open={Boolean(selected)} onClose={() => setSelected(null)} title={t('booking.title')}>
+      <Drawer open={Boolean(selected)} onClose={() => setSelected(null)} title={t('booking.title')} size="lg">
         <BookingWidget selectedPackage={selected} bare />
       </Drawer>
     </DashboardLayout>

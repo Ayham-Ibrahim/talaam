@@ -109,6 +109,10 @@ export const endpoints = {
     createIndividual: (packageId) => `/packages/${packageId}/bookings/individual`,
     createGroup: (packageId) => `/packages/${packageId}/bookings/group`,
     createManual: (packageId) => `/packages/${packageId}/bookings/manual`,
+    // جلسات إضافية على اشتراك فردي بنفس سعر الجلسة المدفوع (حجز تمديد مربوط بالأصلي)
+    extend: (id) => `/bookings/${id}/extend`,
+    // المعلم يمدّد اشتراك طالبه بمواعيد يحددها — الطالب يُبلَّغ بطلب الدفع
+    extendForStudent: (id) => `/bookings/${id}/extend-for-student`,
     approve: (id) => `/bookings/${id}/approve`,
     reject: (id) => `/bookings/${id}/reject`,
     checkout: (id) => `/bookings/${id}/checkout`,
@@ -130,8 +134,11 @@ export const endpoints = {
     create: '/packages',
     detail: (id) => `/packages/${id}`,
     update: (id) => `/packages/${id}`,
+    updateSchedules: (id) => `/packages/${id}/schedules`,
+    applyAvailability: '/packages/apply-availability',
     submit: (id) => `/packages/${id}/submit`,
     busySlots: (id) => `/packages/${id}/busy-slots`,
+    availableSlots: (id) => `/packages/${id}/available-slots`,
   },
   supportPackages: {
     list: '/support-packages',

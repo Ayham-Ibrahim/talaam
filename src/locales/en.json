@@ -47,7 +47,7 @@
     "pickTimeFirst": "Pick the session time first",
     "sendCode": "Send verification code",
     "confirm": "Confirm booking",
-    "success": "Your request was sent to the teacher — we will email you the reply and the session link"
+    "success": "Your free session is confirmed — we will email you its time and the join link"
   },
   "imageCrop": {
     "title": "Crop photo",
@@ -143,25 +143,33 @@
       },
       {
         "no": "04",
-        "title": "Choose a Package and Send a Booking Request",
+        "title": "Choose a Package and Your Times",
         "items": [
           "Choose an individual or group package from the teacher's profile",
-          "For individual packages, pick the day and time from the teacher's availability (in half-hour slots)",
-          "Enter a discount code if you have one before sending the request"
+          "For individual packages, pick a time for each session from the available times the teacher has set",
+          "Enter a discount code if you have one before booking"
         ]
       },
       {
         "no": "05",
+        "title": "Instant Booking, Direct Contact",
+        "items": [
+          "Your times are booked instantly — no waiting for the teacher's approval",
+          "Have a question before or after booking? Message the teacher directly from their profile",
+          "The teacher is notified as soon as your booking is confirmed"
+        ]
+      },
+      {
+        "no": "06",
         "title": "Complete Payment Securely",
         "items": [
-          "For individual packages: you're asked to complete payment after the teacher approves your request, through a secure gateway within a set window",
-          "For group packages: you go straight to payment as soon as you send the request, with no teacher approval wait",
+          "After picking your times you go straight to a secure payment gateway, and your times stay reserved during the payment window",
           "If payment isn't completed in time, the booking is cancelled automatically and you can try again",
           "Review all your payments and invoices anytime from the \"Invoices\" page in your dashboard"
         ]
       },
       {
-        "no": "06",
+        "no": "07",
         "title": "Attend Your Sessions",
         "items": [
           "Track all your upcoming sessions from the calendar and the \"Sessions\" page",
@@ -330,7 +338,7 @@
     "storyP1": "Every student has felt this: sitting alone in front of a lesson that just won't click, reading it again and again while the clock keeps moving and the worry grows faster than any understanding. And every parent has felt the same worry from the other side — searching for a teacher who actually understands their child, not just a name on a long list, trying one teacher after another, losing time and money, left with one question hanging over everything: who will actually reach my child?",
     "storyP2": "Ta'alam was born from that exact pain. We didn't want to be one more platform that lists teacher names and leaves the choice to luck. We wanted a place where every parent can trust their child is in genuinely reliable hands, and every student finally feels that someone understood them and stayed patient until the idea landed.",
     "manifestoTitle": "We're not like any other platform",
-    "manifestoText": "We don't just list teacher names and leave your choice to luck. Every teacher goes through a real document review before ever appearing to a student, and no booking is confirmed until your teacher personally approves your time — no surprises, no waiting without an answer.",
+    "manifestoText": "We don't just list teacher names and leave your choice to luck. Every teacher goes through a real document review before ever appearing to a student, and you see your teacher's real availability and book instantly, with a direct line to message them whenever you need — no surprises, no waiting without an answer.",
     "differenceTitle": "The Real Difference",
     "differenceSubtitle": "Not slogans — these are actual details you'll find inside the platform, not just on a marketing page",
     "differenceThemLabel": "On other platforms",
@@ -341,8 +349,8 @@
         "us": "Real verification through 3 required documents — proof of identity, an academic certificate, and proof of experience — manually reviewed by a dedicated team before any teacher appears to students"
       },
       {
-        "them": "You book and pay instantly, then find out the time doesn't actually work for your teacher",
-        "us": "Your booking isn't confirmed and you're never asked to pay until your teacher personally approves your time"
+        "them": "You send a request and wait for the teacher to reply, only to have your time declined",
+        "us": "You see the times your teacher actually has free and book and pay instantly — and can message them before booking if needed"
       },
       {
         "them": "Academic support and private tutoring are one blurry, undefined mix",
@@ -674,6 +682,13 @@
   },
   "booking": {
     "title": "Book Your Session",
+    "bookNow": "Book now",
+    "instantConfirmed": "Your booking is confirmed — you'll find the sessions in your schedule",
+    "instantBookingNotice": "Instant booking: the times you pick are reserved for you right away, no teacher approval needed",
+    "contactTeacherHint": "Have a question about level or curriculum, or need a time that isn't shown? You can message the teacher before or after booking.",
+    "contactTeacher": "Message the teacher",
+    "noSlotsThisMonth": "No available times this month — try next month or message the teacher",
+    "minNoticeHint": "Sessions must be booked at least {hours} hours in advance",
     "howToBookVideo": "Watch: how to book your session",
     "howToPayVideo": "Watch: how to pay",
     "courseOwnConflictWarning": "Heads up: some of this course's sessions overlap other sessions you already have. You can still enroll, but you won't be able to attend both sessions at the same time.",

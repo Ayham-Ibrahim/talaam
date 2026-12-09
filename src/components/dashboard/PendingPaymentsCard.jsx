@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Clock, CreditCard, TicketPercent } from 'lucide-react';
+import { AlertCircle, Clock, CreditCard, Eye, TicketPercent } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/queryKeys';
 import { ApiErrorList, Avatar } from '@/components/ui';
 import { PolicyNotice } from '@/components/common/PolicyNotice';
+import { ExtensionDetailsModal } from '@/components/dashboard/ExtensionDetailsModal';
 import { useApplyBookingCoupon, useCheckoutBooking } from '@/hooks/useBooking';
 import { useApplyEnrollmentCoupon, useCheckoutEnrollment } from '@/hooks/useEnrollment';
 import { formatPrice } from '@/lib/currency';
@@ -61,6 +62,7 @@ export function PendingPaymentRow({ pkg }) {
   const queryClient = useQueryClient();
   const currency = useCurrencyStore((s) => s.currency);
   const [couponCode, setCouponCode] = useState('');
+  const [showExtensionDetails, setShowExtensionDetails] = useState(false);
   const { isRedirecting, goToCheckout } = useCheckoutRedirect();
 
   // id بصيغة booking-12 / enrollment-12 — نفس منطق صفحة تفاصيل الباقة
@@ -72,7 +74,7 @@ export function PendingPaymentRow({ pkg }) {
   const checkout = kind === 'enrollment' ? checkoutEnrollment : checkoutBooking;
   const applyCoupon = kind === 'enrollment' ? applyEnrollmentCoupon : applyBookingCoupon;
   // باقة الحملة يرفض الباك الكوبونات عليها
-  const canApplyCoupon = !pkg.isCampaign && !pkg.hasCoupon;
+  const canApplyCoupon = !pkg.isCampaign && !pkg.hasCoupon && !pkg.isExtension;
 
   const handleApplyCoupon = () => {
     const code = couponCode.trim();
@@ -105,7 +107,14 @@ export function PendingPaymentRow({ pkg }) {
         <div className="flex items-center gap-3">
           <Avatar name={pkg.teacherName} src={pkg.teacherAvatar} size="sm" className="!h-[42px] !w-[42px]" />
           <div className="text-right">
-            <div className="font-bold text-ink">{pkg.packageTitle}</div>
+            <div className="flex items-center gap-2 font-bold text-ink">
+              {pkg.packageTitle}
+              {pkg.isExtension && (
+                <span className="rounded-pill bg-primary-light px-2 py-0.5 text-xs font-bold text-primary">
+                  {t('dashboard.myPackages.extensionBadge')}
+                </span>
+              )}
+            </div>
             <div className="text-sm text-ink-soft">
               {[pkg.teacherName, pkg.subject].filter(Boolean).join(' • ')}
             </div>
@@ -135,6 +144,16 @@ export function PendingPaymentRow({ pkg }) {
               )}
             </div>
           )}
+          {pkg.extension && (
+            <button
+              type="button"
+              onClick={() => setShowExtensionDetails(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-primary/30 bg-white px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/5"
+            >
+              <Eye size={16} />
+              {t('dashboard.myPackages.extensionDetailsButton')}
+            </button>
+          )}
           <button
             type="button"
             disabled={checkout.isPending || isRedirecting}
@@ -146,6 +165,33 @@ export function PendingPaymentRow({ pkg }) {
           </button>
         </div>
       </div>
+
+      {/* نفس نافذة سجل التمديدات في صفحة الاشتراك — التمديد هنا دائماً بانتظار الدفع */}
+      {showExtensionDetails && pkg.extension && (
+        <ExtensionDetailsModal
+          title={pkg.packageTitle}
+          extension={{
+            id: pkg.id,
+            status: 'pending_payment',
+            sessionsTotal: pkg.extension.sessionsCount,
+            price: pkg.price,
+            createdAt: pkg.extension.createdAt,
+            reference: pkg.extension.reference,
+            holdExpiresAt: pkg.holdExpiresAt,
+            sessions: pkg.extension.sessions,
+            requestedSlots: [],
+            cancellationReason: null,
+          }}
+          sessionsLabel={
+            pkg.extension.sessionsCount === 1
+              ? t('dashboard.myPackages.sessionsWordOne')
+              : pkg.extension.sessionsCount === 2
+                ? t('dashboard.myPackages.sessionsWordTwo')
+                : `${pkg.extension.sessionsCount} ${t(pkg.extension.sessionsCount <= 10 ? 'dashboard.myPackages.sessionsWordFew' : 'dashboard.myPackages.sessionsWordMany')}`
+          }
+          onClose={() => setShowExtensionDetails(false)}
+        />
+      )}
 
       {canApplyCoupon && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
