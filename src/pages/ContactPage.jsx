@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { faqJsonLd } from "@/lib/seo";
@@ -8,13 +8,41 @@ import { Card, ApiErrorList } from "@/components/ui";
 import { FaqSection } from "@/components/common/FaqAccordion";
 import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
 import { useAuth } from "@/hooks/useAuth";
-import { useCreateComplaint, useCreateGuestComplaint } from "@/hooks/useComplaint";
+import {
+  useCreateComplaint,
+  useCreateGuestComplaint,
+} from "@/hooks/useComplaint";
 import { useContactInfo, usePageContentText } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
-import { PHONE_PATTERN, sanitizeName, validateEmail, validateName } from "@/lib/accountFormValidation";
+import {
+  PHONE_PATTERN,
+  sanitizeName,
+  validateEmail,
+  validateName,
+} from "@/lib/accountFormValidation";
 
-const INFO_ICONS = { email: Mail, phone: Phone, address: MapPin };
+// بيانات التواصل الرسمية — Static مؤقتاً، سيتم ربطها بالـ API لاحقاً
 
+const CONTACT_INFO = {
+  email: "taalam@t3allem.com",
+  phone: "+971 50 537 4076",
+  whatsapp: "+971 52 942 6077",
+  address:
+    "SPC Free Zone, E311, Sheikh Mohammed Bin Zayed Rd, Al Zahia, Sharjah, U.A.E",
+};
+
+const MAP_ADDRESS = encodeURIComponent(CONTACT_INFO.address);
+
+const GOOGLE_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${MAP_ADDRESS}`;
+
+const GOOGLE_MAPS_EMBED_URL = `https://www.google.com/maps?q=${MAP_ADDRESS}&output=embed`;
+
+const INFO_ICONS = {
+  email: Mail,
+  phone: Phone,
+  whatsapp: MessageCircle,
+  address: MapPin,
+};
 // أسئلة شائعة افتراضية — نفس النصوص الموجودة كـdefaultValue بـpageContentFields.js
 // (صفحة "contact")، الأدمن يعدّلها من لوحة محتوى الصفحات الثابتة
 const DEFAULT_FAQS = [
@@ -25,11 +53,13 @@ const DEFAULT_FAQS = [
   },
   {
     question: "خلال كم تحصل على رد على شكوى أو استفسار؟",
-    answer: "يراجع فريق الدعم الرسائل والشكاوى خلال وقت قصير في أيام العمل، وتصلك إشعارات بأي تحديث على طلبك.",
+    answer:
+      "يراجع فريق الدعم الرسائل والشكاوى خلال وقت قصير في أيام العمل، وتصلك إشعارات بأي تحديث على طلبك.",
   },
   {
     question: "هل يمكنني التواصل دون إنشاء حساب؟",
-    answer: "نعم، يمكن لأي زائر إرسال استفسار عام عبر نموذج التواصل أدناه بلا حاجة لتسجيل الدخول.",
+    answer:
+      "نعم، يمكن لأي زائر إرسال استفسار عام عبر نموذج التواصل أدناه بلا حاجة لتسجيل الدخول.",
   },
 ];
 
@@ -55,7 +85,12 @@ const MESSAGE_MAX_LENGTH = 500;
 /** validateName/validateEmail return 'required' | 'tooLong' | 'invalid' | null — same convention as AddStudentAccountModal.jsx */
 function fieldErrorKey(prefix, validationResult) {
   if (!validationResult) return null;
-  const suffix = validationResult === "tooLong" ? "TooLong" : validationResult === "required" ? "Required" : "Invalid";
+  const suffix =
+    validationResult === "tooLong"
+      ? "TooLong"
+      : validationResult === "required"
+        ? "Required"
+        : "Invalid";
   return `contact.${prefix}${suffix}`;
 }
 
@@ -82,11 +117,24 @@ function ComplaintForm() {
   const trimmedMessage = message.trim();
   const messageMissing = trimmedMessage === "";
   const messageTooLong = trimmedMessage.length > MESSAGE_MAX_LENGTH;
-  const isValid = !nameValidation && !emailValidation && !categoryMissing && !messageMissing && !messageTooLong;
+  const isValid =
+    !nameValidation &&
+    !emailValidation &&
+    !categoryMissing &&
+    !messageMissing &&
+    !messageTooLong;
 
   const nameErrorKey = touched ? fieldErrorKey("name", nameValidation) : null;
-  const emailErrorKey = touched ? fieldErrorKey("email", emailValidation) : null;
-  const messageErrorKey = touched ? (messageMissing ? "contact.messageRequired" : messageTooLong ? "contact.messageTooLong" : null) : null;
+  const emailErrorKey = touched
+    ? fieldErrorKey("email", emailValidation)
+    : null;
+  const messageErrorKey = touched
+    ? messageMissing
+      ? "contact.messageRequired"
+      : messageTooLong
+        ? "contact.messageTooLong"
+        : null
+    : null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -107,7 +155,7 @@ function ComplaintForm() {
           setTouched(false);
           setSuccess(true);
         },
-      }
+      },
     );
   };
 
@@ -118,25 +166,35 @@ function ComplaintForm() {
           {t("contact.success")}
         </div>
       )}
-      {createComplaint.isError && <ApiErrorList error={createComplaint.error} className="mb-1" />}
+      {createComplaint.isError && (
+        <ApiErrorList error={createComplaint.error} className="mb-1" />
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-start">
-          <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.name")}</span>
+          <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+            {t("contact.fields.name")}
+          </span>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(sanitizeName(e.target.value))}
             placeholder={t("contact.fields.namePlaceholder")}
             className={`rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
-              nameErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+              nameErrorKey
+                ? "border-accent-pink"
+                : "border-[#E3E3E3] focus:border-[#4B6898]"
             }`}
           />
-          {nameErrorKey && <span className="text-xs text-accent-pink">{t(nameErrorKey)}</span>}
+          {nameErrorKey && (
+            <span className="text-xs text-accent-pink">{t(nameErrorKey)}</span>
+          )}
         </label>
 
         <label className="flex flex-col gap-1 text-start">
-          <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.email")}</span>
+          <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+            {t("contact.fields.email")}
+          </span>
           <input
             type="email"
             dir="ltr"
@@ -144,19 +202,28 @@ function ComplaintForm() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t("contact.fields.emailPlaceholder")}
             className={`rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
-              emailErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+              emailErrorKey
+                ? "border-accent-pink"
+                : "border-[#E3E3E3] focus:border-[#4B6898]"
             }`}
           />
-          {emailErrorKey && <span className="text-xs text-accent-pink">{t(emailErrorKey)}</span>}
+          {emailErrorKey && (
+            <span className="text-xs text-accent-pink">{t(emailErrorKey)}</span>
+          )}
         </label>
       </div>
 
       <label className="flex flex-col gap-1 text-start">
-        <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.categoryLabel")}</span>
+        <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+          {t("contact.categoryLabel")}
+        </span>
         <SmoothSelect
           value={category}
           onChange={setCategory}
-          options={CATEGORY_KEYS.map((key) => ({ value: key, label: t(`contact.categories.${key}`) }))}
+          options={CATEGORY_KEYS.map((key) => ({
+            value: key,
+            label: t(`contact.categories.${key}`),
+          }))}
           placeholder={t("contact.categoryPlaceholder")}
           error={touched && categoryMissing}
           errorMessage={t("contact.categoryRequired")}
@@ -165,8 +232,12 @@ function ComplaintForm() {
 
       <label className="flex flex-col gap-1 text-start">
         <div className="flex items-center justify-between">
-          <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.message")}</span>
-          <span className={`font-cairo text-xs ${messageTooLong ? "text-accent-pink" : "text-ink-soft"}`}>
+          <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+            {t("contact.fields.message")}
+          </span>
+          <span
+            className={`font-cairo text-xs ${messageTooLong ? "text-accent-pink" : "text-ink-soft"}`}
+          >
             {trimmedMessage.length}/{MESSAGE_MAX_LENGTH}
           </span>
         </div>
@@ -177,10 +248,14 @@ function ComplaintForm() {
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t("contact.fields.messagePlaceholder")}
           className={`resize-none rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
-            messageErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+            messageErrorKey
+              ? "border-accent-pink"
+              : "border-[#E3E3E3] focus:border-[#4B6898]"
           }`}
         />
-        {messageErrorKey && <span className="text-xs text-accent-pink">{t(messageErrorKey)}</span>}
+        {messageErrorKey && (
+          <span className="text-xs text-accent-pink">{t(messageErrorKey)}</span>
+        )}
       </label>
 
       <button
@@ -188,7 +263,9 @@ function ComplaintForm() {
         disabled={createComplaint.isPending}
         className="rounded-lg bg-[#4B6898] py-3 font-cairo text-sm text-white transition-colors hover:bg-[#3d5680] disabled:opacity-50"
       >
-        {createComplaint.isPending ? t("contact.submitting") : t("contact.submit")}
+        {createComplaint.isPending
+          ? t("contact.submitting")
+          : t("contact.submit")}
       </button>
     </form>
   );
@@ -215,10 +292,27 @@ function GuestComplaintForm() {
   const trimmedMessage = message.trim();
   const messageMissing = trimmedMessage === "";
   const messageTooLong = trimmedMessage.length > MESSAGE_MAX_LENGTH;
-  const isValid = !phoneMissing && !phoneInvalid && !categoryMissing && !messageMissing && !messageTooLong;
+  const isValid =
+    !phoneMissing &&
+    !phoneInvalid &&
+    !categoryMissing &&
+    !messageMissing &&
+    !messageTooLong;
 
-  const phoneErrorKey = touched ? (phoneMissing ? "contact.phoneRequired" : phoneInvalid ? "contact.phoneInvalid" : null) : null;
-  const messageErrorKey = touched ? (messageMissing ? "contact.messageRequired" : messageTooLong ? "contact.messageTooLong" : null) : null;
+  const phoneErrorKey = touched
+    ? phoneMissing
+      ? "contact.phoneRequired"
+      : phoneInvalid
+        ? "contact.phoneInvalid"
+        : null
+    : null;
+  const messageErrorKey = touched
+    ? messageMissing
+      ? "contact.messageRequired"
+      : messageTooLong
+        ? "contact.messageTooLong"
+        : null
+    : null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -235,23 +329,29 @@ function GuestComplaintForm() {
           setTouched(false);
           setSuccess(true);
         },
-      }
+      },
     );
   };
 
   return (
     <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
-      <p className="font-cairo text-xs text-ink-soft">{t("contact.guestHint")}</p>
+      <p className="font-cairo text-xs text-ink-soft">
+        {t("contact.guestHint")}
+      </p>
 
       {success && (
         <div className="rounded-lg bg-success-light px-4 py-3 text-sm font-medium text-success">
           {t("contact.success")}
         </div>
       )}
-      {createGuestComplaint.isError && <ApiErrorList error={createGuestComplaint.error} className="mb-1" />}
+      {createGuestComplaint.isError && (
+        <ApiErrorList error={createGuestComplaint.error} className="mb-1" />
+      )}
 
       <label className="flex flex-col gap-1 text-start">
-        <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.phone")}</span>
+        <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+          {t("contact.fields.phone")}
+        </span>
         <input
           type="tel"
           dir="ltr"
@@ -259,18 +359,27 @@ function GuestComplaintForm() {
           onChange={(e) => setPhone(e.target.value)}
           placeholder={t("contact.fields.phonePlaceholder")}
           className={`rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
-            phoneErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+            phoneErrorKey
+              ? "border-accent-pink"
+              : "border-[#E3E3E3] focus:border-[#4B6898]"
           }`}
         />
-        {phoneErrorKey && <span className="text-xs text-accent-pink">{t(phoneErrorKey)}</span>}
+        {phoneErrorKey && (
+          <span className="text-xs text-accent-pink">{t(phoneErrorKey)}</span>
+        )}
       </label>
 
       <label className="flex flex-col gap-1 text-start">
-        <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.guestCategoryLabel")}</span>
+        <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+          {t("contact.guestCategoryLabel")}
+        </span>
         <SmoothSelect
           value={category}
           onChange={setCategory}
-          options={GUEST_CATEGORY_KEYS.map((key) => ({ value: key, label: t(`contact.guestCategories.${key}`) }))}
+          options={GUEST_CATEGORY_KEYS.map((key) => ({
+            value: key,
+            label: t(`contact.guestCategories.${key}`),
+          }))}
           placeholder={t("contact.guestCategoryPlaceholder")}
           error={touched && categoryMissing}
           errorMessage={t("contact.guestCategoryRequired")}
@@ -279,8 +388,12 @@ function GuestComplaintForm() {
 
       <label className="flex flex-col gap-1 text-start">
         <div className="flex items-center justify-between">
-          <span className="font-cairo text-sm font-semibold text-[#4B6898]">{t("contact.fields.message")}</span>
-          <span className={`font-cairo text-xs ${messageTooLong ? "text-accent-pink" : "text-ink-soft"}`}>
+          <span className="font-cairo text-sm font-semibold text-[#4B6898]">
+            {t("contact.fields.message")}
+          </span>
+          <span
+            className={`font-cairo text-xs ${messageTooLong ? "text-accent-pink" : "text-ink-soft"}`}
+          >
             {trimmedMessage.length}/{MESSAGE_MAX_LENGTH}
           </span>
         </div>
@@ -291,10 +404,14 @@ function GuestComplaintForm() {
           onChange={(e) => setMessage(e.target.value)}
           placeholder={t("contact.fields.messagePlaceholder")}
           className={`resize-none rounded-lg border px-3 py-3 text-start font-cairo text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
-            messageErrorKey ? "border-accent-pink" : "border-[#E3E3E3] focus:border-[#4B6898]"
+            messageErrorKey
+              ? "border-accent-pink"
+              : "border-[#E3E3E3] focus:border-[#4B6898]"
           }`}
         />
-        {messageErrorKey && <span className="text-xs text-accent-pink">{t(messageErrorKey)}</span>}
+        {messageErrorKey && (
+          <span className="text-xs text-accent-pink">{t(messageErrorKey)}</span>
+        )}
       </label>
 
       <button
@@ -302,7 +419,9 @@ function GuestComplaintForm() {
         disabled={createGuestComplaint.isPending}
         className="rounded-lg bg-[#4B6898] py-3 font-cairo text-sm text-white transition-colors hover:bg-[#3d5680] disabled:opacity-50"
       >
-        {createGuestComplaint.isPending ? t("contact.submitting") : t("contact.submit")}
+        {createGuestComplaint.isPending
+          ? t("contact.submitting")
+          : t("contact.submit")}
       </button>
     </form>
   );
@@ -314,17 +433,31 @@ export function ContactPage() {
   const canFileComplaint = user?.role === "student" || user?.role === "teacher";
   // البريد والعنوان يُعدَّلان من لوحة الأدمن (إعدادات التواصل) — القيمة بـ ar.json/en.json
   // تبقى فقط كاحتياط قبل اكتمال الجلب أو عند فشل الطلب؛ رقم الهاتف ثابت بالترجمة كما كان.
-  const { data: contactInfo } = useContactInfo();
-  const info = t("contact.info").map((item) => {
-    if (item.key === "email" && contactInfo?.email) return { ...item, value: contactInfo.email };
-    if (item.key === "address" && contactInfo?.address) return { ...item, value: contactInfo.address };
-    return item;
-  });
-
+  // const { data: contactInfo } = useContactInfo();
+  // const info = t("contact.info").map((item) => {
+  //   if (item.key === "email" && contactInfo?.email)
+  //     return { ...item, value: contactInfo.email };
+  //   if (item.key === "address" && contactInfo?.address)
+  //     return { ...item, value: contactInfo.address };
+  //   return item;
+  // });
+  const info = [
+    ...t("contact.info").map((item) => ({
+      ...item,
+      value: CONTACT_INFO[item.key] ?? item.value,
+    })),
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      value: CONTACT_INFO.whatsapp,
+    },
+  ];
   // نص الهيرو + الأسئلة الشائعة قابلان للتعديل من لوحة الأدمن (محتوى الصفحات
   // الثابتة → صفحة تواصل معنا) — فاضٍ = النص الافتراضي كما هو
   const content = usePageContentText("contact");
-  const faqs = (content("faqs", DEFAULT_FAQS) || []).filter((faq) => faq.question && faq.answer);
+  const faqs = (content("faqs", DEFAULT_FAQS) || []).filter(
+    (faq) => faq.question && faq.answer,
+  );
 
   return (
     <PageContainer>
@@ -387,9 +520,48 @@ export function ContactPage() {
                   <h3 className="mb-1 font-cairo text-xl font-bold text-[#4B6898]">
                     {item.label}
                   </h3>
-                  <p className="font-cairo text-base text-ink" dir="ltr">
-                    {item.value}
-                  </p>
+
+                  {item.key === "email" ? (
+                    <a
+                      href={`mailto:${CONTACT_INFO.email}`}
+                      className="font-cairo text-base text-ink transition-colors hover:text-[#4B6898]"
+                      dir="ltr"
+                    >
+                      {item.value}
+                    </a>
+                  ) : item.key === "phone" ? (
+                    <a
+                      href={`tel:${CONTACT_INFO.phone.replace(/\s/g, "")}`}
+                      className="font-cairo text-base text-ink transition-colors hover:text-[#4B6898]"
+                      dir="ltr"
+                    >
+                      {item.value}
+                    </a>
+                  ) : item.key === "whatsapp" ? (
+                    <a
+                      href={`https://wa.me/${CONTACT_INFO.whatsapp.replace(/\D/g, "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-cairo text-base text-ink transition-colors hover:text-[#4B6898]"
+                      dir="ltr"
+                    >
+                      {item.value}
+                    </a>
+                  ) : item.key === "address" ? (
+                    <a
+                      href={GOOGLE_MAPS_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-cairo text-sm leading-7 text-ink transition-colors hover:text-[#4B6898]"
+                      dir="ltr"
+                    >
+                      {item.value}
+                    </a>
+                  ) : (
+                    <p className="font-cairo text-base text-ink" dir="ltr">
+                      {item.value}
+                    </p>
+                  )}
                 </div>
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#EDF0F5]">
                   <Icon size={28} className="text-[#4B6898]" />
@@ -412,6 +584,77 @@ export function ContactPage() {
 
           {canFileComplaint ? <ComplaintForm /> : <GuestComplaintForm />}
         </Card>
+      </section>
+
+      {/* Google Maps Location */}
+      <section className="container-app mt-10 mb-14">
+        <div className="mb-5 text-start">
+          <h2 className="flex items-center gap-2 font-cairo text-2xl font-bold text-[#4B6898]">
+            <MapPin size={25} />
+            موقعنا
+          </h2>
+
+          <p className="mt-2 font-cairo text-sm leading-7 text-ink-soft">
+            SPC Free Zone, E311, Sheikh Mohammed Bin Zayed Rd, Al Zahia,
+            Sharjah, U.A.E
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-[24px] border border-[#DCE3EF] bg-[#EDF0F5] shadow-[0_4px_20px_rgba(36,55,87,0.10)]">
+          {/* Map Header */}
+          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#243757] to-[#4B6898] px-5 py-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15">
+                <MapPin size={22} className="text-white" />
+              </div>
+
+              <div>
+                <h3 className="font-cairo text-sm font-bold text-white">
+                  TAALAM Platform
+                </h3>
+                <p className="font-cairo text-xs text-white/75">
+                  SPC Free Zone, E311, Sheikh Mohammed Bin Zayed Rd, Al Zahia,
+                  Sharjah, U.A.E
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={GOOGLE_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg bg-white px-4 py-2 font-cairo text-xs font-bold text-[#243757] transition-colors hover:bg-[#EDF0F5]"
+            >
+              افتح الخريطة
+            </a>
+          </div>
+
+          {/* Google Map */}
+          <div className="relative h-[320px] w-full md:h-[430px]">
+            <iframe
+              src={GOOGLE_MAPS_EMBED_URL}
+              title="TAALAM Location - SPC Free Zone Sharjah"
+              width="100%"
+              height="100%"
+              style={{ border: 0 }}
+              loading="lazy"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-full w-full [filter:grayscale(0.65)_saturate(0.7)_hue-rotate(175deg)_contrast(0.95)]"
+            />
+          </div>
+
+          {/* Map Footer */}
+          <a
+            href={GOOGLE_MAPS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 bg-[#EDF0F5] px-4 py-4 font-cairo text-sm font-semibold text-[#4B6898] transition-colors hover:bg-[#DCE3EF]"
+          >
+            <MapPin size={18} />
+            احصل على الاتجاهات للوصول إلينا
+          </a>
+        </div>
       </section>
 
       <FaqSection title={t("contact.faqTitle")} faqs={faqs} />

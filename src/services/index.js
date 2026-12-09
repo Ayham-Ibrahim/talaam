@@ -807,7 +807,7 @@ export const metaService = {
   async getContactInfo() {
     if (config.useMocks) {
       await mockDelay(200);
-      return { email: 'taalam@t3allem.com', address: 'Sharjah Freezone' };
+      return { email: 'taalam@t3allem.com', address: 'SPC Free Zone, E311, Sheikh Mohammed Bin Zayed Rd, Al Zahia, Sharjah, U.A.E' };
     }
     const { data } = await client.get(endpoints.meta.contactInfo);
     return data.data;
