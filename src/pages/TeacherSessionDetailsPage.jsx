@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, BookOpen, CalendarClock, Clock, Users, Video } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarClock, Clock, FileText, PlayCircle, Users, Video } from 'lucide-react';
 import { CopyRatingLinkButton } from '@/components/dashboard/CopyRatingLinkButton';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -190,6 +190,41 @@ export function TeacherSessionDetailsPage() {
           )}
 
           <SessionAttachmentsPanel sessionId={session.id} />
+
+          {(session.recording_url || session.bbb_report_urls?.length > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-5 shadow-card">
+              <div className="text-right">
+                <h3 className="text-sm font-bold text-ink">{t('dashboard.teacherSessions.recordingsTitle')}</h3>
+                <p className="mt-0.5 text-xs text-ink-soft">{t('dashboard.teacherSessions.recordingsHint')}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {session.recording_url && (
+                  <a
+                    href={session.recording_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-[#EDF0F5] px-4 py-2 text-xs font-medium text-primary hover:bg-primary/10"
+                  >
+                    <PlayCircle size={14} />
+                    {t('dashboard.teacherSessions.recording')}
+                  </a>
+                )}
+                {(session.bbb_report_urls ?? []).map((url, idx, urls) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-[#EDF0F5] px-4 py-2 text-xs font-medium text-primary hover:bg-primary/10"
+                  >
+                    <FileText size={14} />
+                    {t('dashboard.teacherSessions.attendanceReport')}
+                    {urls.length > 1 ? ` ${idx + 1}` : ''}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
           {canShareRating && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2F2F7] bg-white p-5 shadow-card">

@@ -1560,7 +1560,11 @@
       "ratingLinkHint": "أُرسل هذا الرابط للطالب تلقائياً عند دخولكما الجلسة — يمكنك نسخه وإرساله له بنفسك أيضاً",
       "copyRatingLink": "نسخ رابط التقييم",
       "ratingLinkCopied": "تم النسخ",
-      "copyRatingLinkFallback": "انسخ رابط التقييم:"
+      "copyRatingLinkFallback": "انسخ رابط التقييم:",
+      "recording": "التسجيل",
+      "attendanceReport": "تقرير الحضور",
+      "recordingsTitle": "التسجيل وتقارير الحضور",
+      "recordingsHint": "تظهر بعد انتهاء الجلسة ومعالجة تسجيلها"
     },
     "teacherStudents": {
       "training": "طلاب الباقات التدريبية",
