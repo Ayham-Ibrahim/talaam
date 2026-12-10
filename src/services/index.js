@@ -2143,6 +2143,22 @@ export const dashboardService = {
     return data;
   },
 
+  /**
+   * باقة معتمدة (PUT /packages/{id}/details): العنوان/الوصف/عدد الجلسات فوراً، والسعر الجديد
+   * يُحفظ كـ pending_teacher_price بانتظار موافقة الإدارة — يُرجع { data, message }
+   */
+  async updateApprovedTeacherPackage(id, payload) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return updateMockTeacherPackage(id, payload);
+    }
+    const { data } = await client.put(
+      endpoints.packages.updateDetails(id),
+      payload,
+    );
+    return data;
+  },
+
   /** draft → pending_approval — a deliberate separate call from creation (see ب-4) */
   async submitTeacherPackage(id) {
     if (config.useMocks) {

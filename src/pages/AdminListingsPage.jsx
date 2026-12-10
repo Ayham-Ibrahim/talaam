@@ -12,7 +12,12 @@ import { useAdminListings } from "@/hooks/useAdminListings";
 import { useT } from "@/hooks/useT";
 
 const PAGE_SIZE = 6;
-const DEFAULT_FILTERS = { kind: "", status: "", q: "" };
+const DEFAULT_FILTERS = {
+  kind: "",
+  status: "",
+  q: "",
+  pendingPriceChange: false,
+};
 
 export function AdminListingsPage() {
   const t = useT();

@@ -45,6 +45,11 @@ export function AdminListingsTable({ listings }) {
                 {listing.studentPrice != null && (
                   <div className="text-xs text-price">{formatPrice(listing.studentPrice)}</div>
                 )}
+                {listing.pendingTeacherPrice != null && (
+                  <div className="mt-1 text-xs font-medium text-[#FF8D28]">
+                    {t('dashboard.adminListings.pendingPriceBadge')}: {formatPrice(listing.pendingTeacherPrice)}
+                  </div>
+                )}
               </td>
               <td className="px-4 py-4 text-right">
                 <ListingStatusBadge status={listing.status} />

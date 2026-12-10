@@ -1,0 +1,208 @@
+import { useEffect, useState } from 'react';
+import { Info, Pencil, X } from 'lucide-react';
+import { ApiErrorList, Skeleton } from '@/components/ui';
+import { GroupSessionDatesPicker } from './GroupSessionDatesPicker';
+import { useTeacherPackage, useUpdateApprovedTeacherPackage } from '@/hooks/useDashboard';
+import { useT } from '@/hooks/useT';
+
+const inputClass = (hasError) =>
+  `w-full rounded-lg border bg-white px-3 py-3 text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
+    hasError ? 'border-accent-pink' : 'border-[#E3E3E3] focus:border-primary'
+  }`;
+
+/**
+ * تعديل باقة معتمدة (PUT /packages/{id}/details) — يُرسل ما تغيّر فقط. العنوان والوصف وعدد
+ * الجلسات تسري فوراً، والسعر الجديد ينتظر موافقة الإدارة وتبقى الباقة بسعرها الحالي حتى ذلك.
+ * المجانية: العنوان والوصف فقط. الجماعية: تغيير عدد الجلسات يتطلب تواريخ جديدة، والباك يرفضه
+ * إن كان عليها أي حجز (جلساتها مشتركة بين المنضمين).
+ */
+export function EditApprovedPackageModal({ packageId, onClose }) {
+  const t = useT();
+  const { data: pkg, isLoading } = useTeacherPackage(packageId);
+  const update = useUpdateApprovedTeacherPackage();
+  const [form, setForm] = useState(null);
+  const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    if (pkg && form === null) {
+      setForm({
+        title: pkg.title ?? '',
+        description: pkg.description ?? '',
+        // طلب سعر معلّق يظهر في الحقل كي يعدّله المعلم أو يعيده للسعر الحالي فيُلغى الطلب
+        teacher_price: String(pkg.pending_teacher_price ?? pkg.teacher_price ?? ''),
+        sessions_count: String(pkg.sessions_count ?? ''),
+        schedules: (pkg.schedules ?? []).map((s) => ({ date: s.date, start_time: s.start_time?.slice(0, 5) })),
+      });
+    }
+  }, [pkg, form]);
+
+  const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+  const k = 'dashboard.teacherPackages.editApproved';
+
+  if (isLoading || !form) {
+    return (
+      <div className="rounded-2xl bg-white p-6 shadow-card sm:p-8">
+        <Skeleton className="h-12 rounded-2xl" />
+        <Skeleton className="mt-3 h-40 rounded-2xl" />
+      </div>
+    );
+  }
+
+  const isTrial = !!pkg.is_trial;
+  const isGroup = pkg.session_format === 'group';
+  const sessionsCount = Number(form.sessions_count);
+  const countChanged = !isTrial && sessionsCount !== pkg.sessions_count;
+  const currentPrice = Number(pkg.pending_teacher_price ?? pkg.teacher_price);
+  const priceChanged = !isTrial && Number(form.teacher_price) !== currentPrice;
+  const needsDates = isGroup && countChanged;
+
+  const errors = {
+    title: !form.title.trim() ? t('dashboard.addPackage.titleRequired') : null,
+    description: !form.description.trim() ? t(`${k}.descriptionRequired`) : null,
+    teacher_price: !isTrial && !(Number(form.teacher_price) > 0) ? t('dashboard.addPackage.priceRequired') : null,
+    sessions_count: !isTrial && !(Number.isInteger(sessionsCount) && sessionsCount >= 1 && sessionsCount <= 200) ? t(`${k}.sessionsCountRequired`) : null,
+    schedules:
+      needsDates && !(form.schedules.length === sessionsCount && form.schedules.every((s) => s.date && s.start_time))
+        ? t('dashboard.addPackage.scheduleRequired')
+        : null,
+  };
+  const isValid = Object.values(errors).every((e) => !e);
+
+  const handleSave = () => {
+    setTouched(true);
+    if (!isValid) return;
+
+    const payload = {};
+    if (form.title.trim() !== pkg.title) payload.title = form.title.trim();
+    if (form.description.trim() !== (pkg.description ?? '')) payload.description = form.description.trim();
+    if (priceChanged) payload.teacher_price = Number(form.teacher_price);
+    if (countChanged) payload.sessions_count = sessionsCount;
+    if (needsDates) payload.schedules = form.schedules;
+
+    if (Object.keys(payload).length === 0) {
+      onClose?.();
+      return;
+    }
+
+    update.mutate({ id: packageId, payload }, { onSuccess: () => onClose?.() });
+  };
+
+  const showError = (key) => touched && errors[key] && <p className="text-xs text-accent-pink">{errors[key]}</p>;
+
+  return (
+    <div className="relative rounded-2xl bg-white p-6 shadow-card sm:p-8">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={t('dashboard.teacherPackages.close')}
+        className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-line/40 hover:text-ink"
+      >
+        <X size={18} />
+      </button>
+
+      <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+        <Pencil size={20} className="text-primary" />
+        {t(`${k}.title`)}
+      </h2>
+
+      <p className="mt-4 flex items-start gap-2 rounded-xl bg-primary/5 px-3 py-2.5 text-sm text-primary">
+        <Info size={16} className="mt-0.5 shrink-0" />
+        {t(isTrial ? `${k}.trialNote` : `${k}.note`)}
+      </p>
+
+      {pkg.price_change_rejection_reason && !pkg.pending_teacher_price && (
+        <p className="mt-3 rounded-xl bg-accent-pink/5 px-3 py-2.5 text-sm text-accent-pink">
+          {t(`${k}.lastRejected`)}: {pkg.price_change_rejection_reason}
+        </p>
+      )}
+
+      <div className="mt-6 flex flex-col gap-5">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-primary">{t('dashboard.addPackage.titleLabel')}</span>
+          <input value={form.title} maxLength={180} onChange={(e) => set({ title: e.target.value })} className={inputClass(touched && errors.title)} />
+          {showError('title')}
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-primary">{t('dashboard.addPackage.descriptionLabel')}</span>
+          <textarea
+            rows={4}
+            maxLength={2000}
+            value={form.description}
+            onChange={(e) => set({ description: e.target.value })}
+            className={`${inputClass(touched && errors.description)} resize-none`}
+          />
+          {showError('description')}
+        </label>
+
+        {!isTrial && (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-primary">{t('dashboard.addPackage.priceLabel')}</span>
+              <input
+                type="number"
+                min="0"
+                max="100000"
+                dir="ltr"
+                value={form.teacher_price}
+                onChange={(e) => set({ teacher_price: e.target.value })}
+                className={`${inputClass(touched && errors.teacher_price)} text-left`}
+              />
+              {showError('teacher_price')}
+              {pkg.pending_teacher_price != null ? (
+                <span className="text-xs text-[#FF8D28]">
+                  {t(`${k}.pendingPrice`)} — {t(`${k}.currentPrice`)}: {pkg.teacher_price} د.إ
+                </span>
+              ) : (
+                priceChanged && <span className="text-xs text-[#FF8D28]">{t(`${k}.priceNeedsApproval`)}</span>
+              )}
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-primary">{t('dashboard.teacherPackages.sessionsCount')}</span>
+              <input
+                type="number"
+                min="1"
+                max="200"
+                dir="ltr"
+                value={form.sessions_count}
+                onChange={(e) => set({ sessions_count: e.target.value })}
+                className={`${inputClass(touched && errors.sessions_count)} text-left`}
+              />
+              {showError('sessions_count')}
+              <span className="text-xs text-ink-soft">{t(isGroup ? `${k}.groupSessionsNote` : `${k}.sessionsNote`)}</span>
+            </label>
+          </div>
+        )}
+
+        {needsDates && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold text-primary">{t('dashboard.addPackage.groupScheduleHint')}</span>
+            <GroupSessionDatesPicker schedules={form.schedules} onChange={(schedules) => set({ schedules })} sessionsCount={sessionsCount} />
+            {showError('schedules')}
+          </div>
+        )}
+      </div>
+
+      {update.error && <ApiErrorList error={update.error} labelFor={() => null} className="mt-4" />}
+
+      <div className="mt-6 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-xl border border-line px-8 py-3 text-sm font-medium text-ink-soft hover:bg-line/30"
+        >
+          {t('dashboard.addPackage.back')}
+        </button>
+        <button
+          type="button"
+          disabled={update.isPending}
+          onClick={handleSave}
+          className="rounded-xl border-2 border-primary bg-primary px-8 py-3 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+        >
+          {update.isPending ? t('dashboard.addPackage.saving') : t(`${k}.save`)}
+        </button>
+      </div>
+    </div>
+  );
+}

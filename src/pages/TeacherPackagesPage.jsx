@@ -7,6 +7,7 @@ import { TeacherPackagesTable } from '@/components/dashboard/TeacherPackagesTabl
 import { TeacherCoursesTable } from '@/components/dashboard/TeacherCoursesTable';
 import { AddPackageModal } from '@/components/dashboard/AddPackageModal';
 import { EditPackageTimesModal } from '@/components/dashboard/EditPackageTimesModal';
+import { EditApprovedPackageModal } from '@/components/dashboard/EditApprovedPackageModal';
 import { ConfirmModal } from '@/components/dashboard/admin/ConfirmModal';
 import { AddCourseModal } from '@/components/dashboard/AddCourseModal';
 import { Pagination } from '@/components/dashboard/Pagination';
@@ -61,6 +62,7 @@ function PackageListView({ user, tabs }) {
   const [editingPackageId, setEditingPackageId] = useState(null);
   const [viewingPackageId, setViewingPackageId] = useState(null);
   const [editingTimesPackageId, setEditingTimesPackageId] = useState(null);
+  const [editingDetailsPackageId, setEditingDetailsPackageId] = useState(null);
   const [confirmApplyAvailability, setConfirmApplyAvailability] = useState(false);
   const applyAvailability = useApplyAvailabilityToAllPackages();
 
@@ -106,6 +108,14 @@ function PackageListView({ user, tabs }) {
     return (
       <DashboardLayout>
         <EditPackageTimesModal packageId={editingTimesPackageId} onClose={() => setEditingTimesPackageId(null)} />
+      </DashboardLayout>
+    );
+  }
+
+  if (editingDetailsPackageId) {
+    return (
+      <DashboardLayout>
+        <EditApprovedPackageModal packageId={editingDetailsPackageId} onClose={() => setEditingDetailsPackageId(null)} />
       </DashboardLayout>
     );
   }
@@ -172,6 +182,7 @@ function PackageListView({ user, tabs }) {
                   onEdit={(pkg) => setEditingPackageId(pkg.id)}
                   onView={(pkg) => setViewingPackageId(pkg.id)}
                   onEditTimes={(pkg) => setEditingTimesPackageId(pkg.id)}
+                  onEditDetails={(pkg) => setEditingDetailsPackageId(pkg.id)}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />

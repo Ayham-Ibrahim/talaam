@@ -1,4 +1,4 @@
-import { CalendarClock, Eye, Pencil, Send } from 'lucide-react';
+import { CalendarClock, Eye, PenLine, Pencil, Send } from 'lucide-react';
 import { TEACHER_PACKAGE_TYPE_STYLES, TEACHER_PACKAGE_STATUS_STYLES } from '@/mocks/teacherDashboard.mock';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
 import { useT } from '@/hooks/useT';
@@ -25,7 +25,12 @@ function canEditTimes(pkg) {
   return pkg.session_format === 'individual' && pkg.audience !== 'campaign' && ['active', 'full', 'disabled'].includes(pkg.status);
 }
 
-export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEditTimes, isSubmitting }) {
+/** اسم/وصف/سعر/عدد جلسات باقة معتمدة (PUT /packages/{id}/details) — لا الحملة (يديرها الأدمن) */
+function canEditDetails(pkg) {
+  return pkg.audience !== 'campaign' && ['active', 'full', 'disabled'].includes(pkg.status);
+}
+
+export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEditTimes, onEditDetails, isSubmitting }) {
   const t = useT();
   const { data: subjects = [] } = useTaxonomyList('subjects');
 
@@ -75,6 +80,17 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                 </td>
                 <td className="px-4 py-4 text-center font-semibold text-ink">
                   {pkg.is_trial ? t('dashboard.addPackage.trial.free') : `${pkg.teacher_price} د.إ`}
+                  {pkg.pending_teacher_price != null ? (
+                    <div className="mt-1 text-xs font-medium text-[#FF8D28]">
+                      {pkg.pending_teacher_price} د.إ — {t('dashboard.teacherPackages.pendingPriceBadge')}
+                    </div>
+                  ) : (
+                    pkg.price_change_rejection_reason && (
+                      <div className="mt-1 text-xs font-medium text-accent-pink" title={pkg.price_change_rejection_reason}>
+                        {t('dashboard.teacherPackages.priceRejectedBadge')}
+                      </div>
+                    )
+                  )}
                 </td>
                 <td className="px-4 py-4 text-center">
                   <div className="flex items-center justify-center gap-3">
@@ -99,6 +115,17 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                         title={t('dashboard.teacherPackages.edit')}
                       >
                         <Pencil size={18} />
+                      </button>
+                    )}
+                    {canEditDetails(pkg) && onEditDetails && (
+                      <button
+                        type="button"
+                        onClick={() => onEditDetails(pkg)}
+                        className="text-[#FF8D28] hover:opacity-70"
+                        aria-label={t('dashboard.teacherPackages.editDetails')}
+                        title={t('dashboard.teacherPackages.editDetails')}
+                      >
+                        <PenLine size={18} />
                       </button>
                     )}
                     {canEditTimes(pkg) && onEditTimes && (
