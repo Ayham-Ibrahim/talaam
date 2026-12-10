@@ -45,6 +45,10 @@ function mapListing(raw, kind) {
     marginPercent: raw.platform_margin_percent,
     studentPrice: raw.student_price,
     rejectionReason: raw.rejection_reason,
+    // طلب تغيير سعر ساعة باقة معتمدة — الباقة تبقى بسعرها الحالي حتى يبتّ فيه الأدمن
+    pendingTeacherPrice: kind === 'package' && raw.pending_teacher_price != null ? Number(raw.pending_teacher_price) : null,
+    priceChangeRequestedAt: kind === 'package' ? (raw.price_change_requested_at ?? null) : null,
+    priceChangeRejectionReason: kind === 'package' ? (raw.price_change_rejection_reason ?? null) : null,
     // No disabled_reason column exists on packages/courses — left null rather than fabricated.
     disabledReason: null,
   };
@@ -68,6 +72,13 @@ export const adminListingsService = {
     }
 
     const params = { status: filters.status || undefined, per_page: 50 };
+
+    // طلبات تغيير السعر للباقات وحدها — لا نظير لها في الدورات
+    if (filters.pendingPriceChange) {
+      const { data } = await client.get(endpoints.admin.packages, { params: { ...params, pending_price_change: 1 } });
+      const items = applySearch(data.data.map((raw) => mapListing(raw, 'package')), filters.q);
+      return { data: items, total: data.meta?.total ?? items.length };
+    }
 
     if (filters.kind === 'package' || filters.kind === 'course') {
       const endpoint = filters.kind === 'course' ? endpoints.admin.courses : endpoints.admin.packages;
@@ -127,6 +138,19 @@ export const adminListingsService = {
     const url = kind === 'course' ? endpoints.admin.rejectCourse(id) : endpoints.admin.rejectPackage(id);
     const { data } = await client.post(url, { reason });
     return mapListing(data.data, kind);
+  },
+
+  /** بلا نسبة تبقى نسبة المنصة الحالية للباقة (PackageApprovalService::approvePriceChange) */
+  async approvePackagePriceChange(id, marginPercent) {
+    const { data } = await client.post(endpoints.admin.approvePackagePriceChange(id), {
+      platform_margin_percent: marginPercent ?? undefined,
+    });
+    return mapListing(data.data, 'package');
+  },
+
+  async rejectPackagePriceChange(id, reason) {
+    const { data } = await client.post(endpoints.admin.rejectPackagePriceChange(id), { reason });
+    return mapListing(data.data, 'package');
   },
 
   async disableListing(id, reason, kind) {

@@ -78,6 +78,18 @@ export function useUpdateTeacherPackageSchedules() {
   });
 }
 
+/** تعديل باقة معتمدة — السعر الجديد ينتظر موافقة الإدارة، والباقي فوراً */
+export function useUpdateApprovedTeacherPackage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }) => dashboardService.updateApprovedTeacherPackage(id, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackageDetail(id) });
+    },
+  });
+}
+
 /** draft → pending_approval — a separate, explicit action from creating the draft (mirrors POST /packages/{id}/submit) */
 export function useSubmitTeacherPackage() {
   const queryClient = useQueryClient();

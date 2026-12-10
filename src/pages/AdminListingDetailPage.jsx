@@ -4,6 +4,7 @@ import { ArrowRight, UserPlus, Tag } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { ListingDetailsCard } from "@/components/dashboard/admin/ListingDetailsCard";
 import { ListingApprovalPanel } from "@/components/dashboard/admin/ListingApprovalPanel";
+import { PackagePriceChangePanel } from "@/components/dashboard/admin/PackagePriceChangePanel";
 import { ReasonModal } from "@/components/dashboard/admin/ReasonModal";
 import { ManualBookingModal } from "@/components/dashboard/admin/ManualBookingModal";
 import { PackageCouponsModal } from "@/components/dashboard/PackageCouponsModal";
@@ -15,6 +16,8 @@ import {
   useRejectListing,
   useDisableListing,
   useEnableListing,
+  useApprovePackagePriceChange,
+  useRejectPackagePriceChange,
   useCreateManualBooking,
   useCreateManualEnrollment,
 } from "@/hooks/useAdminListings";
@@ -32,7 +35,7 @@ export function AdminListingDetailPage() {
     isError,
     refetch,
   } = useAdminListingDetail(id, kind);
-  const [modal, setModal] = useState(null); // 'reject' | 'disable'
+  const [modal, setModal] = useState(null); // 'reject' | 'disable' | 'rejectPriceChange'
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
   const [manualBookingResult, setManualBookingResult] = useState(null);
   const [couponsOpen, setCouponsOpen] = useState(false);
@@ -41,6 +44,8 @@ export function AdminListingDetailPage() {
   const rejectListing = useRejectListing(id, kind);
   const disableListing = useDisableListing(id, kind);
   const enableListing = useEnableListing(id, kind);
+  const approvePriceChange = useApprovePackagePriceChange(id);
+  const rejectPriceChange = useRejectPackagePriceChange(id);
   const createManualBooking = useCreateManualBooking();
   const createManualEnrollment = useCreateManualEnrollment();
 
@@ -48,7 +53,9 @@ export function AdminListingDetailPage() {
     approveListing.isPending ||
     rejectListing.isPending ||
     disableListing.isPending ||
-    enableListing.isPending;
+    enableListing.isPending ||
+    approvePriceChange.isPending ||
+    rejectPriceChange.isPending;
   const isBooking =
     createManualBooking.isPending || createManualEnrollment.isPending;
 
@@ -65,11 +72,25 @@ export function AdminListingDetailPage() {
         { listingId: id, reason },
         { onSuccess: () => setModal(null) },
       );
+    } else if (modal === "rejectPriceChange") {
+      rejectPriceChange.mutate(
+        { listingId: id, reason },
+        { onSuccess: () => setModal(null) },
+      );
     }
   };
 
   const activeModalMutation =
-    modal === "reject" ? rejectListing : disableListing;
+    modal === "reject"
+      ? rejectListing
+      : modal === "rejectPriceChange"
+        ? rejectPriceChange
+        : disableListing;
+  const modalTitleKey = {
+    reject: "rejectListingTitle",
+    disable: "disableListingTitle",
+    rejectPriceChange: "rejectPriceChangeTitle",
+  }[modal];
   const manualBookingMutation =
     listing?.kind === "course" ? createManualEnrollment : createManualBooking;
 
@@ -146,6 +167,9 @@ export function AdminListingDetailPage() {
       {enableListing.isError && (
         <ApiErrorList error={enableListing.error} className="mb-4" />
       )}
+      {approvePriceChange.isError && (
+        <ApiErrorList error={approvePriceChange.error} className="mb-4" />
+      )}
 
       {!kind ? (
         <ErrorState message={t("dashboard.adminListingDetail.notFound")} />
@@ -172,14 +196,22 @@ export function AdminListingDetailPage() {
               onEnable: () => enableListing.mutate({ listingId: id }),
             }}
           />
+          {listing.pendingTeacherPrice != null && (
+            <PackagePriceChangePanel
+              listing={listing}
+              isActing={isActing}
+              onApprove={(marginPercent) =>
+                approvePriceChange.mutate({ listingId: id, marginPercent })
+              }
+              onReject={() => setModal("rejectPriceChange")}
+            />
+          )}
         </div>
       )}
 
       {modal && (
         <ReasonModal
-          titleKey={
-            modal === "reject" ? "rejectListingTitle" : "disableListingTitle"
-          }
+          titleKey={modalTitleKey}
           isPending={isActing}
           error={activeModalMutation.isError ? activeModalMutation.error : null}
           onConfirm={handleModalConfirm}

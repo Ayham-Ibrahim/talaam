@@ -35,6 +35,18 @@ export function AdminListingsFilterBar({ filters, onChange }) {
           className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft"
         />
       </div>
+
+      {/* طلبات تغيير سعر باقات معتمدة — للباقات وحدها (GET /packages?pending_price_change=1) */}
+      <button
+        type="button"
+        aria-pressed={!!filters.pendingPriceChange}
+        onClick={() => onChange('pendingPriceChange', !filters.pendingPriceChange)}
+        className={`rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${
+          filters.pendingPriceChange ? 'border-[#FF8D28] bg-[#FFF4EA] text-[#FF8D28]' : 'border-line bg-white text-ink-soft hover:bg-line/30'
+        }`}
+      >
+        {t('dashboard.adminListings.pendingPriceChangeOnly')}
+      </button>
     </div>
   );
 }
