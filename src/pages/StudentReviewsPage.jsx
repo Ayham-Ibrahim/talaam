@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { MessageSquareText, Pencil, Star } from 'lucide-react';
+import { Navigate, Link } from 'react-router-dom';
+import { CheckCircle2, MessageSquareText, Pencil, Star } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { ReviewFormModal } from '@/components/dashboard/ReviewFormModal';
 import { Avatar, Card, EmptyState, ErrorState, Skeleton, StarRating } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useSessions } from '@/hooks/useDashboard';
-import { useCreateReview, useMyReviews, useUpdateReview } from '@/hooks/useMyReviews';
+import { useMyReviews, useUpdateReview } from '@/hooks/useMyReviews';
 import { useT } from '@/hooks/useT';
 
 export function StudentReviewsPage() {
@@ -14,16 +14,16 @@ export function StudentReviewsPage() {
   const { user } = useAuth();
   const { data: sessionsPage, isLoading: sessionsLoading, isError: sessionsError, refetch: refetchSessions } = useSessions({ per_page: 100 });
   const { data: reviews, isLoading: reviewsLoading, isError: reviewsError, refetch: refetchReviews } = useMyReviews();
-  const createReview = useCreateReview();
   const updateReview = useUpdateReview();
 
-  const [modal, setModal] = useState(null); // { mode: 'create', session } | { mode: 'edit', review }
+  const [editingReview, setEditingReview] = useState(null);
 
-  const reviewedSessionIds = useMemo(() => new Set((reviews ?? []).map((r) => r.classSessionId)), [reviews]);
   const reviewableSessions = useMemo(
-    // Backend allows a review only for a genuinely `completed` session (ReviewService::create)
-    () => (sessionsPage?.data ?? []).filter((s) => s.rawStatus === 'completed' && !reviewedSessionIds.has(s.id)),
-    [sessionsPage, reviewedSessionIds]
+    // تقييم الجلسة له نموذجه الخاص (/rate-session/{token}) لا هذا الفورم المختصر —
+    // نعرض فقط الجلسات التي لم تُقيَّم بعد (quality_rated_by_me) ولها رابط تقييم
+    // متاح فعلاً (quality_rating_path: الرمز يُنشأ فقط بعد بدء الجلسة ودخول الطرفين إليها)
+    () => (sessionsPage?.data ?? []).filter((s) => s.rawStatus === 'completed' && !s.qualityRatedByMe && s.qualityRatingPath),
+    [sessionsPage]
   );
 
   if (!user) return <Navigate to="/login" replace />;
@@ -35,16 +35,10 @@ export function StudentReviewsPage() {
     refetchReviews();
   };
 
-  const closeModal = () => setModal(null);
-
-  const activeMutation = modal?.mode === 'edit' ? updateReview : createReview;
+  const closeModal = () => setEditingReview(null);
 
   const handleSubmit = ({ rating, comment }) => {
-    if (modal?.mode === 'edit') {
-      updateReview.mutate({ reviewId: modal.review.id, rating, comment }, { onSuccess: closeModal });
-    } else {
-      createReview.mutate({ sessionId: modal.session.id, rating, comment }, { onSuccess: closeModal });
-    }
+    updateReview.mutate({ reviewId: editingReview.id, rating, comment }, { onSuccess: closeModal });
   };
 
   return (
@@ -76,17 +70,18 @@ export function StudentReviewsPage() {
                     <div className="text-start">
                       <div className="text-sm font-bold text-ink">{session.teacherName}</div>
                       <div className="text-xs text-ink-soft">
-                        {session.subject} · {session.date}
+                        {session.packageTitle}
+                        {session.sequenceNo ? ` · ${t('studentReviews.sessionNumberPrefix')} ${session.sequenceNo}` : ''}
                       </div>
+                      <div className="text-xs text-ink-soft/70">{session.date}</div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setModal({ mode: 'create', session })}
+                  <Link
+                    to={session.qualityRatingPath}
                     className="shrink-0 rounded-xl border-2 border-primary px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-white"
                   >
                     {t('studentReviews.addReview')}
-                  </button>
+                  </Link>
                 </Card>
               ))}
             </div>
@@ -114,18 +109,28 @@ export function StudentReviewsPage() {
                       <div className="text-start">
                         <div className="text-sm font-bold text-ink">{review.teacherName}</div>
                         <StarRating value={review.rating} size={13} />
+                        <div className="text-xs text-ink-soft">
+                          {review.packageTitle}
+                          {review.sessionNumber ? ` · ${t('studentReviews.sessionNumberPrefix')} ${review.sessionNumber}` : ''}
+                        </div>
                       </div>
                     </div>
-                    {review.canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => setModal({ mode: 'edit', review })}
-                        className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-medium text-ink-soft hover:bg-line/30"
-                      >
-                        <Pencil size={13} />
-                        {t('studentReviews.edit')}
-                      </button>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="flex items-center gap-1 rounded-xl bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
+                        <CheckCircle2 size={13} />
+                        {t('studentReviews.sessionRated')}
+                      </span>
+                      {review.canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingReview(review)}
+                          className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-medium text-ink-soft hover:bg-line/30"
+                        >
+                          <Pencil size={13} />
+                          {t('studentReviews.edit')}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {review.comment && <p className="text-start text-sm leading-relaxed text-ink">{review.comment}</p>}
@@ -143,13 +148,13 @@ export function StudentReviewsPage() {
         </div>
       </div>
 
-      {modal && (
+      {editingReview && (
         <ReviewFormModal
-          title={modal.mode === 'edit' ? t('studentReviews.editTitle') : t('studentReviews.addReviewTitle')}
-          initialRating={modal.mode === 'edit' ? modal.review.rating : 0}
-          initialComment={modal.mode === 'edit' ? (modal.review.comment ?? '') : ''}
-          isPending={activeMutation.isPending}
-          error={activeMutation.isError ? activeMutation.error : null}
+          title={t('studentReviews.editTitle')}
+          initialRating={editingReview.rating}
+          initialComment={editingReview.comment ?? ''}
+          isPending={updateReview.isPending}
+          error={updateReview.isError ? updateReview.error : null}
           onSubmit={handleSubmit}
           onClose={closeModal}
         />

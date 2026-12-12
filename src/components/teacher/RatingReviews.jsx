@@ -111,8 +111,6 @@ export function RatingReviews({ summary, reviews, isLoading, isError, refetch })
     );
   }
 
-  if (reviews.length === 0) return null;
-
   return (
     <div className="mt-8 flex flex-col gap-4 lg:flex-row">
       {/* Summary — right in RTL */}
@@ -120,17 +118,25 @@ export function RatingReviews({ summary, reviews, isLoading, isError, refetch })
 
       {/* Review cards — left in RTL */}
       <div className="flex flex-1 flex-col gap-2.5">
-        {reviews.slice(0, visibleCount).map((review) => (
-          <ReviewCard key={review.id} review={review} />
-        ))}
-        {visibleCount < reviews.length && (
-          <button
-            type="button"
-            onClick={() => setVisibleCount((c) => c + REVIEWS_PAGE_SIZE)}
-            className="mt-1 self-center rounded-pill border border-line bg-white px-5 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-canvas"
-          >
-            {t('teacher.showMore')}
-          </button>
+        {reviews.length === 0 ? (
+          <div className="flex h-44 items-center justify-center rounded-2xl bg-white text-sm text-ink-soft shadow-[0px_1px_5px_rgba(0,0,0,0.1)]">
+            {t('teacher.reviewsEmpty')}
+          </div>
+        ) : (
+          <>
+            {reviews.slice(0, visibleCount).map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+            {visibleCount < reviews.length && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + REVIEWS_PAGE_SIZE)}
+                className="mt-1 self-center rounded-pill border border-line bg-white px-5 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-canvas"
+              >
+                {t('teacher.showMore')}
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>

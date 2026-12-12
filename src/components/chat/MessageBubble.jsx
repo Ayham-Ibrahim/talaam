@@ -1,14 +1,26 @@
 import { Link } from 'react-router-dom';
-import { Check, CheckCheck, Flag, Paperclip, Pencil, Trash2 } from 'lucide-react';
+import { Check, CheckCheck, Flag, Paperclip, Pencil, Star, Trash2 } from 'lucide-react';
 import { useT } from '@/hooks/useT';
 import { formatMessageTime } from './chatFormat';
 
-/** رابط رسالة النظام: "تم رفع مرفق للجلسة" يفتح صفحة الجلسة الحالية لكل دور */
+/**
+ * رابط رسالة النظام: "تم رفع مرفق للجلسة" يفتح صفحة الجلسة الحالية لكل دور، و"يرجى تقييم
+ * جودة الجلسة" يفتح صفحة التقييم للطالب فقط (الرابط محمي بدور الطالب حصراً في الباك اند).
+ */
 function systemMessageLink(message, role) {
-  if (message.meta?.event !== 'session_attachment_uploaded') return null;
-  return role === 'teacher'
-    ? `/dashboard/teacher/sessions/${message.meta.class_session_id}`
-    : '/dashboard/student/sessions';
+  if (message.meta?.event === 'session_attachment_uploaded') {
+    return {
+      to: role === 'teacher' ? `/dashboard/teacher/sessions/${message.meta.class_session_id}` : '/dashboard/student/sessions',
+      icon: Paperclip,
+      labelKey: 'chat.openAttachments',
+    };
+  }
+
+  if (message.meta?.event === 'session_quality_rating_requested' && role === 'student') {
+    return { to: `/rate-session/${message.meta.token}`, icon: Star, labelKey: 'chat.rateSession' };
+  }
+
+  return null;
 }
 
 export function MessageBubble({ message, isOwn, canModify, canReport, role, onEdit, onDelete, onReport }) {
@@ -16,14 +28,15 @@ export function MessageBubble({ message, isOwn, canModify, canReport, role, onEd
 
   if (message.type === 'system') {
     const link = systemMessageLink(message, role);
+    const LinkIcon = link?.icon;
     return (
       <div className="flex justify-center py-1">
         <div className="max-w-[85%] rounded-pill bg-line/40 px-4 py-1.5 text-center text-xs text-ink-soft">
           {message.body}
           {link && (
-            <Link to={link} className="mr-2 inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-              <Paperclip size={12} />
-              {t('chat.openAttachments')}
+            <Link to={link.to} className="mr-2 inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+              <LinkIcon size={12} />
+              {t(link.labelKey)}
             </Link>
           )}
         </div>

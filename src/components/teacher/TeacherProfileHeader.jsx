@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   BookOpen,
@@ -89,6 +89,17 @@ export function TeacherProfileHeader({
 
   const [isReviewOpen, setIsReviewOpen] = useState(false);
 
+  // isReviewPending ترجع false بعد نجاح الإرسال (لا فقط بعد فشله) — نغلق
+  // النموذج فقط حين كانت true ثم أصبحت false بلا خطأ، لا كل مرة تتغيّر فيها
+  // (وإلا كان سيُغلَق فوراً عند أول render بما أن isReviewPending تبدأ false).
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !isReviewPending && !reviewError) {
+      setIsReviewOpen(false);
+    }
+    wasPending.current = isReviewPending;
+  }, [isReviewPending, reviewError]);
+
   const handleShare = async () => {
     const url = window.location.href;
 
@@ -147,7 +158,7 @@ export function TeacherProfileHeader({
       text: `${String(teacher.rating).replace(".", ",")} (${fmt(teacher.reviewsCount)} ${t("teacher.reviews")})`,
       iconClass: "fill-[#FFC94A] text-[#FFC94A]",
     },
-    teacher.city && { icon: MapPin, text: teacher.city },
+    teacher.country && { icon: MapPin, text: teacher.country },
   ].filter(Boolean);
 
   return (

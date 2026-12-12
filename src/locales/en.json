@@ -710,6 +710,7 @@
     "exploreTeachers": "Explore Teachers"
   },
   "teacherSettings": {
+    "phoneInvalid": "Phone number must contain digits only (7 to 24 digits), optionally starting with + for an international number.",
     "profileTitle": "Public profile",
     "profileHint": "This information is shown to students on your public profile page",
     "locationPlaceholder": "e.g. Jordan - Amman - Al Taweel",
@@ -754,6 +755,8 @@
     "pendingEmptyHint": "Any completed session you haven't reviewed yet will show up here",
     "addReview": "Add Review",
     "addReviewTitle": "Review Session",
+    "sessionNumberPrefix": "Session #",
+    "sessionRated": "Session rated",
     "editTitle": "Edit Review",
     "mineTitle": "My Reviews",
     "mineEmptyTitle": "You haven't added any reviews yet",

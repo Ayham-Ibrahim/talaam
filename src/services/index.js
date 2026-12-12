@@ -342,6 +342,8 @@ export const reviewService = {
     return data.data.map((review) => ({
       id: review.id,
       classSessionId: review.class_session_id,
+      sessionNumber: review.session_number ?? null,
+      packageTitle: review.package_title ?? null,
       teacherId: review.teacher_id,
       teacherName: review.teacher_name,
       teacherAvatar: review.teacher_avatar,
@@ -1300,6 +1302,9 @@ function mapSessionListRow(session) {
     teacherAvatar: sessionTeacherAvatar(session),
     subject: sessionSubject(session),
     packageTitle: sessionPackageTitle(session),
+    sequenceNo: session.sequence_no ?? null,
+    qualityRatingPath: session.quality_rating_path ?? null,
+    qualityRatedByMe: Boolean(session.quality_rated_by_me),
     day: formatSessionDay(session.scheduled_at),
     date: formatSessionDate(session.scheduled_at),
     time,

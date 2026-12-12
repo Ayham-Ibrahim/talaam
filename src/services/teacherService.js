@@ -59,7 +59,8 @@ function mapSearchResult(raw) {
     isVerified: true, // endpoint only ever returns status=verified
     type: raw.teacher_type,
     typeLabel: TEACHER_TYPE_LABELS[raw.teacher_type] ?? raw.teacher_type,
-    city: raw.city,
+    country: raw.country?.name_ar ?? null,
+    countryCode: raw.country?.code ?? null,
     rating: Number(raw.rating_avg ?? 0),
     reviewsCount: raw.reviews_count ?? 0,
     qualification: raw.qualification ? (QUALIFICATION_LABELS[raw.qualification] ?? raw.qualification) : null,
@@ -92,7 +93,8 @@ function mapPublicProfile(raw) {
     teachingPhilosophyQuote: raw.teaching_philosophy_quote,
     teachingPhilosophyText: raw.teaching_philosophy_text,
     thankYouMessage: raw.thank_you_message,
-    city: raw.city,
+    country: raw.country?.name_ar ?? null,
+    countryCode: raw.country?.code ?? null,
     // لا مؤهل علمي للمركز التدريبي — حتى لو بقيت قيمة قديمة محفوظة
     qualifications: raw.qualification && raw.teacher_type !== 'training_center' ? [QUALIFICATION_LABELS[raw.qualification] ?? raw.qualification] : [],
     experiences: (raw.experiences ?? []).map((e) => ({

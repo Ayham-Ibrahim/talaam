@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
+import { PhoneNumberField } from '@/components/dashboard/PhoneNumberField';
 import { ApiErrorList, PasswordInputActions } from '@/components/ui';
 import { TEACHER_TYPE_LABELS } from '@/services/teacherService';
 import { useCreateTeacherAccount } from '@/hooks/useAdmin';
@@ -9,9 +10,7 @@ import { listTimezones } from '@/lib/timezone';
 import {
   isEditingKey,
   isNameInputCharacterValid,
-  isPhoneInputCharacterValid,
   sanitizeName,
-  sanitizePhone,
   validateEmail,
   validateName,
   validatePassword,
@@ -34,7 +33,6 @@ export function AddTeacherAccountModal({ onClose, onSuccess }) {
   const [touched, setTouched] = useState(INITIAL_TOUCHED);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [nameHasInvalidChars, setNameHasInvalidChars] = useState(false);
-  const [phoneHasInvalidChars, setPhoneHasInvalidChars] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const createAccount = useCreateTeacherAccount();
 
@@ -76,47 +74,6 @@ export function AddTeacherAccountModal({ onClose, onSuccess }) {
     setNameHasInvalidChars(false);
   };
 
-  const handlePhoneChange = (e) => {
-    const nextValue = e.target.value;
-    const sanitizedValue = sanitizePhone(nextValue);
-
-    setPhoneHasInvalidChars(!isPhoneInputCharacterValid(nextValue));
-    setForm((prev) => ({ ...prev, phone: sanitizedValue }));
-  };
-
-  const handlePhoneKeyDown = (e) => {
-    if (isEditingKey(e)) {
-      setPhoneHasInvalidChars(false);
-      return;
-    }
-
-    const isAsciiDigit = /^\d$/.test(e.key);
-    const isArabicIndicDigit = /^[٠-٩]$/.test(e.key);
-    const isEasternArabicDigit = /^[۰-۹]$/.test(e.key);
-    const canInsertLeadingPlus =
-      e.key === '+' && !e.currentTarget.value.includes('+') && (e.currentTarget.selectionStart ?? 0) === 0;
-
-    if (isAsciiDigit || isArabicIndicDigit || isEasternArabicDigit || canInsertLeadingPlus) {
-      setPhoneHasInvalidChars(false);
-      return;
-    }
-
-    e.preventDefault();
-    setPhoneHasInvalidChars(true);
-  };
-
-  const handlePhonePaste = (e) => {
-    const pastedText = e.clipboardData.getData('text');
-
-    if (!isPhoneInputCharacterValid(pastedText)) {
-      e.preventDefault();
-      setPhoneHasInvalidChars(true);
-      return;
-    }
-
-    setPhoneHasInvalidChars(false);
-  };
-
   const nameValidation = validateName(form.name);
   const emailValidation = validateEmail(form.email);
   const phoneValidation = validatePhone(form.phone);
@@ -131,11 +88,9 @@ export function AddTeacherAccountModal({ onClose, onSuccess }) {
   const emailErrorKey = shouldShowError('email') && emailValidation
     ? `dashboard.adminTeachers.email${emailValidation === 'tooLong' ? 'TooLong' : emailValidation === 'required' ? 'Required' : 'Invalid'}`
     : null;
-  const phoneErrorKey = phoneHasInvalidChars
-    ? 'dashboard.adminTeachers.phoneInvalid'
-    : shouldShowError('phone') && phoneValidation
-      ? `dashboard.adminTeachers.phone${phoneValidation === 'tooLong' ? 'TooLong' : 'Invalid'}`
-      : null;
+  const phoneErrorKey = shouldShowError('phone') && phoneValidation
+    ? `dashboard.adminTeachers.phone${phoneValidation === 'tooLong' ? 'TooLong' : 'Invalid'}`
+    : null;
   const teacherTypeErrorKey = shouldShowError('teacher_type') && teacherTypeValidation ? 'dashboard.adminTeachers.typeRequired' : null;
   const passwordErrorKey = shouldShowError('password') && passwordValidation
     ? `dashboard.adminTeachers.password${passwordValidation === 'required' ? 'Required' : passwordValidation === 'tooLong' ? 'TooLong' : 'Min'}`
@@ -147,8 +102,7 @@ export function AddTeacherAccountModal({ onClose, onSuccess }) {
     !phoneValidation &&
     !passwordValidation &&
     !teacherTypeValidation &&
-    !nameHasInvalidChars &&
-    !phoneHasInvalidChars;
+    !nameHasInvalidChars;
 
   const handleSubmit = () => {
     setSubmitAttempted(true);
@@ -221,30 +175,18 @@ export function AddTeacherAccountModal({ onClose, onSuccess }) {
             {emailErrorKey && <span className="text-xs text-accent-pink">{t(emailErrorKey)}</span>}
           </label>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink">{t('dashboard.adminTeachers.phoneLabel')}</span>
-            <input
-              type="tel"
-              dir="ltr"
-              maxLength={25}
-              inputMode="tel"
-              autoComplete="tel"
-              pattern="^\+?\d*$"
-              placeholder={t('dashboard.adminTeachers.phonePlaceholder')}
-              value={form.phone}
-              onKeyDown={handlePhoneKeyDown}
-              onPaste={handlePhonePaste}
-              onChange={handlePhoneChange}
+          <div className="flex flex-col gap-1.5">
+            <PhoneNumberField
+              label={t('dashboard.adminTeachers.phoneLabel')}
+              value={form.phone || null}
+              onChange={(v) => setForm((prev) => ({ ...prev, phone: v || '' }))}
               onBlur={() => touch('phone')}
-              aria-invalid={!!phoneErrorKey}
-              className={`w-full rounded-btn border bg-surface p-3 text-sm text-ink focus:outline-none focus:ring-2 ${
-                phoneErrorKey ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-              }`}
+              error={!!phoneErrorKey}
             />
             <span className={`text-xs ${phoneErrorKey ? 'text-accent-pink' : 'text-ink-soft'}`}>
               {phoneErrorKey ? t(phoneErrorKey) : t('dashboard.adminTeachers.phoneHint')}
             </span>
-          </label>
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink">{t('dashboard.adminTeachers.typeLabel')}</span>

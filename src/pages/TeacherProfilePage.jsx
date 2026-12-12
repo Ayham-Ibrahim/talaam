@@ -39,16 +39,16 @@ function buildTeacherSeo(teacher) {
   const subjects = (teacher.subjects ?? []).slice(0, 3).join('، ');
   const curricula = (teacher.curricula ?? []).slice(0, 2).join('، ');
   const languages = (teacher.languages ?? []).map((l) => l.label).join('، ');
-  const cityPart = teacher.city ? ` في ${teacher.city}` : '';
+  const countryPart = teacher.country ? ` في ${teacher.country}` : '';
   // المركز التدريبي لا يوصف بـ"مدرس"
   const role = teacher.type === 'training_center' ? 'مركز تدريبي' : 'مدرس';
 
   const title = subjects
-    ? `${teacher.name} | ${role} ${subjects}${cityPart} - TAALAM`
+    ? `${teacher.name} | ${role} ${subjects}${countryPart} - TAALAM`
     : `${teacher.name} | TAALAM`;
 
   const descParts = [
-    subjects && `${role} ${subjects}${cityPart}`,
+    subjects && `${role} ${subjects}${countryPart}`,
     curricula && `${teacher.type === 'training_center' ? 'يقدّم' : 'يُدرّس'} مناهج ${curricula}`,
     languages && `بلغات ${languages}`,
     teacher.reviewsCount > 0 && `تقييم ${teacher.rating} من ${teacher.reviewsCount} تقييم`,
@@ -245,7 +245,14 @@ export function TeacherProfilePage() {
           full container width. Booking/enrollment isn't inline or a side rail
           anymore — picking a package/course opens the drawer below instead. */}
       <div className="container-app mt-4 pb-16">
-        <TeacherProfileHeader teacher={teacher} isFavorite={isFavorite} onToggleFavorite={handleToggleFavorite} />
+        <TeacherProfileHeader
+          teacher={teacher}
+          isFavorite={isFavorite}
+          onToggleFavorite={handleToggleFavorite}
+          onSubmitReview={({ rating, comment }) => createTeacherReview.mutate({ teacherId, rating, comment })}
+          isReviewPending={createTeacherReview.isPending}
+          reviewError={createTeacherReview.isError ? createTeacherReview.error : null}
+        />
 
         <TeacherAboutSection teacher={teacher} />
 

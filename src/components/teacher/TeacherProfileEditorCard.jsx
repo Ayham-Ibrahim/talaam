@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
+import { PhoneNumberField } from '@/components/dashboard/PhoneNumberField';
 import { MultiSelectChips } from '@/components/dashboard/MultiSelectChips';
 import { TagChipsInput } from '@/components/dashboard/TagChipsInput';
 import { TeacherExperienceEditor } from '@/components/teacher/TeacherExperienceEditor';
@@ -28,15 +29,24 @@ const TEACHING_METHOD_SUGGESTIONS = [
 ];
 const EXAM_PREP_SUGGESTIONS = ['SAT', 'ACT', 'IB', 'IGCSE', 'GCSE', 'A-Level', 'AP', 'TOEFL', 'IELTS', 'EmSAT'];
 
+/** أرقام فقط مع بادئة + اختيارية واحدة — يطابق قاعدة UpdateTeacherProfileRequest في الباك اند */
+const PHONE_PATTERN = /^\+?[0-9]{7,24}$/;
+
+function phoneFieldError(value, invalidMessage) {
+  if (!value) return null;
+  return PHONE_PATTERN.test(value) ? null : invalidMessage;
+}
+
 const FIELD_LABELS = {
   name: 'الاسم',
+  phone: 'رقم الهاتف',
   bio: 'نبذة عني',
   teaching_philosophy_quote: 'العبارة المميزة',
   teaching_philosophy_text: 'شرح الفلسفة',
   thank_you_message: 'رسالة الشكر في نهاية الملف الشخصي',
   qualification: 'المؤهل العلمي',
   experience_years: 'سنوات الخبرة',
-  city: 'الموقع',
+  country_id: 'الدولة',
   subject_ids: 'المواد',
   curriculum_ids: 'المناهج',
   language_ids: 'اللغات',
@@ -66,27 +76,30 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
   const { data: curricula = [] } = useTaxonomyList('curricula');
   const { data: languages = [] } = useTaxonomyList('languages');
   const { data: majors = [] } = useTaxonomyList('majors');
+  const { data: countries = [] } = useTaxonomyList('countries');
   // التخصص للمعلم الجامعي فقط — يُفلتَر به في البحث عند اختيار "تعليم جامعي"
   const isUniversity = teacher?.teacher_type === 'university';
 
   const [form, setForm] = useState(null);
   const [savedAt, setSavedAt] = useState(0);
+  const [phoneTouched, setPhoneTouched] = useState(false);
 
   useEffect(() => {
     if (teacher && !form) {
       setForm({
         // Unlike every other field here (plain Teacher-table columns, e.g. teacher.bio),
-        // name lives on the related User — this endpoint (GET /teachers/{id} for the
-        // owning teacher) returns the raw Eloquent model, not a Resource, so it only
-        // shows up nested as teacher.user.name, never flat as teacher.name.
+        // name/phone live on the related User — this endpoint (GET /teachers/{id} for the
+        // owning teacher) returns the raw Eloquent model, not a Resource, so they only
+        // show up nested as teacher.user.name/phone, never flat as teacher.name/phone.
         name: teacher.user?.name ?? '',
+        phone: teacher.user?.phone ?? '',
         bio: teacher.bio ?? '',
         teaching_philosophy_quote: teacher.teaching_philosophy_quote ?? '',
         teaching_philosophy_text: teacher.teaching_philosophy_text ?? '',
         thank_you_message: teacher.thank_you_message ?? '',
         qualification: teacher.qualification ?? '',
         experience_years: teacher.experience_years ?? '',
-        city: teacher.city ?? '',
+        country_id: teacher.country_id ?? '',
         subject_ids: idsOf(teacher.subjects),
         curriculum_ids: idsOf(teacher.curricula),
         language_ids: idsOf(teacher.languages),
@@ -104,13 +117,14 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
     if (!form || !teacher) return false;
     return JSON.stringify(form) !== JSON.stringify({
       name: teacher.user?.name ?? '',
+      phone: teacher.user?.phone ?? '',
       bio: teacher.bio ?? '',
       teaching_philosophy_quote: teacher.teaching_philosophy_quote ?? '',
       teaching_philosophy_text: teacher.teaching_philosophy_text ?? '',
       thank_you_message: teacher.thank_you_message ?? '',
       qualification: teacher.qualification ?? '',
       experience_years: teacher.experience_years ?? '',
-      city: teacher.city ?? '',
+      country_id: teacher.country_id ?? '',
       subject_ids: idsOf(teacher.subjects),
       curriculum_ids: idsOf(teacher.curricula),
       language_ids: idsOf(teacher.languages),
@@ -123,10 +137,18 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
 
   if (!form) return null;
 
+  const phoneError = phoneFieldError(form.phone.trim(), t('teacherSettings.phoneInvalid'));
+  const showPhoneError = phoneTouched && Boolean(phoneError);
+
   const handleSave = () => {
+    if (phoneError) {
+      setPhoneTouched(true);
+      return;
+    }
     update.mutate(
       {
         name: form.name.trim() || null,
+        phone: form.phone.trim() || null,
         bio: form.bio || null,
         // المدرس الجامعي بلا قسم "فلسفتي في التدريس" — لا يُرسَل (تبقى أي قيمة قديمة كما هي)
         ...(isUniversity
@@ -138,7 +160,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         thank_you_message: form.thank_you_message || null,
         qualification: form.qualification || null,
         experience_years: form.experience_years || null,
-        city: form.city || null,
+        country_id: form.country_id || null,
         subject_ids: form.subject_ids,
         curriculum_ids: form.curriculum_ids,
         language_ids: form.language_ids,
@@ -179,6 +201,15 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
             className="w-full rounded-lg border border-[#E3E3E3] bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none"
           />
         </label>
+
+        <PhoneNumberField
+          label={FIELD_LABELS.phone}
+          value={form.phone || null}
+          onChange={(v) => set('phone')(v || '')}
+          onBlur={() => setPhoneTouched(true)}
+          error={showPhoneError}
+          errorMessage={phoneError}
+        />
 
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-primary">{FIELD_LABELS.bio}</span>
@@ -260,17 +291,13 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
           />
         </div>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-primary">{FIELD_LABELS.city}</span>
-          <input
-            type="text"
-            maxLength={80}
-            value={form.city}
-            placeholder={t('teacherSettings.locationPlaceholder')}
-            onChange={(e) => set('city')(e.target.value)}
-            className="w-full rounded-lg border border-[#E3E3E3] bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none"
-          />
-        </label>
+        <SmoothSelect
+          label={FIELD_LABELS.country_id}
+          value={form.country_id}
+          onChange={set('country_id')}
+          options={countries.map((c) => ({ value: c.id, label: c.name_ar }))}
+          placeholder="—"
+        />
 
         {isUniversity && (
           <MultiSelectChips
@@ -362,7 +389,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         <div className="flex items-center gap-3">
           <button
             type="button"
-            disabled={update.isPending || !dirty || !form.name.trim()}
+            disabled={update.isPending || !dirty || !form.name.trim() || Boolean(phoneError)}
             onClick={handleSave}
             className="w-fit rounded-xl bg-primary px-6 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
