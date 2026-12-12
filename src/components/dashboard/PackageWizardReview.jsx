@@ -39,7 +39,11 @@ export function PackageWizardReview({ data, isPending, error, onSubmit, onBack, 
         <SummaryField label={t('dashboard.addPackage.review.subjectLabel')} value={isTrial ? '—' : subjectLabel} />
         <SummaryField
           label={t('dashboard.addPackage.review.sessionsCountLabel')}
-          value={`${data.sessions_count} ${t('dashboard.addPackage.review.sessionsUnit')}`}
+          value={
+            !isTrial && data.session_format === 'individual' && data.is_flexible
+              ? t('dashboard.addPackage.flexible.reviewRange').replace('{min}', data.sessions_count).replace('{max}', data.max_sessions)
+              : `${data.sessions_count} ${t('dashboard.addPackage.review.sessionsUnit')}`
+          }
         />
       </div>
 
@@ -90,6 +94,11 @@ export function PackageWizardReview({ data, isPending, error, onSubmit, onBack, 
               data.session_format === 'individual' ? (
                 <span key={i} className="text-sm font-semibold text-ink">
                   {WEEKDAY_LABELS[s.day_of_week]}
+                  {s.start_time && (
+                    <span dir="ltr" className="ms-2 text-ink-soft">
+                      {s.type === 'range' && s.end_time ? `${s.start_time} – ${s.end_time}` : s.start_time}
+                    </span>
+                  )}
                 </span>
               ) : (
                 <span key={i} className="text-sm font-semibold text-ink" dir="ltr">

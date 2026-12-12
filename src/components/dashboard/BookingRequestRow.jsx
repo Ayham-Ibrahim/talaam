@@ -3,6 +3,8 @@ import { CalendarClock, Check, Clock, X } from 'lucide-react';
 import { ApiErrorList, Avatar } from '@/components/ui';
 import { useT } from '@/hooks/useT';
 import { formatDate, formatDateTime } from '@/lib/formatters';
+import { useAuth } from '@/hooks/useAuth';
+import { getBrowserTimezone } from '@/lib/timezone';
 
 /**
  * صف طلب حجز بانتظار موافقة المعلم — مشترك بين صفحة "طلبات الحجز" وقائمة "مطلوب منك".
@@ -10,6 +12,11 @@ import { formatDate, formatDateTime } from '@/lib/formatters';
  */
 export function BookingRequestRow({ request, onApprove, onReject, isPending, error, deadline = null }) {
   const t = useT();
+  const { user } = useAuth();
+  // الموعد بتوقيت حساب المعلم — requested_slots الخام بتوقيت الطالب، startsAt هو اللحظة الفعلية
+  const timeZone = user?.timezone || getBrowserTimezone();
+  const slotDate = new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'long', year: 'numeric', timeZone });
+  const slotTime = new Intl.DateTimeFormat('ar', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone });
   const [reason, setReason] = useState('');
   const [showRejectForm, setShowRejectForm] = useState(false);
 
@@ -20,7 +27,15 @@ export function BookingRequestRow({ request, onApprove, onReject, isPending, err
           <Avatar name={request.studentName} src={request.studentAvatar} size="md" />
           <div className="text-right">
             <div className="text-sm font-semibold text-ink">{request.studentName}</div>
-            <div className="text-xs text-ink-soft">{request.packageTitle}</div>
+            <div className="flex items-center gap-1.5 text-xs text-ink-soft">
+              {request.packageTitle}
+              {/* جلسات إضافية على اشتراك قائم — بنفس سعر جلسته، لا اشتراك جديد */}
+              {request.isExtension && (
+                <span className="rounded-pill bg-primary-light px-2 py-0.5 font-bold text-primary">
+                  {t('dashboard.bookingRequests.extensionBadge')}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -43,7 +58,9 @@ export function BookingRequestRow({ request, onApprove, onReject, isPending, err
                   {t('dashboard.bookingRequests.sessionLabel')} {i + 1}
                 </span>
               )}
-              {formatDate(slot.date)} · {slot.start_time?.slice(0, 5)}
+              {slot.startsAt
+                ? `${slotDate.format(new Date(slot.startsAt))} · ${slotTime.format(new Date(slot.startsAt))}`
+                : `${formatDate(slot.date)} · ${slot.start_time?.slice(0, 5)}`}
               <CalendarClock size={16} className="text-ink-soft" />
             </div>
           ))}

@@ -109,6 +109,10 @@ export const endpoints = {
     createIndividual: (packageId) => `/packages/${packageId}/bookings/individual`,
     createGroup: (packageId) => `/packages/${packageId}/bookings/group`,
     createManual: (packageId) => `/packages/${packageId}/bookings/manual`,
+    // جلسات إضافية على اشتراك فردي بنفس سعر الجلسة المدفوع (حجز تمديد مربوط بالأصلي)
+    extend: (id) => `/bookings/${id}/extend`,
+    // المعلم يمدّد اشتراك طالبه بمواعيد يحددها — الطالب يُبلَّغ بطلب الدفع
+    extendForStudent: (id) => `/bookings/${id}/extend-for-student`,
     approve: (id) => `/bookings/${id}/approve`,
     reject: (id) => `/bookings/${id}/reject`,
     checkout: (id) => `/bookings/${id}/checkout`,
@@ -130,8 +134,13 @@ export const endpoints = {
     create: '/packages',
     detail: (id) => `/packages/${id}`,
     update: (id) => `/packages/${id}`,
+    updateSchedules: (id) => `/packages/${id}/schedules`,
+    updateDetails: (id) => `/packages/${id}/details`,
+    applyAvailability: '/packages/apply-availability',
+    flexibleQuota: '/packages/flexible-quota',
     submit: (id) => `/packages/${id}/submit`,
     busySlots: (id) => `/packages/${id}/busy-slots`,
+    availableSlots: (id) => `/packages/${id}/available-slots`,
   },
   supportPackages: {
     list: '/support-packages',
@@ -170,6 +179,7 @@ export const endpoints = {
   },
   classSessions: {
     list: '/class-sessions',
+    export: '/class-sessions/export',
     detail: (id) => `/class-sessions/${id}`,
     rescheduleRequests: (id) => `/class-sessions/${id}/reschedule-requests`,
     join: (id) => `/class-sessions/${id}/join`,
@@ -326,6 +336,8 @@ export const endpoints = {
     packageDetail: (id) => `/packages/${id}`,
     approvePackage: (id) => `/packages/${id}/approve`,
     rejectPackage: (id) => `/packages/${id}/reject`,
+    approvePackagePriceChange: (id) => `/packages/${id}/price-change/approve`,
+    rejectPackagePriceChange: (id) => `/packages/${id}/price-change/reject`,
     disablePackage: (id) => `/packages/${id}/disable`,
     enablePackage: (id) => `/packages/${id}/enable`,
     academicSupporters: '/academic-supporters',

@@ -31,6 +31,15 @@ export function useCreateTeacherPackage() {
   });
 }
 
+/** سقف الباقات الحرة للمعلم — يُعرض في نموذج الباقة ويعطّل خيار "باقة حرة" عند اكتماله */
+export function useFlexiblePackageQuota(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.dashboard.teacherFlexibleQuota(),
+    queryFn: () => dashboardService.getFlexibleQuota(),
+    enabled,
+  });
+}
+
 /** يجلب الباقة كاملة (منهج/مرحلة/جدول) — سطر القائمة لا يحمل هذه العلاقات */
 export function useTeacherPackage(id) {
   return useQuery({
@@ -45,6 +54,44 @@ export function useUpdateTeacherPackage() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, payload }) => dashboardService.updateTeacherPackage(id, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackageDetail(id) });
+    },
+  });
+}
+
+/** ضبط كل الباقات الفردية على أوقات التوفّر — تُبطَل كل تفاصيل الباقات المخزّنة لأن أوقاتها تغيّرت */
+export function useApplyAvailabilityToAllPackages() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => dashboardService.applyAvailabilityToAllPackages(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'teacher-package-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['packages'] });
+    },
+  });
+}
+
+/** أوقات باقة فردية معتمدة — بلا باقي الحقول ولا إعادة مراجعة */
+export function useUpdateTeacherPackageSchedules() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, schedules }) => dashboardService.updateTeacherPackageSchedules(id, schedules),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackageDetail(id) });
+      queryClient.invalidateQueries({ queryKey: ['packages', id, 'available-slots'] });
+    },
+  });
+}
+
+/** تعديل باقة معتمدة — السعر الجديد ينتظر موافقة الإدارة، والباقي فوراً */
+export function useUpdateApprovedTeacherPackage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }) => dashboardService.updateApprovedTeacherPackage(id, payload),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackageDetail(id) });

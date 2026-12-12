@@ -6,7 +6,7 @@ import { PackageWizardScheduling } from './PackageWizardScheduling';
 import { PackageWizardPricing } from './PackageWizardPricing';
 import { PackageWizardReview } from './PackageWizardReview';
 import { Skeleton } from '@/components/ui';
-import { useCreateTeacherPackage, useTeacherPackage, useUpdateTeacherPackage } from '@/hooks/useDashboard';
+import { useCreateTeacherPackage, useFlexiblePackageQuota, useTeacherPackage, useUpdateTeacherPackage } from '@/hooks/useDashboard';
 import { useT } from '@/hooks/useT';
 
 const INITIAL_DATA = {
@@ -19,6 +19,9 @@ const INITIAL_DATA = {
   stage_ids: [],
   grades: [],
   sessions_count: '',
+  // باقة حرة (فردية فقط): sessions_count حدها الأدنى وmax_sessions حدها الأعلى
+  is_flexible: false,
+  max_sessions: '',
   discount_percent: '',
   description: '',
   schedules: [],
@@ -37,8 +40,16 @@ function mapPackageToWizardData(pkg) {
   const curriculumIds = Array.isArray(pkg.curriculum_ids) ? pkg.curriculum_ids : (pkg.curricula ?? []).map((c) => c.id);
   const stageIds = Array.isArray(pkg.stage_ids) ? pkg.stage_ids : (pkg.stages ?? []).map((s) => s.id);
   const grades = Array.isArray(pkg.grades) ? pkg.grades : [];
+  // الباقة الفردية القديمة (أيام فقط بلا ساعات) تظهر صفوفاً بلا وقت فيُطلب إكمالها قبل الحفظ
   const schedules = (pkg.schedules ?? []).map((s) =>
-    pkg.session_format === 'individual' ? { day_of_week: s.day_of_week } : { date: s.date, start_time: s.start_time }
+    pkg.session_format === 'individual'
+      ? {
+          day_of_week: s.day_of_week,
+          type: s.type ?? (s.end_time ? 'range' : 'fixed'),
+          start_time: s.start_time?.slice(0, 5) ?? '',
+          end_time: s.end_time?.slice(0, 5) ?? '',
+        }
+      : { date: s.date, start_time: s.start_time }
   );
 
   return {
@@ -51,6 +62,8 @@ function mapPackageToWizardData(pkg) {
     stage_ids: stageIds,
     grades,
     sessions_count: pkg.sessions_count ?? '',
+    is_flexible: !!pkg.is_flexible,
+    max_sessions: pkg.max_sessions ?? '',
     discount_percent: pkg.discount_percent ?? '',
     description: pkg.description ?? '',
     schedules,
@@ -71,7 +84,7 @@ function mapPackageToWizardData(pkg) {
 function fieldStepOf(key) {
   if (key === 'teacher_price') return 3;
   if (key === 'schedules' || key.startsWith('schedules.')) return 2;
-  return 1; // title, subject_id, session_format, capacity, curriculum_ids*, stage_ids*, sessions_count, discount_percent, description
+  return 1; // title, subject_id, session_format, capacity, curriculum_ids*, stage_ids*, sessions_count, max_sessions, discount_percent, description
 }
 
 export function AddPackageModal({ onClose, packageId, readOnly = false }) {
@@ -79,6 +92,7 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
   const isEditing = !!packageId;
   const { data: existingPackage, isLoading: isLoadingPackage } = useTeacherPackage(packageId);
   const createPackage = useCreateTeacherPackage();
+  const { data: flexibleQuota } = useFlexiblePackageQuota(!readOnly);
   const updatePackage = useUpdateTeacherPackage();
 
   const [step, setStep] = useState(readOnly ? 4 : 1);
@@ -115,6 +129,7 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
   };
 
   const handleSaveDraft = () => {
+    const isFlexible = data.session_format === 'individual' && !!data.is_flexible;
     // المجانية: الباك اند يفرض قيمها الثابتة (فردية، جلسة واحدة، سعر صفر) ويرفض أي مادة/مناهج/مراحل/صفوف/خصم
     const payload = data.is_trial
       ? {
@@ -133,6 +148,8 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
           session_format: data.session_format,
           capacity: Number(data.capacity),
           sessions_count: Number(data.sessions_count),
+          is_flexible: isFlexible,
+          max_sessions: isFlexible ? Number(data.max_sessions) : null,
           teacher_price: Number(data.teacher_price),
           currency: 'AED',
           discount_percent: data.discount_percent ? Number(data.discount_percent) : null,
@@ -178,7 +195,15 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
           {!readOnly && <WizardStepIndicator steps={STEPS} currentStep={step} translationPrefix="dashboard.addPackage.steps" />}
 
           {step === 1 && (
-            <PackageWizardBasicInfo data={data} onChange={patchData} onNext={() => setStep(2)} serverErrors={serverErrors} />
+            <PackageWizardBasicInfo
+              data={data}
+              onChange={patchData}
+              onNext={() => setStep(2)}
+              serverErrors={serverErrors}
+              flexibleQuota={flexibleQuota}
+              // مسودة حرة أصلاً لا تستهلك من السقف (PackageService::applyFlexibleValues)
+              ownsFlexibleSlot={!!existingPackage?.is_flexible}
+            />
           )}
           {step === 2 && (
             <PackageWizardScheduling

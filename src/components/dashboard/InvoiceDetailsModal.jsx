@@ -43,7 +43,20 @@ export function InvoiceDetailsModal({ invoice, onClose, onDownload, isDownloadin
           <InfoRow icon={Clock} label={t('dashboard.invoices.paymentMethod')} value={invoice.paymentMethod} />
 
           <h4 className="mt-2 text-right text-sm font-bold text-primary">{t('dashboard.invoices.subscriptionInfo')}</h4>
-          <InfoRow icon={FileText} label={t('dashboard.invoices.packageLabel')} value={invoice.packageTitle} />
+          <InfoRow
+            icon={FileText}
+            label={t('dashboard.invoices.packageLabel')}
+            value={
+              <span className="flex items-center gap-2">
+                {invoice.isExtension && (
+                  <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                    {t('dashboard.myPackages.extensionBadge')}
+                  </span>
+                )}
+                {invoice.packageTitle}
+              </span>
+            }
+          />
           <InfoRow icon={LayoutGrid} label={t('dashboard.invoices.typeLabel')} value={typeStyle.label} />
           <InfoRow icon={User} label={t('dashboard.invoices.teacherLabel')} value={invoice.teacherName} />
           <InfoRow icon={BookOpen} label={t('dashboard.subjectLabel')} value={invoice.subject} />

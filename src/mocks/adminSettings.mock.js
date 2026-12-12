@@ -6,6 +6,7 @@
 
 export const SETTINGS_CATEGORY_LABELS = {
   pricing: 'التسعير',
+  packages: 'الباقات',
   scheduling: 'الجدولة والحضور والشكاوى',
   ranking: 'التقييمات والترتيب',
   general: 'عام',

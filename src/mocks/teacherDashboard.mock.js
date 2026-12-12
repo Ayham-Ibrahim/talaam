@@ -7,7 +7,12 @@ export const TEACHER_SESSION_TYPE_STYLES = {
 
 /** "الطلاب" details page session-history badge — wording differs from the teacher's own sessions table */
 export const STUDENT_SESSION_HISTORY_STATUS_STYLES = {
-  attended: { label: 'تم الحضور', bg: '#F0FDF2', color: '#34C759' },
+  upcoming: { label: 'قادمة', bg: '#F0FAFD', color: '#2F80ED' },
+  live: { label: 'جارية الآن', bg: '#EAFEEF', color: '#34C759' },
+  pending_payment: { label: 'بانتظار دفع الطالب', bg: '#FFF6E5', color: '#B8860B' },
+  reschedule_pending: { label: 'بانتظار تغيير الموعد', bg: '#FDF8F0', color: '#FF8D28' },
+  attended: { label: 'انتهت', bg: '#F0FDF2', color: '#34C759' },
+  missed: { label: 'فائتة', bg: '#FDF0F0', color: '#E5484D' },
   cancelled: { label: 'ملغاة', bg: '#FDF0F0', color: '#FF383C' },
 };
 

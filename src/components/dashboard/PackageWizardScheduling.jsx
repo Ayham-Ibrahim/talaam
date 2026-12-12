@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { GroupSessionDatesPicker } from './GroupSessionDatesPicker';
-import { AvailableDaysPicker } from './AvailableDaysPicker';
+import { PackageTimesBuilder, packageTimeRowError } from './PackageTimesBuilder';
 import { useT } from '@/hooks/useT';
 
 /**
  * جماعية: المعلم يختار تاريخ كل جلسة صراحةً من روزنامة — عدد التواريخ يجب أن
  *   يساوي sessions_count بالضبط، بلا تكرار أسبوعي تلقائي. الطالب ينضم مباشرة بلا اختيار.
- * فردية: لا جدول زمني على مستوى الباقة إطلاقاً — فقط مجموعة فرعية من أيام توفّر
- *   المعلم العامة (availability_slots). الطالب يحدد التاريخ/الوقت لاحقاً عبر طلب
- *   حجز يوافق عليه المعلم (BookingService::requestIndividualBooking).
+ * فردية: أوقات أسبوعية (نطاق أو ساعة محددة أو كلاهما) يحجز منها الطالب فوراً بلا
+ *   موافقة المعلم (BookingService::requestIndividualBooking).
  */
 /** أول رسالة خطأ عائدة من الباك اند لأي مفتاح schedules أو schedules.* — بصرف النظر عن ترتيبها */
 function firstScheduleServerError(serverErrors) {
@@ -25,7 +24,7 @@ export function PackageWizardScheduling({ data, onChange, onNext, onBack, server
   const sessionsCount = Number(data.sessions_count) || 0;
 
   const isValid = isIndividual
-    ? data.schedules.length > 0
+    ? data.schedules.length > 0 && data.schedules.every((row) => !packageTimeRowError(row, t))
     : data.schedules.length === sessionsCount && data.schedules.every((s) => s.start_time);
 
   const scheduleError = firstScheduleServerError(serverErrors) ?? (touched && !isValid ? t('dashboard.addPackage.scheduleRequired') : null);
@@ -43,7 +42,7 @@ export function PackageWizardScheduling({ data, onChange, onNext, onBack, server
         {t(isIndividual ? 'dashboard.addPackage.individualScheduleHint' : 'dashboard.addPackage.groupScheduleHint')}
       </p>
       {isIndividual ? (
-        <AvailableDaysPicker schedules={data.schedules} onChange={(schedules) => onChange({ schedules })} />
+        <PackageTimesBuilder schedules={data.schedules} onChange={(schedules) => onChange({ schedules })} showErrors={touched} />
       ) : (
         <GroupSessionDatesPicker
           schedules={data.schedules}

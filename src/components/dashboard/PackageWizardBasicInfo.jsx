@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Users, User, Gift, Wallet, Check } from "lucide-react";
+import { Users, User, Gift, Wallet, Check, SlidersHorizontal } from "lucide-react";
 import { SmoothSelect } from "./SmoothSelect";
 import { MultiSelectChips } from "./MultiSelectChips";
 import { ApiErrorList } from "@/components/ui";
@@ -31,7 +31,7 @@ const SESSION_TYPES = [
   { key: "group", icon: Users, bg: "#FEEDEA", color: "#F74E28" },
 ];
 
-export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors }) {
+export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors, flexibleQuota, ownsFlexibleSlot = false }) {
   const t = useT();
   const [touched, setTouched] = useState(false);
 
@@ -57,13 +57,18 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
 
   const isTrial = !!data.is_trial;
   const isGroup = data.session_format === "group";
+  // باقة حرة: فردية مدفوعة فقط — الطالب يختار عدد جلساته بين sessions_count (الأدنى) وmax_sessions (الأعلى)
+  const isFlexible = !isTrial && !isGroup && !!data.is_flexible;
+  const maxSessions = Number(data.max_sessions);
+  const maxSessionsValid =
+    !isFlexible || (Number.isInteger(maxSessions) && maxSessions >= Math.max(1, Number(data.sessions_count) || 1) && maxSessions <= 200);
   const capacityValid = isGroup ? Number(data.capacity) >= 2 : true;
   // مسافات فقط تُعتبر فارغة — نفس معيار الباك اند (CreatePackageRequest يقلّمها قبل الفحص)
   const descriptionValid = data.description.trim() !== "";
   // المجانية بلا مادة ولا عدد جلسات يحدده المعلم — قيمها ثابتة (جلسة فردية واحدة)
   const isValid =
     data.title.trim() !== "" &&
-    (isTrial || (data.subject_id !== "" && Number(data.sessions_count) > 0 && capacityValid)) &&
+    (isTrial || (data.subject_id !== "" && Number(data.sessions_count) > 0 && capacityValid && maxSessionsValid)) &&
     descriptionValid;
 
   // خطأ الباك اند (بعد محاولة حفظ فعلية) له الأولوية دوماً على فحص الفرونت
@@ -74,6 +79,27 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
   const capacityError = serverErrors?.capacity?.[0] ?? (touched && !capacityValid ? t("dashboard.addPackage.capacityInvalid") : null);
   const sessionsCountError =
     serverErrors?.sessions_count?.[0] ?? (touched && !(Number(data.sessions_count) > 0) ? t("dashboard.addPackage.sessionsCountRequired") : null);
+  // سقف الأدمن لعدد الباقات الحرة (max_flexible_packages_per_teacher) — الباك اند يفرضه، وهنا يُعرض
+  // مسبقاً ويُمنع تفعيل الخيار عند اكتماله (إلغاء تفعيله يبقى متاحاً دائماً)
+  const flexibleError = serverErrors?.is_flexible?.[0] ?? null;
+  const quotaFull = !!flexibleQuota && flexibleQuota.remaining === 0 && !ownsFlexibleSlot;
+  const flexibleLocked = quotaFull && !data.is_flexible;
+  const quotaText = !flexibleQuota
+    ? null
+    : t(
+        flexibleQuota.limit === 0
+          ? "dashboard.addPackage.flexible.quotaDisabled"
+          : ownsFlexibleSlot
+            ? "dashboard.addPackage.flexible.quotaOwned"
+            : quotaFull
+              ? "dashboard.addPackage.flexible.quotaFull"
+              : "dashboard.addPackage.flexible.quotaAvailable",
+      )
+        .replace("{remaining}", flexibleQuota.remaining)
+        .replace("{used}", flexibleQuota.used)
+        .replace("{limit}", flexibleQuota.limit);
+  const maxSessionsError =
+    serverErrors?.max_sessions?.[0] ?? (touched && !maxSessionsValid ? t("dashboard.addPackage.flexible.maxRequired") : null);
   const descriptionError =
     serverErrors?.description?.[0] ?? (touched && !descriptionValid ? t("dashboard.addPackage.descriptionRequired") : null);
 
@@ -94,6 +120,8 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
           : data.capacity === "1"
             ? ""
             : data.capacity,
+      // الجماعية جدولها تواريخ يحددها المعلم — لا تكون حرة
+      ...(format === "group" ? { is_flexible: false, max_sessions: "" } : {}),
       schedules: [],
     });
   };
@@ -110,6 +138,8 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
       session_format: "individual",
       capacity: "1",
       sessions_count: "1",
+      is_flexible: false,
+      max_sessions: "",
       teacher_price: "0",
       subject_id: "",
       curriculum_ids: [],
@@ -253,6 +283,43 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
             })}
           </div>
 
+          {!isGroup && (
+            <button
+              type="button"
+              disabled={flexibleLocked}
+              onClick={() => onChange({ is_flexible: !data.is_flexible, max_sessions: data.is_flexible ? "" : data.max_sessions })}
+              aria-pressed={isFlexible}
+              className={`flex w-full items-start gap-3 rounded-2xl border-2 bg-white p-4 text-right transition-colors disabled:cursor-not-allowed disabled:bg-[#F7F8FA] ${
+                isFlexible ? "border-primary" : flexibleLocked ? "border-[#F2F2F7]" : "border-[#F2F2F7] hover:border-primary/30"
+              }`}
+            >
+              <span
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
+                  isFlexible ? "border-primary bg-primary" : "border-[#626262]"
+                }`}
+              >
+                {isFlexible && <Check size={13} strokeWidth={3} className="text-white" />}
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="flex items-center gap-1.5 font-bold text-[#2D2D2D]">
+                  <SlidersHorizontal size={16} className="text-primary" />
+                  {t("dashboard.addPackage.flexible.toggleTitle")}
+                </span>
+                <span className="text-sm text-ink-soft">{t("dashboard.addPackage.flexible.toggleDesc")}</span>
+                {quotaText && (
+                  <span
+                    className={`w-fit rounded-pill px-2.5 py-0.5 text-xs font-semibold ${
+                      quotaFull && !ownsFlexibleSlot ? "bg-accent-pink/10 text-accent-pink" : "bg-[#F1EBFF] text-[#6D28D9]"
+                    }`}
+                  >
+                    {quotaText}
+                  </span>
+                )}
+                {flexibleError && <span className="text-xs font-semibold text-accent-pink">{flexibleError}</span>}
+              </span>
+            </button>
+          )}
+
           <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
             <SmoothSelect
               label={t("dashboard.addPackage.subjectLabel")}
@@ -318,7 +385,7 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
         {!isTrial && (
           <div className="flex w-full flex-col items-start gap-1.5">
             <label className="text-sm font-semibold text-primary">
-              {t("dashboard.addPackage.sessionsCountLabel")}
+              {t(isFlexible ? "dashboard.addPackage.flexible.minLabel" : "dashboard.addPackage.sessionsCountLabel")}
             </label>
             <input
               type="number"
@@ -333,6 +400,27 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors })
               }`}
             />
             {sessionsCountError && <p className="text-xs text-accent-pink">{sessionsCountError}</p>}
+
+            {isFlexible && (
+              <>
+                <label className="mt-2 text-sm font-semibold text-primary">
+                  {t("dashboard.addPackage.flexible.maxLabel")}
+                </label>
+                <input
+                  type="number"
+                  min={Math.max(1, Number(data.sessions_count) || 1)}
+                  max="200"
+                  value={data.max_sessions}
+                  onChange={(e) => onChange({ max_sessions: e.target.value })}
+                  placeholder={t("dashboard.addPackage.flexible.maxPlaceholder")}
+                  aria-invalid={!!maxSessionsError}
+                  className={`w-full rounded-lg border bg-white px-3 py-3 text-right text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
+                    maxSessionsError ? "border-accent-pink" : "border-[#E3E3E3] focus:border-primary"
+                  }`}
+                />
+                {maxSessionsError && <p className="text-xs text-accent-pink">{maxSessionsError}</p>}
+              </>
+            )}
           </div>
         )}
 

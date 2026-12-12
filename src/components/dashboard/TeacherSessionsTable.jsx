@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Eye, FileText, PlayCircle } from 'lucide-react';
 import { TEACHER_DISPLAY_STATUS_STYLES } from '@/mocks/teacherDashboard.mock';
 import { formatDateTime } from '@/lib/formatters';
 import { canJoinSession, canRequestTeacherReschedule, teacherSessionDisplayStatus } from '@/services';
 import { useNow } from '@/hooks/useNow';
 import { useT } from '@/hooks/useT';
+import { ActionsMenu } from './ActionsMenu';
 import { SessionJoinButton } from './SessionJoinButton';
 import { CopyRatingLinkButton } from './CopyRatingLinkButton';
 import { SessionAttachmentsModal } from './SessionAttachmentsModal';
@@ -18,6 +20,28 @@ export function TeacherSessionsTable({ sessions, onPostpone, onRespondDone }) {
   const [attachmentsSessionId, setAttachmentsSessionId] = useState(null);
   const [respondingRequest, setRespondingRequest] = useState(null);
   const [makeupSession, setMakeupSession] = useState(null);
+
+  // التفاصيل + التسجيل وتقارير BBB PDF (تصل بعد انتهاء الجلسة ومعالجة تسجيلها) في قائمة واحدة
+  const detailsMenuItems = (session) => [
+    {
+      key: 'details',
+      icon: Eye,
+      label: t('dashboard.teacherSessions.detailsTitle'),
+      onClick: () => navigate(`/dashboard/teacher/sessions/${session.id}`),
+    },
+    session.recording_url && {
+      key: 'recording',
+      icon: PlayCircle,
+      label: t('dashboard.teacherSessions.recording'),
+      href: session.recording_url,
+    },
+    ...(session.bbb_report_urls ?? []).map((url, idx, urls) => ({
+      key: `report-${url}`,
+      icon: FileText,
+      label: `${t('dashboard.teacherSessions.attendanceReport')}${urls.length > 1 ? ` ${idx + 1}` : ''}`,
+      href: url,
+    })),
+  ].filter(Boolean);
 
   return (
     <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
@@ -53,13 +77,7 @@ export function TeacherSessionsTable({ sessions, onPostpone, onRespondDone }) {
                 </td>
                 <td className="px-4 py-4 text-center">
                   <div className="flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/dashboard/teacher/sessions/${session.id}`)}
-                      className="rounded-xl border border-primary bg-[#EDF0F5] px-4 py-2 text-xs font-medium text-primary hover:bg-primary/10"
-                    >
-                      {t('dashboard.teacherSessions.details')}
-                    </button>
+                    <ActionsMenu items={detailsMenuItems(session)} label={t('dashboard.teacherSessions.details')} />
                     {/* الطالب اقترح موعداً جديداً وينتظر رد المعلم (المسار التلقائي) */}
                     {session.pending_reschedule_request?.awaiting_my_response && (
                       <button

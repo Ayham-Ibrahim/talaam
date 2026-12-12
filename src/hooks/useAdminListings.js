@@ -44,6 +44,22 @@ export function useRejectListing(id, kind) {
   });
 }
 
+export function useApprovePackagePriceChange(id) {
+  const invalidate = useInvalidateListing(id);
+  return useMutation({
+    mutationFn: ({ listingId, marginPercent }) => adminListingsService.approvePackagePriceChange(listingId, marginPercent),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRejectPackagePriceChange(id) {
+  const invalidate = useInvalidateListing(id);
+  return useMutation({
+    mutationFn: ({ listingId, reason }) => adminListingsService.rejectPackagePriceChange(listingId, reason),
+    onSuccess: invalidate,
+  });
+}
+
 export function useDisableListing(id, kind) {
   const invalidate = useInvalidateListing(id);
   return useMutation({

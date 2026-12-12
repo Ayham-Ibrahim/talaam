@@ -38,6 +38,7 @@ import {
   FileText,
   Share2,
   ArrowLeft,
+  Zap,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -438,6 +439,7 @@ const STUDENT_ICONS = [
   GraduationCap,
   Search,
   CalendarClock,
+  Zap,
   CreditCard,
   Video,
 ];

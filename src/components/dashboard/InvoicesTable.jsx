@@ -29,7 +29,16 @@ export function InvoicesTable({ invoices, onView, onDownload, downloadingId }) {
               <tr key={invoice.id} className={i % 2 === 1 ? 'bg-[#FAFBFD]' : ''}>
                 <td className="px-4 py-4 text-right font-semibold text-ink">{invoice.id}</td>
                 <td className="px-4 py-4 text-right text-ink-soft">{invoice.issueDate}</td>
-                <td className="px-4 py-4 text-right text-ink-soft">{invoice.packageTitle}</td>
+                <td className="px-4 py-4 text-right text-ink-soft">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {invoice.packageTitle}
+                    {invoice.isExtension && (
+                      <span className="inline-block whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                      {t('dashboard.myPackages.extensionBadge')}
+                    </span>
+                    )}
+                  </span>
+                </td>
                 <td className="px-4 py-4 text-right font-semibold" style={{ color: typeStyle.color }}>
                   {typeStyle.label}
                 </td>

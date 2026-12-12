@@ -97,6 +97,11 @@ function SessionRow({ session, showType, onReschedule }) {
       <div className="text-start">
         <div className="font-semibold text-ink">{session.day}</div>
         <div className="text-ink-soft">{session.date}</div>
+        {session.isExtension && (
+          <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+            {t('dashboard.myPackages.extensionBadge')}
+          </span>
+        )}
       </div>
 
       <div className="text-start">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Mail, Pencil, PlayCircle, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Loader2, Mail, MessageCircle, Minus, Pencil, PlayCircle, Plus, Trash2, Zap } from 'lucide-react';
 import { Button, ApiErrorList } from '@/components/ui';
 import { AvailabilityCalendar, FULL_DAY_SLOT_TIMES } from '@/components/teacher/AvailabilityCalendar';
 import { PolicyNotice } from '@/components/common/PolicyNotice';
@@ -12,7 +12,9 @@ import {
   useCheckoutBooking,
   usePackageBusySlots,
   usePackageBusySlotsForDates,
+  usePackageAvailableSlots,
 } from '@/hooks/useBooking';
+import { useStartConversation } from '@/hooks/useChat';
 import { useCalendarSessions } from '@/hooks/useDashboard';
 import { useBookGuestTrial, useSendGuestCode } from '@/hooks/useCampaign';
 import { EMAIL_PATTERN } from '@/lib/accountFormValidation';
@@ -23,6 +25,8 @@ import { formatDate, isPastDate, lastScheduleDate } from '@/lib/formatters';
 import { rangesOverlap, findOwnConflict } from '@/lib/scheduleConflict';
 import { fitsCampaignWindows, fitsTeacherAvailabilityHours } from '@/lib/campaignWindows';
 import { useCheckoutRedirect } from '@/hooks/useCheckoutRedirect';
+import { zonedWallTimeToUtcIso } from '@/lib/zonedDateTime';
+import { getBrowserTimezone } from '@/lib/timezone';
 
 /** Backend TIME columns serialize as "H:i:s" — trim to "H:i" for display */
 function formatTime(t) {
@@ -33,8 +37,29 @@ function formatTime(t) {
 const BOOKING_GUIDE_YOUTUBE_ID = 'QisG0PTxDQk';
 const PAYMENT_GUIDE_YOUTUBE_ID = 'zk7tosDYaLU';
 
-function formatHHmmLocal(date) {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+/** "HH:mm" و"YYYY-MM-DD" للحظة بتوقيت حائط منطقة الحساب — لا توقيت الجهاز */
+function zonedParts(date, timeZone) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+    .formatToParts(date)
+    .reduce((acc, { type, value }) => (type === 'literal' ? acc : { ...acc, [type]: value }), {});
+}
+
+function zonedHHmm(date, timeZone) {
+  const p = zonedParts(date, timeZone);
+  return `${p.hour}:${p.minute}`;
+}
+
+function zonedISODate(date, timeZone) {
+  const p = zonedParts(date, timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
 }
 
 function startOfDay(date) {
@@ -63,27 +88,86 @@ function toISODate(date) {
   return `${y}-${m}-${d}`;
 }
 
+/** أول يوم وآخر يوم من شهر التقويم المعروض، بدءاً من اليوم — مدى جلب الأوقات المتاحة */
+function visibleMonthRange(viewDate, today) {
+  const first = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+  const last = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0);
+  const from = first < today ? today : first;
+  return from > last ? null : { from: toISODate(from), to: toISODate(last) };
+}
+
 /**
- * جماعية: جدول ثابت وضعه المعلم — الطالب ينضم مباشرة بلا اختيار، ثم يُحوَّل لدفع Stripe.
- * فردية: المعلم حدّد فقط الأيام المتاحة (بلا وقت) — الطالب يختار يوماً ووقتاً
- *   مستقلَّين لكل جلسة من جلسات الباقة على حدة (وليس موعداً واحداً يتكرر أسبوعياً
- *   تلقائياً على الجميع)، ويقدّم طلب حجز واحد يحمل كل هذه المواعيد معاً. لا دفع
- *   الآن — بانتظار موافقة المعلم، وبعدها يظهر زر "أكمل الدفع" في لوحة الطالب.
- * باقة الحملة: نوافذ (يوم + ساعات) حددها الأدمن — لا تُعرض إلا الأوقات داخلها، ولا موافقة
- *   للمعلم: الحجز يُثبَّت فوراً ويُحوَّل الطالب للدفع مباشرة.
+ * دعوة للتواصل مع المعلم — الحجز فوري بلا موافقته، فمن لديه سؤال (مستوى، منهج، موعد آخر)
+ * يراسله قبل الدفع أو بعده. الزائر يُحوَّل لتسجيل الدخول، والمحادثة للطلاب فقط.
  */
-export function BookingWidget({ selectedPackage, bare = false, teacherAvailabilityTimes = [], teacherTimezone = 'UTC' }) {
+function ContactTeacherNotice({ teacherId }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, user } = useAuth();
+  const start = useStartConversation();
+  const canChat = !!teacherId && (!isAuthenticated || user?.role === 'student');
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-start text-sm text-ink">
+      <span className="flex items-start gap-2 text-[15px] font-bold leading-relaxed text-primary">
+        <Zap size={18} className="mt-0.5 shrink-0" />
+        {t('booking.instantBookingNotice')}
+      </span>
+      <span className="leading-relaxed text-ink-soft">{t('booking.contactTeacherHint')}</span>
+      {canChat && (
+        <button
+          type="button"
+          disabled={start.isPending}
+          onClick={() => (isAuthenticated ? start.mutate({ teacherId }) : navigate('/login', { state: { from: location } }))}
+          className="flex w-fit items-center gap-2 rounded-xl border border-primary px-4 py-2 text-sm font-bold text-primary hover:bg-primary/10 disabled:opacity-60"
+        >
+          {start.isPending ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />}
+          {t('booking.contactTeacher')}
+        </button>
+      )}
+      {start.isError && <span className="text-accent-pink">{start.error?.message}</span>}
+    </div>
+  );
+}
+
+/**
+ * كل الأوقات هنا بمنطقة الحساب (user.timezone) كباقي المنصة لا بتوقيت الجهاز: يوم التقويم
+ * وساعته توقيت حائط بتلك المنطقة، تُرسَل كما هي في slots ويفسّرها الباك بنفس المنطقة.
+ *
+ * جماعية: جدول ثابت وضعه المعلم — الطالب ينضم مباشرة بلا اختيار، ثم يُحوَّل لدفع Stripe.
+ * فردية: الطالب يختار موعداً مستقلاً لكل جلسة من الأوقات المتاحة التي يحسبها الباك
+ *   (available-slots: أوقات الباقة نطاقاً أو ساعات محددة، ناقص المشغول وإجازات المعلم
+ *   ومهلة التحضير)، ثم يحجز ويُحوَّل للدفع فوراً بلا موافقة المعلم — المواعيد محجوزة له
+ *   طوال مهلة الدفع، والمجانية تُؤكَّد مباشرة. يُنبَّه لإمكانية مراسلة المعلم.
+ * باقة الحملة: نوافذ (يوم + ساعات) حددها الأدمن — لا تُعرض إلا الأوقات داخلها، والحجز
+ *   فوري كذلك.
+ */
+export function BookingWidget({ selectedPackage, bare = false, teacherAvailabilityTimes = [], teacherTimezone = 'UTC', teacherId }) {
   const t = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const currency = useCurrencyStore((s) => s.currency);
+  const accountTz = user?.timezone || getBrowserTimezone();
+  // يوم التقويم (Date محلي يحمل اليوم فقط) + "HH:mm" → اللحظة الفعلية بتوقيت حائط منطقة الحساب
+  const slotInstant = useCallback(
+    (date, time) => new Date(zonedWallTimeToUtcIso(toISODate(date), time, accountTz)),
+    [accountTz],
+  );
   const today = useMemo(() => startOfDay(new Date()), []);
 
   const isGroup = selectedPackage?.sessionFormat === 'group';
   const schedules = selectedPackage?.schedules ?? [];
   const allowedDays = useMemo(() => schedules.map((s) => s.day_of_week), [schedules]);
-  const sessionsCount = selectedPackage?.sessionsCount ?? 1;
+  const packageSessionsCount = selectedPackage?.sessionsCount ?? 1;
+  // باقة حرة: الطالب يختار عدد جلساته بين حدّيها (يبدأ بالأدنى) ويدفع سعر الجلسة × العدد
+  const isFlexible = !!selectedPackage?.isFlexible && !isGroup && !!selectedPackage?.maxSessions;
+  const [chosenCount, setChosenCount] = useState(packageSessionsCount);
+  const sessionsCount = isFlexible ? chosenCount : packageSessionsCount;
+  const totalPrice = isFlexible && selectedPackage?.sessionPrice != null
+    ? Math.round(selectedPackage.sessionPrice * sessionsCount * 100) / 100
+    : selectedPackage?.price ?? 0;
 
   const [viewDate, setViewDate] = useState(today);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -101,6 +185,25 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
   const checkout = useCheckoutBooking();
   const isCampaign = !!selectedPackage?.isCampaign && !isGroup;
   const scheduleTimezone = selectedPackage?.scheduleTimezone ?? 'UTC';
+
+  // الفردية العادية: الأوقات المتاحة جاهزة من الباك لشهر التقويم المعروض (الحملة بنوافذها أدناه)
+  const usesAvailableSlots = !!selectedPackage && !isGroup && !isCampaign;
+  const monthRange = useMemo(() => visibleMonthRange(viewDate, today), [viewDate, today]);
+  const { data: availableData, isLoading: isLoadingAvailable } = usePackageAvailableSlots(
+    usesAvailableSlots ? selectedPackage?.id : null,
+    monthRange?.from,
+    monthRange?.to,
+  );
+  // يوم منطقة الحساب → أوقات البداية المتاحة فيه { hour, minute } (الباك أرجعها بتلك المنطقة)
+  const availableByDate = useMemo(() => {
+    const map = new Map();
+    for (const slot of availableData?.slots ?? []) {
+      const [hour, minute] = slot.startTime.split(':').map(Number);
+      if (!map.has(slot.date)) map.set(slot.date, []);
+      map.get(slot.date).push({ hour, minute });
+    }
+    return map;
+  }, [availableData]);
 
   // الزائر يحجز الجلسة المجانية بلا حساب: اسمه وبريده، ثم رمز تحقق يصله على البريد
   const isGuestTrial = !isAuthenticated && !!selectedPackage?.isTrial && !isGroup;
@@ -122,7 +225,8 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
   // حالة الطلب (خطأ/نجاح) — وإلا تبقى رسالة خطأ باقةٍ ظاهرةً داخل باقة أخرى لا
   // علاقة لها بها. mutation في React Query يحتفظ بآخر نتيجة حتى reset() صريح.
   useEffect(() => {
-    setSlots(Array(sessionsCount).fill(null));
+    setChosenCount(packageSessionsCount);
+    setSlots(Array(packageSessionsCount).fill(null));
     setActiveIndex(0);
     setSelectedDate(null);
     setSelectedTime('');
@@ -135,7 +239,23 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
     bookGuestTrial.reset();
     // reset مرجعياً ثابتة في React Query — لا داعي لإدراجها في التبعيّات
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPackage?.id, sessionsCount]);
+  }, [selectedPackage?.id, packageSessionsCount]);
+
+  // تغيير العدد في الحرة يُبقي المواعيد المختارة (ويقص الزائد منها عند الإنقاص) بدل تصفير كل شيء
+  const changeCount = (next) => {
+    const count = Math.min(selectedPackage.maxSessions, Math.max(packageSessionsCount, next));
+    if (count === chosenCount) return;
+    setChosenCount(count);
+    setSlots((prev) => {
+      const resized = Array.from({ length: count }, (_, i) => prev[i] ?? null);
+      const firstEmpty = resized.findIndex((slot) => !slot);
+      setActiveIndex(firstEmpty === -1 ? count : firstEmpty);
+      return resized;
+    });
+    setSelectedDate(null);
+    setSelectedTime('');
+    requestIndividual.reset();
+  };
 
   // عرض استشاري فقط قبل الإرسال — الفحص الملزم الفعلي على الباك اند وقت
   // الحجز (ScheduleConflictService)، وقد يتغير الوضع بين هذا الاستعلام
@@ -153,22 +273,18 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
 
   const selectedTimeConflict = useMemo(() => {
     if (!selectedDate || !selectedTime || !busySlots?.length) return null;
-    const [h, m] = selectedTime.split(':').map(Number);
-    const start = new Date(selectedDate);
-    start.setHours(h, m, 0, 0);
+    const start = slotInstant(selectedDate, selectedTime);
     const end = new Date(start.getTime() + durationMinutes * 60000);
 
     return busySlots.find((slot) => rangesOverlap(start, end, slot.start, slot.end)) ?? null;
-  }, [selectedDate, selectedTime, busySlots, durationMinutes]);
+  }, [selectedDate, selectedTime, busySlots, durationMinutes, slotInstant]);
 
   const ownTimeConflict = useMemo(() => {
     if (!selectedDate || !selectedTime) return null;
-    const [h, m] = selectedTime.split(':').map(Number);
-    const start = new Date(selectedDate);
-    start.setHours(h, m, 0, 0);
+    const start = slotInstant(selectedDate, selectedTime);
     const end = new Date(start.getTime() + durationMinutes * 60000);
     return findOwnConflict(myUpcomingSessions, start, end);
-  }, [selectedDate, selectedTime, myUpcomingSessions, durationMinutes]);
+  }, [selectedDate, selectedTime, myUpcomingSessions, durationMinutes, slotInstant]);
 
   // Per-slot status for the availability grid — mirrors the two conflict memos
   // above but evaluated for an arbitrary "HH:mm" against the selected date.
@@ -194,32 +310,36 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
       if (!cache.has(key)) {
         cache.set(
           key,
-          FULL_DAY_SLOT_TIMES.some(({ hour, minute }) => {
-            const start = new Date(date);
-            start.setHours(hour, minute, 0, 0);
-            return fitsWindows(start);
-          }),
+          FULL_DAY_SLOT_TIMES.some(({ hour, minute }) =>
+            fitsWindows(slotInstant(date, `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)),
+          ),
         );
       }
       return cache.get(key);
     };
-  }, [isCampaign, fitsWindows]);
+  }, [isCampaign, fitsWindows, slotInstant]);
 
   const slotStatus = useCallback(
     (time) => {
       if (!selectedDate) return 'available';
-      const [h, m] = time.split(':').map(Number);
-      const start = new Date(selectedDate);
-      start.setHours(h, m, 0, 0);
+      const start = slotInstant(selectedDate, time);
       if (isCampaign && !fitsWindows(start)) return 'hidden';
-      if (!isCampaign && !isGroup && !fitsTeacherHours(start)) return 'hidden';
+      // slotTimes هنا هي الأوقات المتاحة من الباك نفسها — أوقات الباقة وساعات المعلم مفحوصة هناك
+      if (!isCampaign && !isGroup && !usesAvailableSlots && !fitsTeacherHours(start)) return 'hidden';
       if (start.getTime() <= Date.now()) return 'past';
       const end = new Date(start.getTime() + durationMinutes * 60000);
       if (busySlots?.some((slot) => rangesOverlap(start, end, slot.start, slot.end))) return 'busy';
       if (findOwnConflict(myUpcomingSessions, start, end)) return 'own';
+      // جلسة أخرى من نفس هذا الحجز اختيرت بوقت متداخل — الباك يرفض الطلب كله بسببها
+      const overlapsChosen = slots.some((slot, i) => {
+        if (!slot || i === activeIndex) return false;
+        const otherStart = slotInstant(slot.date, slot.time);
+        return rangesOverlap(start, end, otherStart, new Date(otherStart.getTime() + durationMinutes * 60000));
+      });
+      if (overlapsChosen) return 'own';
       return 'available';
     },
-    [selectedDate, durationMinutes, busySlots, myUpcomingSessions, isCampaign, isGroup, fitsWindows, fitsTeacherHours],
+    [selectedDate, durationMinutes, busySlots, myUpcomingSessions, isCampaign, isGroup, usesAvailableSlots, fitsWindows, fitsTeacherHours, slots, activeIndex, slotInstant],
   );
 
   // Group packages have no per-date picker (the teacher's fixed dates are
@@ -229,8 +349,8 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
   // اليوم بتقويم المتصفح (لا sch.date — ذاك يوم المعلم) — نفس اليوم الذي يجلبه
   // busy-slots بعد إرسال منطقة المتصفح معه.
   const groupDatesISO = useMemo(
-    () => (isGroup ? [...new Set(schedules.map(scheduleStart).filter(Boolean).map(toISODate))] : []),
-    [isGroup, schedules]
+    () => (isGroup ? [...new Set(schedules.map(scheduleStart).filter(Boolean).map((d) => zonedISODate(d, accountTz)))] : []),
+    [isGroup, schedules, accountTz]
   );
   const { data: groupBusyByDate } = usePackageBusySlotsForDates(selectedPackage?.id, groupDatesISO);
 
@@ -244,7 +364,7 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
       if (!start) continue;
       const end = new Date(start.getTime() + durationMinutes * 60000);
 
-      const busy = groupBusyByDate?.find((d) => d.dateISO === toISODate(start))?.busySlots ?? [];
+      const busy = groupBusyByDate?.find((d) => d.dateISO === zonedISODate(start, accountTz))?.busySlots ?? [];
       if (result.teacherConflictId === null && busy.some((slot) => rangesOverlap(start, end, slot.start, slot.end))) {
         result.teacherConflictId = sch.id;
       }
@@ -253,7 +373,7 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
       }
     }
     return result;
-  }, [isGroup, schedules, groupBusyByDate, myUpcomingSessions, durationMinutes]);
+  }, [isGroup, schedules, groupBusyByDate, myUpcomingSessions, durationMinutes, accountTz]);
 
   const isEditingSlot = activeIndex < sessionsCount;
   const filledCount = slots.filter(Boolean).length;
@@ -291,8 +411,14 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
   const handlePrevMonth = () => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1));
   const handleNextMonth = () => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1));
 
+  const isAvailableDateAllowed = useMemo(
+    () => (usesAvailableSlots ? (date) => availableByDate.has(toISODate(date)) : undefined),
+    [usesAvailableSlots, availableByDate],
+  );
+  const isDateAllowed = isCampaignDateAllowed ?? isAvailableDateAllowed;
+
   const handleSelectDate = (date) => {
-    if (isCampaignDateAllowed ? !isCampaignDateAllowed(date) : !allowedDays.includes(date.getDay())) return;
+    if (isDateAllowed ? !isDateAllowed(date) : !allowedDays.includes(date.getDay())) return;
     setSelectedDate(date);
   };
 
@@ -362,8 +488,8 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
         couponCode: couponCode.trim() || undefined,
       },
       {
-        // باقة الحملة بلا موافقة المعلم: الحجز pending_payment فوراً — للدفع مباشرة. إن فشل جلب
-        // رابط الدفع يبقى الحجز قائماً ويكمله الطالب من لوحته خلال مهلة الدفع.
+        // الحجز فوري بلا موافقة المعلم: pending_payment — للدفع مباشرة (المجانية confirmed فلا دفع).
+        // إن فشل جلب رابط الدفع يبقى الحجز قائماً ويكمله الطالب من لوحته خلال مهلة الدفع.
         onSuccess: (booking) => {
           if (booking?.status !== 'pending_payment') return;
           checkout.mutate(booking.id, {
@@ -402,12 +528,16 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
         {selectedPackage ? (
           <div className="flex items-center justify-between rounded-2xl border border-line p-3">
             <span className="text-xl font-bold text-primary">
-              {selectedPackage.isTrial ? t('teacher.freePackage') : formatPrice(selectedPackage.price, currency)}
+              {selectedPackage.isTrial
+                ? t('teacher.freePackage')
+                : isFlexible && selectedPackage.sessionPrice != null
+                  ? `${formatPrice(selectedPackage.sessionPrice, currency)} ${t('teacher.perSession')}`
+                  : formatPrice(selectedPackage.price, currency)}
             </span>
             <div className="text-start">
               <div className="text-sm font-semibold text-ink">{selectedPackage.title}</div>
               <div className="text-xs text-ink-soft">
-                {selectedPackage.durationPerSession} {t('teacher.sessionMinutes')}
+                {durationMinutes} {t('teacher.sessionMinutes')}
                 {selectedPackage.subject ? ` · ${selectedPackage.subject}` : ''}
               </div>
             </div>
@@ -418,6 +548,9 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
           </div>
         )}
       </div>
+
+      {/* قبل اختيار المواعيد: الحجز فوري بلا موافقة المعلم، ومن لديه سؤال يراسله أولاً */}
+      {!isGroup && selectedPackage && !blockedForCampaign && <ContactTeacherNotice teacherId={teacherId} />}
 
       {isGroup && (
         <div>
@@ -441,8 +574,8 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
                           : 'border-line text-ink'
                     }`}
                   >
-                    {/* بتوقيت الطالب لا المعلم — نفس اللحظة التي فُحص تعارضها أعلاه */}
-                    {start ? `${formatDate(start)} · ${formatHHmmLocal(start)}` : `${formatDate(s.date)} · ${formatTime(s.start_time)}`}
+                    {/* بمنطقة حساب الطالب لا المعلم — نفس اللحظة التي فُحص تعارضها أعلاه */}
+                    {start ? `${formatDate(zonedISODate(start, accountTz))} · ${zonedHHmm(start, accountTz)}` : `${formatDate(s.date)} · ${formatTime(s.start_time)}`}
                     <CalendarDays
                       size={14}
                       className={hasConflict ? 'text-[#FF383C]' : hasOwnConflict ? 'text-amber-600' : 'text-ink-soft'}
@@ -471,6 +604,43 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
 
       {!isGroup && selectedPackage && (
         <>
+          {isFlexible && !blockedForCampaign && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-ink">{t('booking.flexibleCountLabel')}</span>
+                <div className="flex items-center gap-3" dir="ltr">
+                  <button
+                    type="button"
+                    onClick={() => changeCount(chosenCount - 1)}
+                    disabled={chosenCount <= packageSessionsCount}
+                    aria-label={t('booking.decreaseSessions')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:border-line disabled:text-ink-soft"
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <span className="min-w-[2ch] text-center text-lg font-bold text-ink">{chosenCount}</span>
+                  <button
+                    type="button"
+                    onClick={() => changeCount(chosenCount + 1)}
+                    disabled={chosenCount >= selectedPackage.maxSessions}
+                    aria-label={t('booking.increaseSessions')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:border-line disabled:text-ink-soft"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+              <p className="text-start text-xs text-ink-soft">
+                {t('booking.flexibleCountHint').replace('{min}', packageSessionsCount).replace('{max}', selectedPackage.maxSessions)}
+              </p>
+              {/* زر المراسلة نفسه في ContactTeacherNotice أعلاه */}
+              <p className="flex items-start gap-1.5 rounded-xl bg-primary/5 px-2.5 py-2 text-start text-xs font-semibold leading-relaxed text-primary">
+                <MessageCircle size={14} className="mt-0.5 shrink-0" />
+                {t('booking.flexibleChatHint')}
+              </p>
+            </div>
+          )}
+
           {sessionsCount > 1 && (
             <div className="rounded-2xl bg-primary-light px-3 py-2.5 text-xs font-medium text-primary">
               {t('booking.multiSessionHint')}
@@ -526,13 +696,19 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
                 </p>
               )}
 
-              {allowedDays.length === 0 ? (
+              {!usesAvailableSlots && allowedDays.length === 0 ? (
                 <p className="py-2 text-center text-sm text-ink-soft">{t('booking.noSlotsAvailable')}</p>
               ) : (
                 <AvailabilityCalendar
                   allowedDays={allowedDays}
-                  isDateAllowed={isCampaignDateAllowed}
-                  slotTimes={isCampaign ? FULL_DAY_SLOT_TIMES : undefined}
+                  isDateAllowed={isDateAllowed}
+                  slotTimes={
+                    isCampaign
+                      ? FULL_DAY_SLOT_TIMES
+                      : usesAvailableSlots
+                        ? (selectedDate && availableByDate.get(toISODate(selectedDate))) || []
+                        : undefined
+                  }
                   viewDate={viewDate}
                   onPrevMonth={handlePrevMonth}
                   onNextMonth={handleNextMonth}
@@ -546,6 +722,15 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
                   onSelectTime={setSelectedTime}
                   slotStatus={slotStatus}
                 />
+              )}
+
+              {usesAvailableSlots && !isLoadingAvailable && availableByDate.size === 0 && (
+                <p className="text-center text-xs text-ink-soft">{t('booking.noSlotsThisMonth')}</p>
+              )}
+              {usesAvailableSlots && availableData?.minNoticeHours > 0 && (
+                <p className="text-start text-[11px] text-ink-soft">
+                  {t('booking.minNoticeHint').replace('{hours}', availableData.minNoticeHours)}
+                </p>
               )}
 
               {selectedDate && selectedTime && (
@@ -677,7 +862,7 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
       {/* Total + CTA */}
       <div className="flex items-center justify-between border-t border-line pt-4">
         <span className="text-xl font-bold text-primary">
-          {selectedPackage?.isTrial ? t('teacher.freePackage') : formatPrice(selectedPackage?.price ?? 0, currency)}
+          {selectedPackage?.isTrial ? t('teacher.freePackage') : formatPrice(totalPrice, currency)}
         </span>
         <span className="text-sm font-bold text-ink">{t('booking.total')}</span>
       </div>
@@ -689,11 +874,11 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
             ? t('booking.success')
             : isGuestTrial
               ? t('guestTrial.success')
-              : isCampaign
-                ? checkout.isError
+              : requestIndividual.data?.status === 'confirmed'
+                ? t('booking.instantConfirmed')
+                : checkout.isError
                   ? t('campaign.bookedPayFromDashboard')
-                  : t('campaign.redirectingToPayment')
-                : t('booking.requestSuccess')}
+                  : t('campaign.redirectingToPayment')}
         </div>
       ) : (
         <Button
@@ -717,9 +902,9 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
               ? t('booking.loginToBook')
               : isGroup
                 ? t('booking.joinGroup')
-                : isCampaign
-                  ? t('campaign.bookAndPay')
-                  : t('booking.sendRequest')}
+                : selectedPackage?.isTrial
+                  ? t('booking.bookNow')
+                  : t('campaign.bookAndPay')}
         </Button>
       )}
     </div>
