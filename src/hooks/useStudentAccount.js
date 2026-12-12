@@ -11,6 +11,7 @@ export function useCompleteStudentProfile(id) {
     mutationFn: (payload) => studentAccountService.completeProfile(id, payload),
     onSuccess: (_, payload) =>
       updateUser({
+        ...(payload.email ? { email: payload.email } : {}),
         student: {
           education_type: payload.education_type,
           country_id: payload.country_id ?? null,

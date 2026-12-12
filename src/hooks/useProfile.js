@@ -34,6 +34,21 @@ export function useUpdateProfile() {
   });
 }
 
+/** رمز واتساب على الرقم الجديد — الرقم لا يتغير إلا بتأكيده (useConfirmPhoneChange) */
+export function useSendPhoneChangeCode() {
+  return useMutation({
+    mutationFn: (phone) => profileService.sendPhoneChangeCode(phone),
+  });
+}
+
+export function useConfirmPhoneChange() {
+  const { updateUser } = useAuth();
+  return useMutation({
+    mutationFn: (payload) => profileService.confirmPhoneChange(payload),
+    onSuccess: (data) => updateUser({ phone: data.phone }),
+  });
+}
+
 /** لا يُحدّث المتجر — الباك يُبطل كل الجلسات الأخرى فقط، الجلسة الحالية تبقى صالحة بلا أي تغيير محلي */
 export function useUpdatePassword() {
   return useMutation({

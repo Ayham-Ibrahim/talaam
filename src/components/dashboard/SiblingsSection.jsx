@@ -11,6 +11,7 @@ import {
 } from '@/components/dashboard/StudentAcademicProfileFields';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { ApiErrorList, Avatar, Skeleton } from '@/components/ui';
+import { useLoginOptions } from '@/hooks/useAuth';
 import { useAddSibling, useSiblingFamily, useSwitchAccount } from '@/hooks/useSiblings';
 import { useT } from '@/hooks/useT';
 
@@ -37,7 +38,8 @@ const EMPTY_FORM = { name: '', gender: '', password: '', ...STUDENT_ACADEMIC_INI
 /**
  * قسم "إخوتي" في إعدادات الطالب الأساسي — قائمة الإخوة المضافين، التبديل إلى
  * حساب أيٍّ منهم أو تغيير كلمة مروره، وإضافة أخ جديد (حساب طالب مستقل بلا إيميل
- * يشترك بباقاته بنفسه، ويدخل ببريد الأساسي + كلمة مروره الخاصة).
+ * يشترك بباقاته بنفسه). مع الدخول بالهاتف لا كلمة مرور للأخ: يختاره الداخل برقم الأساسي بعد الرمز؛
+ * وإلا يدخل ببريد الأساسي + كلمة مروره الخاصة.
  * لا يُعرض لحساب أخ (الإضافة مسموحة للحساب الأساسي فقط — SiblingController).
  */
 export function SiblingsSection() {
@@ -45,6 +47,9 @@ export function SiblingsSection() {
   const { data: family, isLoading } = useSiblingFamily();
   const addSibling = useAddSibling();
   const switchAccount = useSwitchAccount();
+  const loginOptions = useLoginOptions();
+  // أثناء الجلب نفترض البريد (كلمة المرور ظاهرة) — الباك يرفض إضافة بلا كلمة مرور إن كان الهاتف معطّلاً
+  const phoneLogin = loginOptions.data?.phone_login === true;
 
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -54,7 +59,7 @@ export function SiblingsSection() {
 
   const siblings = (family ?? []).filter((member) => member.is_sibling_account);
   const nameMissing = form.name.trim() === '';
-  const passwordInvalid = !!validateSiblingPassword(form.password);
+  const passwordInvalid = !phoneLogin && !!validateSiblingPassword(form.password);
 
   const resetForm = () => {
     setForm(EMPTY_FORM);
@@ -69,8 +74,7 @@ export function SiblingsSection() {
     addSibling.mutate(
       {
         name: form.name.trim(),
-        password: form.password,
-        password_confirmation: form.password,
+        ...(phoneLogin ? {} : { password: form.password, password_confirmation: form.password }),
         gender: form.gender || null,
         ...buildStudentAcademicPayload(form),
       },
@@ -91,7 +95,7 @@ export function SiblingsSection() {
             <Users size={20} className="text-primary" />
             {t('siblings.title')}
           </h2>
-          <p className="mt-1 text-sm text-ink-soft">{t('siblings.hint')}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t(phoneLogin ? 'siblings.hintPhone' : 'siblings.hint')}</p>
         </div>
         {!formOpen && (
           <button
@@ -128,17 +132,19 @@ export function SiblingsSection() {
                 <div className="text-sm font-semibold text-ink">{sibling.name}</div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPasswordChangedFor(null);
-                    setPasswordTarget(sibling);
-                  }}
-                  className="flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-medium text-ink-soft hover:bg-line/30 hover:text-ink"
-                >
-                  <KeyRound size={15} />
-                  {t('siblings.changePassword')}
-                </button>
+                {!phoneLogin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasswordChangedFor(null);
+                      setPasswordTarget(sibling);
+                    }}
+                    className="flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-medium text-ink-soft hover:bg-line/30 hover:text-ink"
+                  >
+                    <KeyRound size={15} />
+                    {t('siblings.changePassword')}
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={switchAccount.isPending}
@@ -198,13 +204,15 @@ export function SiblingsSection() {
                 ]}
                 placeholder="—"
               />
-              <div className="sm:col-span-2">
-                <SiblingPasswordField
-                  value={form.password}
-                  onChange={(v) => setForm((prev) => ({ ...prev, password: v }))}
-                  showError={touched}
-                />
-              </div>
+              {!phoneLogin && (
+                <div className="sm:col-span-2">
+                  <SiblingPasswordField
+                    value={form.password}
+                    onChange={(v) => setForm((prev) => ({ ...prev, password: v }))}
+                    showError={touched}
+                  />
+                </div>
+              )}
             </div>
 
             {/* StudentAcademicProfileFields يعيد ضبط النموذج عند تغيير نوع التعليم —

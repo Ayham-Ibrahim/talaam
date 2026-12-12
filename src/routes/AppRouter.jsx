@@ -92,6 +92,8 @@ const CampaignRegisterPage = lazyWithRetry(() => import("@/pages/CampaignRegiste
 const CampaignOffersPage = lazyWithRetry(() => import("@/pages/CampaignOffersPage").then((m) => ({ default: m.CampaignOffersPage })));
 const AdminCampaignsPage = lazyWithRetry(() => import("@/pages/AdminCampaignsPage").then((m) => ({ default: m.AdminCampaignsPage })));
 const MessagesPage = lazyWithRetry(() => import("@/pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
+const AdminLoginPage = lazyWithRetry(() => import("@/pages/AdminLoginPage").then((m) => ({ default: m.AdminLoginPage })));
+const LinkPhonePage = lazyWithRetry(() => import("@/pages/LinkPhonePage").then((m) => ({ default: m.LinkPhonePage })));
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { MetaPixelPageViews } from "@/components/analytics/MetaPixelPageViews";
 import { ChatRealtimeBridge } from "@/components/chat/ChatRealtimeBridge";
@@ -139,6 +141,10 @@ export function AppRouter({ showWhatsAppWidget = false }) {
         <Route path="/payments/success" element={<PaymentSuccessPage />} />
         <Route path="/payments/cancel" element={<PaymentCancelPage />} />
         <Route path="/login" element={<LoginPage />} />
+        {/* دخول الإدارة بالبريد — رابط مستقل غير ظاهر في الموقع؛ /login للطالب والمعلم برقم الهاتف */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        {/* حساب قديم مسجّل بالبريد بلا رقم يربط رقمه — بدل إنشاء حساب مكرر */}
+        <Route path="/login/link-phone" element={<LinkPhonePage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register/teacher" element={<RegisterTeacherPage />} />
         {/* الحملة الإعلانية: صفحة الهبوط والتسجيل عامة، والعروض لحسابات الحملة */}

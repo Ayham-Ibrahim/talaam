@@ -67,6 +67,7 @@ const TYPE_SPECIFIC_FIELD_DEFAULTS = {
 const PROFILE_FIELD_LABELS = {
   name: 'الاسم',
   email: 'البريد الإلكتروني',
+  phone: 'رقم الهاتف',
   teacher_type: 'نوع المعلم',
   bio: 'نبذة عن المعلم',
   teaching_philosophy_quote: 'مقولة عن فلسفته في التدريس',
@@ -150,6 +151,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
   const [form, setForm] = useState({
     name: '',
     email: '',
+    phone: '',
     teacher_type: teacher.type,
     bio: '',
     teaching_philosophy_quote: '',
@@ -201,6 +203,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
       setForm({
         name: teacher.name ?? '',
         email: teacher.email ?? '',
+        phone: teacher.phone ?? '',
         teacher_type: teacher.type,
         bio: teacher.bio ?? '',
         teaching_philosophy_quote: teacher.teachingPhilosophyQuote ?? '',
@@ -265,7 +268,9 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         name: form.name.trim() || null,
         // بريد الدخول — حقل حساس، يُرسَل فقط بقيمته الفعلية بلا احتمال null (خلافاً
         // لباقي الحقول الاختيارية أعلاه)، فالباك اند يرفض تحديثه إلى قيمة فارغة أصلاً.
-        email: form.email.trim(),
+        // معلم سجّل برقمه بلا بريد: فارغ = لا يُرسَل ويبقى بلا بريد.
+        ...(form.email.trim() ? { email: form.email.trim() } : {}),
+        phone: form.phone.trim() || null,
         bio: form.bio || null,
         // المدرس الجامعي بلا قسم "فلسفتي في التدريس" — لا يُرسَل (تبقى أي قيمة قديمة كما هي)
         ...(isUniversity
@@ -400,6 +405,20 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
                 onChange={patch('email')}
                 className="w-full rounded-btn border border-line bg-white p-3 text-end text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink">{t('dashboard.adminTeacherDetail.profileEditor.phoneLabel')}</span>
+              <input
+                type="tel"
+                dir="ltr"
+                maxLength={25}
+                value={form.phone}
+                onChange={patch('phone')}
+                placeholder="+971501234567"
+                className="w-full rounded-btn border border-line bg-white p-3 text-end text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+              <span className="text-xs text-ink-soft">{t('dashboard.adminTeacherDetail.profileEditor.phoneHint')}</span>
             </label>
 
             <SmoothSelect
@@ -623,7 +642,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
 
           <button
             type="button"
-            disabled={updateProfile.isPending || !form.name.trim() || !form.email.trim()}
+            disabled={updateProfile.isPending || !form.name.trim() || (!!teacher.email && !form.email.trim())}
             onClick={handleSaveProfile}
             className="mt-4 w-full rounded-xl border-2 border-primary py-3 text-sm font-medium text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
           >

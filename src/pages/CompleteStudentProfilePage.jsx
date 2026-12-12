@@ -10,6 +10,7 @@ import {
   hasStudentAcademicFieldError,
 } from '@/components/dashboard/StudentAcademicProfileFields';
 import { ApiErrorList } from '@/components/ui';
+import { OptionalEmailField, useOptionalEmail } from '@/components/auth/OptionalEmailField';
 import { useAuth } from '@/hooks/useAuth';
 import { useCompleteStudentProfile } from '@/hooks/useStudentAccount';
 import { useT } from '@/hooks/useT';
@@ -29,6 +30,7 @@ const STUDENT_PROFILE_FIELD_LABELS = {
   birth_date: 'تاريخ الميلاد',
   guardian_name: 'اسم ولي الأمر',
   guardian_phone: 'هاتف ولي الأمر',
+  email: 'البريد الإلكتروني',
 };
 const studentProfileErrorLabel = (path) => STUDENT_PROFILE_FIELD_LABELS[path] ?? path;
 
@@ -38,18 +40,23 @@ export function CompleteStudentProfilePage() {
   const { user } = useAuth();
   const [form, setForm] = useState(STUDENT_ACADEMIC_INITIAL);
   const [touched, setTouched] = useState(false);
+  const [email, setEmail] = useState('');
 
   const studentId = user?.student?.id;
   const completeProfile = useCompleteStudentProfile(studentId);
+  const optionalEmail = useOptionalEmail(email);
 
   if (!user) return <Navigate to="/login" replace />;
   if (!user.student) return <Navigate to="/" replace />;
 
   const handleSubmit = () => {
     setTouched(true);
-    if (!isStudentAcademicFormValid(form)) return;
+    if (!isStudentAcademicFormValid(form) || optionalEmail.error) return;
 
-    completeProfile.mutate(buildStudentAcademicPayload(form), {
+    const payload = buildStudentAcademicPayload(form);
+    if (optionalEmail.value) payload.email = optionalEmail.value;
+
+    completeProfile.mutate(payload, {
       onSuccess: () => navigate('/dashboard/student', { replace: true }),
     });
   };
@@ -70,11 +77,15 @@ export function CompleteStudentProfilePage() {
             <ApiErrorList error={completeProfile.error} labelFor={studentProfileErrorLabel} className="mb-4" />
           )}
 
+          {optionalEmail.visible && (
+            <OptionalEmailField value={email} onChange={setEmail} error={optionalEmail.error} className="mb-5" />
+          )}
+
           <StudentAcademicProfileFields form={form} setForm={setForm} touched={touched} />
 
           <button
             type="button"
-            disabled={completeProfile.isPending || hasStudentAcademicFieldError(form)}
+            disabled={completeProfile.isPending || hasStudentAcademicFieldError(form) || Boolean(optionalEmail.error)}
             onClick={handleSubmit}
             className="mt-6 w-full rounded-xl bg-primary py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >

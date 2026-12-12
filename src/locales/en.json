@@ -68,6 +68,7 @@
     "about": "About Us",
     "contact": "Contact Us",
     "login": "Log In",
+    "register": "Sign Up",
     "dashboard": "Dashboard",
     "menu": "Menu",
     "notifications": "Notifications",
@@ -751,6 +752,17 @@
     "thankYouHint": "Leave blank to show a ready-made default message at the end of your profile."
   },
   "studentSettings": {
+    "phoneLockedHint": "Your phone number is how you log in — to change it, confirm the new number with a WhatsApp code",
+    "phoneChange": "Change number",
+    "phoneChangeTitle": "Change phone number",
+    "phoneChangeNewLabel": "New number",
+    "phoneChangeSend": "Send verification code",
+    "phoneChangeCodeSent": "We sent a verification code on WhatsApp to",
+    "phoneChangeConfirm": "Confirm new number",
+    "phoneChangeCancel": "Cancel",
+    "phoneChangeSuccess": "Phone number updated",
+    "phoneEmpty": "No number yet — add one to log in with it",
+    "phoneAdd": "Add number",
     "basicInfoTitle": "Basic Info",
     "basicInfoHint": "Name, contact info, and profile photo",
     "uploading": "Uploading...",
@@ -795,6 +807,51 @@
     "commentPlaceholder": "Share your thoughts about the session..."
   },
   "auth": {
+    "phoneRequired": "Phone number is required — you will log in with it",
+    "phoneRegisterHint": "You will log in with this number — we'll send a verification code on WhatsApp",
+    "phoneLogin": {
+      "phoneLabel": "Your registered phone number",
+      "phoneHint": "Choose your country and enter your number — we'll send a login code on WhatsApp",
+      "phoneInvalid": "Enter a valid phone number",
+      "sendCode": "Send code via WhatsApp",
+      "sending": "Sending...",
+      "codeSentTo": "We sent a login code on WhatsApp to",
+      "codeSentHint": "The code may take a few moments. Didn't get it? Make sure the number is on WhatsApp, then resend.",
+      "changeNumber": "Change number",
+      "codeLabel": "Verification code",
+      "verify": "Verify and log in",
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds}s",
+      "actionRegister": "Create a new account",
+      "actionLink": "Link your number to your account",
+      "actionLogin": "Log in with this number",
+      "legacyPrompt": "Signed up earlier with email?",
+      "chooseAccount": "Choose the account to sign in to",
+      "chooseAccountHint": "This number is shared by your family's accounts — you can switch between them later from inside the platform",
+      "chooseSharedAccountHint": "This number is registered to more than one account — choose yours",
+      "accountRoles": {
+        "student": "Student",
+        "teacher": "Teacher",
+        "academic_support": "Academic supporter"
+      }
+    },
+    "linkPhone": {
+      "title": "Link your number to your account",
+      "subtitle": "If you signed up earlier with email, enter your email and password, then your number to get a WhatsApp code. From then on you log in with your number and keep all your bookings and packages.",
+      "phoneLabel": "The number you'll log in with",
+      "phoneHint": "Choose your country and enter your number — we'll send a code on WhatsApp",
+      "submit": "Link number and log in",
+      "backToLogin": "Back to login"
+    },
+    "registerRole": {
+      "student": "Student",
+      "teacher": "Teacher",
+      "label": "Account type"
+    },
+    "adminLogin": {
+      "title": "Admin login",
+      "subtitle": "Log in with your email and password"
+    },
     "policyAgreePrefix": "I have read and agree to the",
     "policyAgreeSep": ", the ",
     "policyAgreeLastSep": " and the ",

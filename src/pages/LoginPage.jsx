@@ -1,18 +1,13 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, GraduationCap, Mail, Lock, ArrowRight } from 'lucide-react';
+import { GraduationCap, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Logo } from '@/components/layout/Logo';
-import { ApiErrorList, Button } from '@/components/ui';
-import { useAuth, useLogin } from '@/hooks/useAuth';
+import { EmailLoginForm } from '@/components/auth/EmailLoginForm';
+import { PhoneLoginForm } from '@/components/auth/PhoneLoginForm';
+import { useAuth, useLoginOptions } from '@/hooks/useAuth';
 import { useT } from '@/hooks/useT';
 
-const LOGIN_FIELD_LABELS = { email: 'البريد الإلكتروني', password: 'كلمة المرور' };
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function roleHome(role) {
+export function roleHome(role) {
   if (role === 'teacher') return '/dashboard/teacher';
   if (role === 'admin') return '/dashboard/admin';
   if (role === 'accountant') return '/dashboard/accountant/payouts';
@@ -25,30 +20,21 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, user } = useAuth();
-  const login = useLogin();
-  const [showPassword, setShowPassword] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({ defaultValues: { email: '', password: '', rememberMe: true } });
+  // الطالب والمعلم يدخلان برقمهما ورمز واتساب متى فعّله السيرفر — لا خيار بريد هنا؛ الإدارة تدخل
+  // من صفحتها (/admin/login). البريد يظهر هنا فقط إن كان الدخول بالهاتف معطّلاً، وإلا لا دخول لأحد
+  const loginOptions = useLoginOptions();
+  const phoneLoginEnabled = loginOptions.data?.phone_login === true;
+  // أثناء جلب الخيارات لا نعرض أي نموذج — وإلا ظهر نموذج البريد ثم انقلب للهاتف تحت يد من بدأ الكتابة
+  const activeMethod = loginOptions.isLoading ? null : phoneLoginEnabled ? 'phone' : 'email';
 
   if (isAuthenticated) {
     const redirectTo = location.state?.from?.pathname || roleHome(user.role);
     return <Navigate to={redirectTo} replace />;
   }
 
-  const onSubmit = (values) => {
-    login.mutate(
-      { email: values.email, password: values.password, rememberMe: values.rememberMe },
-      {
-        onSuccess: (data) => {
-          const redirectTo = location.state?.from?.pathname || roleHome(data.user.role);
-          navigate(redirectTo, { replace: true });
-        },
-      }
-    );
+  const redirectAfterLogin = (data) => {
+    const redirectTo = location.state?.from?.pathname || roleHome(data.user.role);
+    navigate(redirectTo, { replace: true });
   };
 
   return (
@@ -96,87 +82,24 @@ export function LoginPage() {
             <h2 className="text-2xl font-bold text-ink">{t('auth.title')}</h2>
             <p className="mt-2 text-sm text-ink-soft">{t('auth.subtitle')}</p>
 
-            <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
-              {/* Email */}
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.emailLabel')}</span>
-                <div className="relative">
-                  <Mail size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type="email"
-                    dir="ltr"
-                    maxLength={255}
-                    placeholder={t('auth.emailPlaceholder')}
-                    className={`w-full rounded-btn border bg-surface py-3 pl-3.5 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
-                      errors.email ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('email', {
-                      required: t('auth.emailRequired'),
-                      pattern: { value: EMAIL_PATTERN, message: t('auth.emailInvalid') },
-                      maxLength: { value: 255, message: t('auth.emailTooLong') },
-                    })}
-                  />
-                </div>
-                {errors.email && <span className="text-xs text-accent-pink">{errors.email.message}</span>}
-              </label>
+            {activeMethod === null && <div className="mt-6 h-48 animate-pulse rounded-btn bg-line/40" aria-hidden />}
 
-              {/* Password */}
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.passwordLabel')}</span>
-                <div className="relative">
-                  <Lock size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    dir="ltr"
-                    maxLength={255}
-                    placeholder={t('auth.passwordPlaceholder')}
-                    className={`w-full rounded-btn border bg-surface py-3 pl-10 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
-                      errors.password ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('password', {
-                      required: t('auth.passwordRequired'),
-                      minLength: { value: 6, message: t('auth.passwordMin') },
-                      maxLength: { value: 255, message: t('auth.passwordTooLong') },
-                    })}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft transition-colors hover:text-ink"
-                  >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
-                {errors.password && <span className="text-xs text-accent-pink">{errors.password.message}</span>}
-              </label>
+            {activeMethod === 'phone' && (
+              <>
+                <PhoneLoginForm onSuccess={redirectAfterLogin} initialPhone={location.state?.phone} />
+                {/* من سجّل قديماً بالبريد بلا رقم — يربط رقمه بحسابه بدل إنشاء حساب مكرر فارغ */}
+                <p className="mt-4 text-center text-sm text-ink-soft">
+                  {t('auth.phoneLogin.legacyPrompt')}{' '}
+                  <Link to="/login/link-phone" className="font-medium text-primary hover:opacity-70">
+                    {t('auth.phoneLogin.actionLink')}
+                  </Link>
+                </p>
+              </>
+            )}
 
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 text-sm text-ink-soft">
-                  <input
-                    type="checkbox"
-                    defaultChecked
-                    {...register('rememberMe')}
-                    className="h-4 w-4 rounded border-line text-primary focus:ring-primary/30"
-                  />
-                  {t('auth.rememberMe')}
-                </label>
-                <Link to="/forgot-password" className="text-sm font-medium text-primary hover:opacity-70">
-                  {t('auth.forgotPassword')}
-                </Link>
-              </div>
+            {activeMethod === 'email' && <EmailLoginForm onSuccess={redirectAfterLogin} />}
 
-              {login.isError && (
-                <ApiErrorList
-                  error={{ ...login.error, message: login.error?.message || t('auth.invalidCredentials') }}
-                  labelFor={(path) => LOGIN_FIELD_LABELS[path] ?? path}
-                />
-              )}
-
-              <Button type="submit" disabled={login.isPending} className="w-full justify-center py-3">
-                {login.isPending ? t('auth.submitting') : t('auth.submit')}
-              </Button>
-
+            <div className="mt-5 flex flex-col gap-5">
               <p className="text-center text-sm text-ink-soft">
                 {t('auth.dontHaveAccount')}{' '}
                 <Link to="/register" className="font-medium text-primary hover:opacity-70">
@@ -189,7 +112,7 @@ export function LoginPage() {
                   {t('auth.registerAsTeacher')}
                 </Link>
               </p>
-            </form>
+            </div>
           </motion.div>
         </div>
       </div>

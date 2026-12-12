@@ -17,6 +17,14 @@ export function withTeacherType(user) {
   return { ...user, teacherType: user.teacher?.teacher_type ?? null, avatar: user.avatar_path ?? null };
 }
 
+function withLoginSession(session) {
+  return {
+    ...session,
+    user: withTeacherType(session.user),
+    accounts: session.accounts ? session.accounts.map(withTeacherType) : null,
+  };
+}
+
 /**
  * Auth service — the ONLY module that knows how login/logout are performed.
  * Same mock/real switch as every other service; once the backend is live,
@@ -53,6 +61,50 @@ export const authService = {
       };
     }
     const { data } = await client.post(endpoints.auth.login, { email, password });
+    return { ...data.data, user: withTeacherType(data.data.user) };
+  },
+
+  /** هل الدخول برقم الهاتف مفعّل — بلا فرع محاكاة: المحاكاة تبقى على البريد وكلمة المرور */
+  async loginOptions() {
+    if (config.useMocks) return { phone_login: false };
+    const { data } = await client.get(endpoints.auth.loginOptions);
+    return data.data;
+  },
+
+  /** رقم غير مسجل يُرفض بـ reason: phone_not_registered — PhoneLoginForm يعرض التسجيل أو ربط الرقم */
+  async sendPhoneCode(phone) {
+    const { data } = await client.post(endpoints.auth.phoneCode, { phone });
+    return data.message;
+  },
+
+  /**
+   * accounts: حسابات العائلة (الأساسي + الإخوة) حين يكون للرقم إخوة — يختار الداخل أحدها، وإلا null.
+   * choices + ticket (بلا توكن): الرقم مكرر بين حسابات مستقلة — يُختار الحساب بـ phoneLoginChoose.
+   */
+  async phoneLogin({ phone, code }) {
+    const { data } = await client.post(endpoints.auth.phoneLogin, { phone, code });
+    return data.data.choices ? data.data : withLoginSession(data.data);
+  },
+
+  /** يكمل الدخول بالحساب المختار من choices — الرد كرد phoneLogin العادي (وقد يحمل accounts) */
+  async phoneLoginChoose({ ticket, userId }) {
+    const { data } = await client.post(endpoints.auth.phoneLoginChoose, { ticket, user_id: userId });
+    return withLoginSession(data.data);
+  },
+
+  /** رقم مسجل مسبقاً يُرفض بـ reason: phone_registered — صفحة التسجيل توجّه للدخول به */
+  async sendRegisterPhoneCode(phone) {
+    const { data } = await client.post(endpoints.auth.registerPhoneCode, { phone });
+    return data.message;
+  },
+
+  async sendLinkPhoneCode({ email, password, phone }) {
+    const { data } = await client.post(endpoints.auth.linkPhoneCode, { email, password, phone });
+    return data.message;
+  },
+
+  async linkPhone({ email, password, phone, code }) {
+    const { data } = await client.post(endpoints.auth.linkPhone, { email, password, phone, code });
     return { ...data.data, user: withTeacherType(data.data.user) };
   },
 

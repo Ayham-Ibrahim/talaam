@@ -36,8 +36,12 @@ export function AdminAcademicSupporterProfileEditor({ supporterId, supporter }) 
   const [languageIds, setLanguageIds] = useState((supporter.languages ?? []).map((l) => l.id));
   const [universityId, setUniversityId] = useState(supporter.university?.id ?? '');
   const [majorId, setMajorId] = useState(supporter.major?.id ?? '');
+  const [email, setEmail] = useState(supporter.email ?? '');
+  const [phone, setPhone] = useState(supporter.phone ?? '');
 
   useEffect(() => {
+    setEmail(supporter.email ?? '');
+    setPhone(supporter.phone ?? '');
     setBio(supporter.bio ?? '');
     setQualification(supporter.qualification ?? '');
     setExperienceYears(supporter.experienceYears ?? '');
@@ -60,6 +64,9 @@ export function AdminAcademicSupporterProfileEditor({ supporterId, supporter }) 
 
   const handleSave = () => {
     updateProfile.mutate({
+      // من سجّل برقمه بلا بريد: فارغ = لا يُرسَل ويبقى بلا بريد (ومن له بريد لا يُمسح — الباك يرفضه)
+      ...(email.trim() || supporter.email ? { email: email.trim() } : {}),
+      phone: phone.trim() || null,
       bio: bio.trim() || null,
       qualification: qualification || null,
       experience_years: experienceYears || null,
@@ -88,6 +95,33 @@ export function AdminAcademicSupporterProfileEditor({ supporterId, supporter }) 
         )}
 
         <div className="flex flex-col gap-4 text-right">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink">{t('dashboard.adminAcademicSupporterDetail.emailLabel')}</span>
+              <input
+                type="email"
+                dir="ltr"
+                maxLength={150}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-btn border border-line bg-surface p-3 text-end text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink">{t('dashboard.adminAcademicSupporterDetail.phoneLabel')}</span>
+              <input
+                type="tel"
+                dir="ltr"
+                maxLength={25}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+971501234567"
+                className="w-full rounded-btn border border-line bg-surface p-3 text-end text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+              <span className="text-xs text-ink-soft">{t('dashboard.adminTeacherDetail.profileEditor.phoneHint')}</span>
+            </label>
+          </div>
+
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink">{t('dashboard.adminAcademicSupporterDetail.bioLabel')}</span>
             <textarea
