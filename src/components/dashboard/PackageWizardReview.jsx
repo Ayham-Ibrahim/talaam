@@ -39,7 +39,11 @@ export function PackageWizardReview({ data, isPending, error, onSubmit, onBack, 
         <SummaryField label={t('dashboard.addPackage.review.subjectLabel')} value={isTrial ? '—' : subjectLabel} />
         <SummaryField
           label={t('dashboard.addPackage.review.sessionsCountLabel')}
-          value={`${data.sessions_count} ${t('dashboard.addPackage.review.sessionsUnit')}`}
+          value={
+            !isTrial && data.session_format === 'individual' && data.is_flexible
+              ? t('dashboard.addPackage.flexible.reviewRange').replace('{min}', data.sessions_count).replace('{max}', data.max_sessions)
+              : `${data.sessions_count} ${t('dashboard.addPackage.review.sessionsUnit')}`
+          }
         />
       </div>
 

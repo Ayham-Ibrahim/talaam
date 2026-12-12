@@ -83,6 +83,8 @@ export const queryKeys = {
     invoices: () => ['dashboard', 'invoices'],
     packagesList: () => ['dashboard', 'packages-list'],
     teacherPackagesList: () => ['dashboard', 'teacher-packages-list'],
+    // تحت مفتاح القائمة عمداً: كل ما يُبطل قائمة الباقات (إنشاء/تعديل/أرشفة) يُحدّث السقف معه
+    teacherFlexibleQuota: () => ['dashboard', 'teacher-packages-list', 'flexible-quota'],
     teacherPackageDetail: (id) => ['dashboard', 'teacher-package-detail', id],
     teacherCoursesList: () => ['dashboard', 'teacher-courses-list'],
     teacherCourseDetail: (id) => ['dashboard', 'teacher-course-detail', id],

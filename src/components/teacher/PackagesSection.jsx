@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Ban, BookOpen, CalendarDays, Check, CheckCircle2, Clock, CreditCard, Gift, GraduationCap, Hourglass, Layers, Search, Sparkles, Users } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, Ban, BookOpen, CalendarDays, Check, CheckCircle2, Clock, CreditCard, Gift, GraduationCap, Hourglass, Layers, Loader2, MessageCircle, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { Drawer } from '@/components/ui/Drawer';
 import { useNow } from '@/hooks/useNow';
+import { useAuth } from '@/hooks/useAuth';
+import { useStartConversation } from '@/hooks/useChat';
 import { useT } from '@/hooks/useT';
 import { useCurrencyStore } from '@/store';
 import { convertPrice } from '@/lib/currency';
@@ -25,6 +27,9 @@ const CARD_GRADIENTS = [
 /** الجلسة التعريفية المجانية لها هويتها الخاصة — خارج تدوير الألوان كي لا تشبه أي باقة مدفوعة */
 const TRIAL_GRADIENT = 'linear-gradient(135deg, #10B981 0%, #047857 100%)';
 
+/** الباقة الحرة (الطالب يختار عدد جلساته) — هوية خاصة خارج تدوير الألوان كالمجانية */
+const FLEXIBLE_GRADIENT = 'linear-gradient(135deg, #0EA5E9 0%, #6D28D9 100%)';
+
 /** باقة الحملة المخفضة — تظهر لحسابات الحملة فقط، بهوية "عرض خاص" مميزة */
 const CAMPAIGN_GRADIENT = 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)';
 
@@ -32,6 +37,13 @@ const CAMPAIGN_GRADIENT = 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)';
 function priceLabel(amountUSD, code) {
   const value = convertPrice(amountUSD ?? 0, code).toLocaleString('en-US');
   return `${value} ${CURRENCY_SYMBOL[code] ?? code}`;
+}
+
+/** الحرة: "من 2 إلى 10 جلسة"، والثابتة عدد جلساتها */
+function sessionsLabel(pkg, t) {
+  return pkg.isFlexible && pkg.maxSessions
+    ? t('teacher.flexibleSessionsRange').replace('{min}', pkg.sessionsCount).replace('{max}', pkg.maxSessions)
+    : `${pkg.sessionsCount} ${t('teacher.sessionsCountLabel')}`;
 }
 
 /**
@@ -129,6 +141,12 @@ function PackageDetailsDrawer({ pkg, onClose }) {
                 {t('teacher.trialBadge')}
               </span>
             )}
+            {pkg.isFlexible && (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-[#F1EBFF] px-3 py-1.5 text-xs font-semibold text-[#6D28D9]">
+                <SlidersHorizontal size={12} />
+                {t('teacher.flexibleBadge')}
+              </span>
+            )}
             {pkg.curricula?.map((c) => (
               <span key={c} className="rounded-pill bg-canvas px-3 py-1.5 text-xs font-semibold text-ink-soft">
                 {c}
@@ -139,7 +157,7 @@ function PackageDetailsDrawer({ pkg, onClose }) {
           <div className="flex flex-col gap-2.5">
             {pkg.sessionsCount != null && (
               <DetailRow icon={Layers}>
-                {pkg.sessionsCount} {t('teacher.sessionsCountLabel')}
+                {sessionsLabel(pkg, t)}
               </DetailRow>
             )}
             {pkg.durationPerSession != null && (
@@ -185,7 +203,7 @@ function PackageDetailsDrawer({ pkg, onClose }) {
           )}
 
           <div className="flex items-center justify-between rounded-2xl bg-primary-light px-4 py-3.5">
-            <span className="text-sm font-bold text-ink">{t('booking.total')}</span>
+            <span className="text-sm font-bold text-ink">{pkg.isFlexible ? t('teacher.startsFrom') : t('booking.total')}</span>
             <span className="text-2xl font-bold text-primary">
               {pkg.isTrial ? t('teacher.freePackage') : priceLabel(pkg.price, currency)}
             </span>
@@ -213,17 +231,26 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
   const enrolled = Math.min(pkg.enrolledCount ?? 0, capacity);
   const reservedPct = capacity > 0 ? Math.round((enrolled / capacity) * 100) : 0;
   const isCampaign = pkg.isCampaign;
+  const isFlexible = !isTrial && pkg.isFlexible;
   const gradient = isTrial
     ? TRIAL_GRADIENT
     : isCampaign
       ? CAMPAIGN_GRADIENT
-      : CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length];
+      : isFlexible
+        ? FLEXIBLE_GRADIENT
+        : CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length];
 
   return (
     <div
       style={{ background: gradient }}
       className={`relative flex min-h-[290px] flex-col overflow-hidden rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
-        selected ? 'ring-4 ring-white/80' : isTrial ? 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]' : ''
+        selected
+          ? 'ring-4 ring-white/80'
+          : isTrial
+            ? 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]'
+            : isFlexible
+              ? 'ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]'
+              : ''
       }`}
     >
       {isTrial && (
@@ -238,6 +265,22 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
           <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#FCD34D] px-3 py-1.5 text-xs font-bold text-[#78350F] shadow-md">
             <Sparkles size={13} />
             {t('teacher.trialRibbon')}
+          </span>
+        </>
+      )}
+
+      {isFlexible && (
+        <>
+          {/* منزلقات كبيرة شفافة في الخلفية — "أنت تحدد العدد" */}
+          <SlidersHorizontal
+            size={150}
+            strokeWidth={1.25}
+            className="pointer-events-none absolute -bottom-6 -left-6 -rotate-12 text-white/15"
+            aria-hidden="true"
+          />
+          <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#6D28D9] shadow-md">
+            <Sparkles size={13} />
+            {t('teacher.flexibleRibbon')}
           </span>
         </>
       )}
@@ -261,6 +304,12 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
             {t('teacher.trialBadge')}
           </span>
         )}
+        {isFlexible && (
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#6D28D9]">
+            <SlidersHorizontal size={13} />
+            {t('teacher.flexibleBadge')}
+          </span>
+        )}
         {badge && (
           <span className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}>
             <badge.icon size={13} />
@@ -275,6 +324,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
         {pkg.subject && <p className="text-sm font-medium text-white/75">{pkg.subject}</p>}
         {isTrial && <p className="mt-1 text-sm font-medium text-white/85">{t('teacher.trialTagline')}</p>}
         {isCampaign && <p className="mt-1 text-sm font-medium text-white/85">{t('campaign.offerTagline')}</p>}
+        {isFlexible && <p className="mt-1 text-sm font-medium text-white/85">{t('teacher.flexibleTagline')}</p>}
         {detail && (
           <p className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#1E1E1E]">
             <Clock size={13} />
@@ -288,7 +338,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
         {pkg.sessionsCount != null && (
           <span className="inline-flex items-center gap-1.5">
             <Layers size={15} />
-            {isTrial ? t('teacher.trialOneSession') : `${pkg.sessionsCount} ${t('teacher.sessionsCountLabel')}`}
+            {isTrial ? t('teacher.trialOneSession') : sessionsLabel(pkg, t)}
           </span>
         )}
         {pkg.durationPerSession != null && (
@@ -347,9 +397,24 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
             {t('teacher.freePackage')}
           </span>
         ) : (
-          <span dir="ltr" className="text-2xl font-bold leading-none text-white">
-            {priceLabel(pkg.price, currency)}
-          </span>
+          isFlexible && pkg.sessionPrice != null ? (
+            // الحرة: سعر الجلسة هو الأساس (الطالب يختار العدد)، والحد الأدنى "يبدأ من" تحته
+            <span className="flex flex-col gap-1.5">
+              <span className="inline-flex items-baseline gap-1.5 text-white">
+                <span dir="ltr" className="text-2xl font-bold leading-none">
+                  {priceLabel(pkg.sessionPrice, currency)}
+                </span>
+                <span className="text-sm font-medium text-white/80">{t('teacher.perSession')}</span>
+              </span>
+              <span className="w-fit rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/90 ring-1 ring-white/25">
+                {t('teacher.startsFrom')} <span dir="ltr">{priceLabel(pkg.price, currency)}</span>
+              </span>
+            </span>
+          ) : (
+            <span dir="ltr" className="text-2xl font-bold leading-none text-white">
+              {priceLabel(pkg.price, currency)}
+            </span>
+          )
         )}
 
         <div className="flex gap-2">
@@ -495,6 +560,166 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
 }
 
 /**
+ * الباقة الحرة — بانر عريض كالمجانية بهويتها الخاصة: الطالب يختار عدد جلساته بين حدّيها،
+ * فسعر الجلسة هو الرقم الأساسي والحد الأدنى "يبدأ من" تحته.
+ */
+/**
+ * الطالب يحدد عدد جلسات الحرة بنفسه — نوجّهه لمراسلة المعلم قبل الحجز ليتفقا على العدد المناسب
+ * لمستواه. الزائر يُحوَّل لتسجيل الدخول، والمحادثة للطلاب فقط (كـ ContactTeacherNotice في BookingWidget).
+ */
+function FlexibleChatPrompt({ teacherId }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, user } = useAuth();
+  const start = useStartConversation();
+  // الزر ظاهر للجميع — المحادثة للطلاب فقط، فالمعلم والأدمن يرونه معطّلاً مع سبب ذلك
+  const canChat = !!teacherId && (!isAuthenticated || user?.role === 'student');
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-white/15 px-4 py-3 ring-1 ring-white/25 sm:flex-row sm:items-center sm:justify-between">
+      <span className="flex flex-1 items-center gap-2 text-start text-sm font-medium leading-relaxed text-white">
+        <MessageCircle size={16} className="shrink-0" />
+        {t('teacher.flexibleChatHint')}
+      </span>
+      <button
+        type="button"
+        disabled={!canChat || start.isPending}
+        title={canChat ? undefined : t('teacher.chatStudentsOnly')}
+        onClick={() => (isAuthenticated ? start.mutate({ teacherId }) : navigate('/login', { state: { from: location } }))}
+        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#6D28D9] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {start.isPending ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />}
+        {t('booking.contactTeacher')}
+      </button>
+      {start.isError && <span className="text-xs text-white">{start.error?.message}</span>}
+    </div>
+  );
+}
+
+function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const now = useNow();
+  const currency = useCurrencyStore((s) => s.currency);
+  const state = viewerState(pkg, now);
+  const badge = STATE_BADGE[state];
+  const detail = badge ? stateDetail(t, state, pkg.myBooking, now) : null;
+
+  return (
+    <div
+      style={{ background: FLEXIBLE_GRADIENT }}
+      className={`relative flex flex-col gap-5 overflow-hidden rounded-2xl p-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] ${
+        selected ? 'ring-4 ring-white/80' : 'ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]'
+      }`}
+    >
+      <SlidersHorizontal
+        size={190}
+        strokeWidth={1.1}
+        className="pointer-events-none absolute -bottom-10 -left-10 -rotate-12 text-white/10"
+        aria-hidden="true"
+      />
+
+      {/* المعلومات يميناً، والسعر والأزرار يساراً بمحاذاة رأسية واحدة */}
+      <div className="relative z-10 flex flex-col items-stretch gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#6D28D9] shadow-md">
+              <Sparkles size={13} />
+              {t('teacher.flexibleRibbon')}
+            </span>
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30">
+              <SlidersHorizontal size={13} />
+              {t('teacher.flexibleBadge')}
+            </span>
+            {badge && (
+              <span className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}>
+                <badge.icon size={13} />
+                {t(badge.key)}
+              </span>
+            )}
+          </div>
+          <h4 className="text-xl font-bold text-white">{pkg.title}</h4>
+          {pkg.subject && <p className="-mt-1 text-sm font-medium text-white/75">{pkg.subject}</p>}
+          <p className="text-sm font-medium text-white/85">{t('teacher.flexibleTagline')}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/90">
+            <span className="inline-flex items-center gap-1.5">
+              <Layers size={15} />
+              {sessionsLabel(pkg, t)}
+            </span>
+            {pkg.stages?.length > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <GraduationCap size={15} />
+                {pkg.stages.join('، ')}
+              </span>
+            )}
+            {pkg.grades?.length > 0 && (
+              <span>
+                {t('teacher.gradePrefix')} {[...pkg.grades].sort((a, b) => a - b).join('، ')}
+              </span>
+            )}
+          </div>
+          {detail && (
+            <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#1E1E1E]">
+              <Clock size={13} />
+              {detail}
+            </p>
+          )}
+        </div>
+
+        <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:min-w-[280px]">
+          <div className="flex flex-col items-center gap-1.5 text-white">
+            <span className="inline-flex items-baseline gap-1.5">
+              <span dir="ltr" className="text-2xl font-bold leading-none">
+                {priceLabel(pkg.sessionPrice ?? pkg.price, currency)}
+              </span>
+              {pkg.sessionPrice != null && <span className="text-sm font-medium text-white/80">{t('teacher.perSession')}</span>}
+            </span>
+            <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/90 ring-1 ring-white/25">
+              {t('teacher.startsFrom')} <span dir="ltr">{priceLabel(pkg.price, currency)}</span>
+            </span>
+          </div>
+          <div className="flex gap-2">
+            {badge ? (
+              <button
+                type="button"
+                onClick={() => navigate(bookingDetailsPath(pkg.myBooking.id))}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-bold transition-opacity hover:opacity-90 ${badge.color}`}
+              >
+                {t(STATE_CTA[state])}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSelect(pkg)}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90"
+              >
+                {selected && <Check size={15} strokeWidth={3} />}
+                {t('teacher.choosePackage')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onDetails(pkg)}
+              className="flex-1 rounded-2xl border border-white/60 py-3 text-sm text-white transition-colors hover:bg-white/10"
+            >
+              {t('teacher.viewDetails')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* بعرض الشريط كاملاً تحت الصف — لا يدفع عمود السعر عن محاذاته */}
+      {!badge && (
+        <div className="relative z-10">
+          <FlexibleChatPrompt teacherId={chatTeacherId} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * تاغات الفلترة — مستخرجة من بيانات باقات هذا المعلم فعلياً (المادة/المرحلة/المنهج)
  * لا قائمة ثابتة، فتبقى ذات صلة بما يُدرّسه هذا المعلم تحديداً بلا خيارات عشوائية.
  */
@@ -518,7 +743,8 @@ const PACKAGES_PAGE_SIZE = 6;
 
 /* ───────────────────────────── Section ───────────────────────────── */
 
-export function PackagesSection({ packages, isLoading, isError, refetch, selectedPackageId, onSelect, teacherId, showAll = false }) {
+/** teacherId: slug المعلم لروابط صفحاته، chatTeacherId: معرّفه الرقمي لبدء محادثة معه */
+export function PackagesSection({ packages, isLoading, isError, refetch, selectedPackageId, onSelect, teacherId, chatTeacherId, showAll = false }) {
   const t = useT();
   const navigate = useNavigate();
   const [detailsPkg, setDetailsPkg] = useState(null);
@@ -527,7 +753,9 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
   const [expanded, setExpanded] = useState(false);
 
   const trialPackages = (packages ?? []).filter((p) => p.isTrial);
-  const regularPackages = (packages ?? []).filter((p) => !p.isTrial);
+  // الحرة بانر عريض بعد المجانية — خارج شبكة الباقات العادية وبحثها
+  const flexiblePackages = (packages ?? []).filter((p) => !p.isTrial && p.isFlexible);
+  const regularPackages = (packages ?? []).filter((p) => !p.isTrial && !p.isFlexible);
 
   // عروض الحملة أولاً — بلا أثر على ترتيب الباقات العادية بينها
   const rank = (p) => (p.isCampaign ? 1 : 0);
@@ -578,6 +806,17 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
             <TrialBanner
               key={pkg.id}
               pkg={pkg}
+              selected={pkg.id === selectedPackageId}
+              onSelect={onSelect}
+              onDetails={setDetailsPkg}
+            />
+          ))}
+
+          {flexiblePackages.map((pkg) => (
+            <FlexibleBanner
+              key={pkg.id}
+              pkg={pkg}
+              chatTeacherId={chatTeacherId}
               selected={pkg.id === selectedPackageId}
               onSelect={onSelect}
               onDetails={setDetailsPkg}

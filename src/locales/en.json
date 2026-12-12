@@ -594,6 +594,13 @@
     }
   },
   "teacher": {
+    "chatStudentsOnly": "Chatting with teachers is available to student accounts only",
+    "flexibleChatHint": "Not sure how many sessions you need? Message the teacher before booking for a recommendation.",
+    "flexibleRibbon": "Choose your sessions",
+    "flexibleTagline": "Pay only for the sessions you need",
+    "flexibleBadge": "Flexible package",
+    "flexibleSessionsRange": "{min}–{max} sessions",
+    "startsFrom": "From",
     "rateTeacher": "Rate Teacher",
     "shareProfile": "Share Profile",
     "verified": "Certified Teacher",
@@ -681,6 +688,11 @@
     "reviewsTitle": "Student Reviews"
   },
   "booking": {
+    "flexibleChatHint": "We recommend messaging the teacher before booking to agree on the right number of sessions.",
+    "flexibleCountLabel": "Number of sessions",
+    "flexibleCountHint": "Choose how many sessions you want ({min}–{max}) — you pay the session price × the number.",
+    "increaseSessions": "More sessions",
+    "decreaseSessions": "Fewer sessions",
     "title": "Book Your Session",
     "bookNow": "Book now",
     "instantConfirmed": "Your booking is confirmed — you'll find the sessions in your schedule",

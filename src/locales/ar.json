@@ -732,7 +732,14 @@
       "elapsedRecorded": "يمكنك حضور الجلسات المعطاة مسجلة.",
       "alreadyEnrolled": "أنت مشترك في هذه الدورة",
       "alreadyEnrolledPending": "لديك تسجيل في هذه الدورة بانتظار الدفع"
-    }
+    },
+    "flexibleBadge": "باقة حرة",
+    "flexibleSessionsRange": "من {min} إلى {max} جلسة",
+    "startsFrom": "يبدأ من",
+    "flexibleRibbon": "اختر عدد جلساتك",
+    "flexibleTagline": "ادفع فقط ثمن الجلسات التي تحتاجها",
+    "flexibleChatHint": "غير متأكد كم جلسة تحتاج؟ راسل المعلم قبل الحجز ليقترح عليك العدد المناسب لمستواك.",
+    "chatStudentsOnly": "المحادثة مع المعلم متاحة لحسابات الطلاب فقط"
   },
   "booking": {
     "title": "احجز جلستك",
@@ -794,7 +801,12 @@
     "removeSlot": "إزالة",
     "multiSessionHint": "هذه الباقة تحتوي أكثر من جلسة — اختر يوماً ووقتاً مستقلَّين لكل جلسة على حدة.",
     "couponLabel": "لديك كود خصم؟ (اختياري)",
-    "couponPlaceholder": "مثال: WELCOME20"
+    "couponPlaceholder": "مثال: WELCOME20",
+    "flexibleCountLabel": "عدد الجلسات",
+    "flexibleCountHint": "اختر عدد الجلسات الذي يناسبك (من {min} إلى {max}) — تدفع سعر الجلسة × العدد.",
+    "increaseSessions": "زيادة عدد الجلسات",
+    "decreaseSessions": "إنقاص عدد الجلسات",
+    "flexibleChatHint": "ننصحك بمراسلة المعلم قبل الحجز لتتفقا على عدد الجلسات المناسب لك."
   },
   "favorites": {
     "title": "المفضلة",
@@ -1560,7 +1572,11 @@
       "ratingLinkHint": "أُرسل هذا الرابط للطالب تلقائياً عند دخولكما الجلسة — يمكنك نسخه وإرساله له بنفسك أيضاً",
       "copyRatingLink": "نسخ رابط التقييم",
       "ratingLinkCopied": "تم النسخ",
-      "copyRatingLinkFallback": "انسخ رابط التقييم:"
+      "copyRatingLinkFallback": "انسخ رابط التقييم:",
+      "recording": "التسجيل",
+      "attendanceReport": "تقرير الحضور",
+      "recordingsTitle": "التسجيل وتقارير الحضور",
+      "recordingsHint": "تظهر بعد انتهاء الجلسة ومعالجة تسجيلها"
     },
     "teacherStudents": {
       "training": "طلاب الباقات التدريبية",
@@ -1666,7 +1682,11 @@
         "lastRejected": "رفضت الإدارة السعر الجديد السابق",
         "sessionsNote": "يسري على الحجوزات الجديدة فقط، ويُعاد حساب سعر الطالب تلقائياً",
         "groupSessionsNote": "الباقة الجماعية: يمكن تغيير عدد جلساتها فقط قبل أي حجز، مع تحديد تواريخ جديدة",
-        "save": "حفظ التعديلات"
+        "save": "حفظ التعديلات",
+        "maxSessionsLabel": "الحد الأعلى للجلسات",
+        "maxSessionsRequired": "الحد الأعلى يجب ألا يقل عن الحد الأدنى ولا يتجاوز 200",
+        "maxSessionsNote": "يسري فوراً ولا يغيّر سعر الجلسة",
+        "flexibleSessionsNote": "الحد الأدنى للجلسات — يسري على الحجوزات الجديدة فقط"
       },
       "applyAvailability": "ضبط كل الباقات على أوقات توفّري",
       "applyAvailabilityTitle": "ضبط كل الباقات على أوقات توفّرك؟",
@@ -1973,6 +1993,20 @@
         "pricingHint": "هذه باقة مجانية — لا سعر لها، والطالب لا يدفع شيئاً. تمر بمراجعة الأدمن كباقي الباقات.",
         "reviewType": "فردية · مجانية تعريفية",
         "free": "مجانية"
+      },
+      "flexible": {
+        "toggleTitle": "باقة حرة",
+        "toggleDesc": "الطالب يختار عدد جلساته بين حد أدنى وحد أعلى تحددهما، ويدفع سعر الجلسة × العدد.",
+        "minLabel": "الحد الأدنى للجلسات",
+        "maxLabel": "الحد الأعلى للجلسات",
+        "maxPlaceholder": "مثال: 10",
+        "maxRequired": "حدد الحد الأعلى — لا يقل عن الحد الأدنى ولا يتجاوز 200",
+        "priceRangeHint": "الطالب يختار من {min} إلى {max} جلسة، وسعرك لكل جلسة {price}",
+        "reviewRange": "من {min} إلى {max} جلسة (باقة حرة)",
+        "quotaAvailable": "متاح لك {remaining} من {limit} باقات حرة",
+        "quotaFull": "استخدمت كل باقاتك الحرة",
+        "quotaOwned": "هذه الباقة من باقاتك الحرة ({used} من {limit})",
+        "quotaDisabled": "الباقات الحرة غير متاحة حالياً"
       }
     },
     "addCourse": {
@@ -2827,7 +2861,10 @@
         "tomorrow": "غداً",
         "pick": "اختر يوماً",
         "prevDay": "اليوم السابق",
-        "nextDay": "اليوم التالي"
+        "nextDay": "اليوم التالي",
+        "period": "فترة محددة",
+        "from": "من",
+        "to": "إلى"
       },
       "sort": {
         "asc": "الأقدم أولاً",
@@ -2966,7 +3003,10 @@
         "colConnections": "الدخول — الخروج",
         "colDuration": "المدة ضمن الجلسة",
         "minutes": "د"
-      }
+      },
+      "exportExcel": "تصدير Excel",
+      "exporting": "جارٍ التصدير...",
+      "exportFailed": "تعذّر تصدير الجلسات"
     },
     "adminReschedule": {
       "stages": {

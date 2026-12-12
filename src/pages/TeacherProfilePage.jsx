@@ -265,6 +265,7 @@ export function TeacherProfilePage() {
               selectedPackageId={selectedPackageId}
               onSelect={(pkg) => setSelectedPackageId(pkg.id)}
               teacherId={teacher.slug || teacherId}
+              chatTeacherId={teacher.id}
             />
           </div>
         )}

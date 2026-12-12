@@ -87,28 +87,46 @@ function mapSessionRow(row) {
   };
 }
 
+/** فلاتر القائمة كمعاملات الـ API — مشتركة بين list وexport كي يطابق الملف المصدَّر الجدول */
+function filterParams({ teacherId, studentId, status, from, to, sort } = {}) {
+  return {
+    teacher_id: teacherId || undefined,
+    student_id: studentId || undefined,
+    status: status && status !== 'all' ? status : undefined,
+    from: from || undefined,
+    to: to || undefined,
+    // ترتيب صريح (صفحة "الجلسات")، وإلا: القادمة أو يوم محدد → الأقرب موعداً أولاً،
+    // غير ذلك → الأحدث أولاً (افتراضي الـ API).
+    sort: sort ?? (status === 'upcoming' || from ? 'asc' : 'desc'),
+  };
+}
+
 export const adminSessionsService = {
   /** جلسات معلم (teacherId) أو طالب (studentId) — ترقيم من السيرفر */
-  async list({ teacherId, studentId, status, from, to, sort, page = 1, perPage = 10 } = {}) {
+  async list({ page = 1, perPage = 10, ...filters } = {}) {
     if (config.useMocks) {
       await mockDelay(300);
       return { data: [], meta: { current_page: 1, last_page: 1, total: 0 } };
     }
     const { data } = await client.get(endpoints.classSessions.list, {
-      params: {
-        teacher_id: teacherId || undefined,
-        student_id: studentId || undefined,
-        status: status && status !== 'all' ? status : undefined,
-        from: from || undefined,
-        to: to || undefined,
-        // ترتيب صريح (صفحة "الجلسات")، وإلا: القادمة أو يوم محدد → الأقرب موعداً أولاً،
-        // غير ذلك → الأحدث أولاً (افتراضي الـ API).
-        sort: sort ?? (status === 'upcoming' || from ? 'asc' : 'desc'),
-        page,
-        per_page: perPage,
-      },
+      params: { ...filterParams(filters), page, per_page: perPage },
     });
     return { data: data.data.map(mapSessionRow), meta: data.meta };
+  },
+
+  /** GET /class-sessions/export — ملف Excel بنفس فلاتر القائمة، بلا ترقيم صفحات */
+  async export(filters = {}) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return new Blob(['Demo mode — no real export available.'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+    const { data } = await client.get(endpoints.classSessions.export, {
+      params: filterParams(filters),
+      responseType: 'blob',
+    });
+    return data;
   },
 
   /** GET /class-sessions/{id}/attendance-report — تفاصيل الحضور من تقارير BBB، null إن لم يصل تقرير */

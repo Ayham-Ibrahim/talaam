@@ -8,6 +8,8 @@ const PACKAGE_FIELD_LABELS = {
   stage_ids: 'المراحل',
   grades: 'الصفوف',
   sessions_count: 'عدد الجلسات',
+  is_flexible: 'الباقة الحرة',
+  max_sessions: 'الحد الأعلى للجلسات',
   discount_percent: 'نسبة الخصم',
   description: 'الوصف',
   schedules: 'الجدولة',
@@ -39,7 +41,7 @@ export function packageErrorLabel(path) {
 }
 
 /** المفاتيح التي تُعرض بالفعل كإطار أحمر + رسالة أسفل حقلها مباشرة في خطوات المعالج — لا داعٍ لتكرارها ضمن القائمة العامة */
-export const PACKAGE_FIELDS_WITH_INLINE_ERRORS = new Set(['title', 'description', 'subject_id', 'capacity', 'sessions_count', 'teacher_price']);
+export const PACKAGE_FIELDS_WITH_INLINE_ERRORS = new Set(['title', 'description', 'subject_id', 'capacity', 'sessions_count', 'is_flexible', 'max_sessions', 'teacher_price']);
 
 export function isScheduleErrorKey(key) {
   return key === 'schedules' || key.startsWith('schedules.');
