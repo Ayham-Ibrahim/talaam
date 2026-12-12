@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '@/services/authService';
+import { siblingService } from '@/services/siblingService';
 import { disconnectEcho } from '@/lib/echo';
 import { useAuthStore } from '@/store';
 import { trackMetaEvent } from '@/lib/metaPixel';
@@ -81,6 +82,95 @@ export function useLogin() {
     mutationFn: ({ email, password }) => authService.login({ email, password }),
     onSuccess: (data, variables) => {
       login({ user: data.user, token: data.token }, variables.rememberMe);
+    },
+  });
+}
+
+/** طرق الدخول المتاحة — تتغير فقط بتغيير إعداد السيرفر، فلا داعي لإعادة جلبها كثيراً */
+export function useLoginOptions() {
+  return useQuery({
+    queryKey: ['login-options'],
+    queryFn: () => authService.loginOptions(),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/** رمز الدخول على واتساب — الخطوة الأولى في الدخول برقم الهاتف */
+export function useSendPhoneCode() {
+  return useMutation({
+    mutationFn: (phone) => authService.sendPhoneCode(phone),
+  });
+}
+
+/** رمز تسجيل طالب جديد برقمه — يُرسل الرمز بعدها مع بيانات التسجيل */
+export function useSendRegisterPhoneCode() {
+  return useMutation({
+    mutationFn: (phone) => authService.sendRegisterPhoneCode(phone),
+  });
+}
+
+/** ربط رقم بحساب قديم مسجّل بالبريد: الخطوة الأولى تثبت البريد وكلمة المرور وترسل الرمز */
+export function useSendLinkPhoneCode() {
+  return useMutation({
+    mutationFn: (payload) => authService.sendLinkPhoneCode(payload),
+  });
+}
+
+/** يربط الرقم ويُدخل صاحبه مباشرة — ومن بعدها يدخل برقمه */
+export function useLinkPhone() {
+  const login = useAuthStore((s) => s.login);
+
+  return useMutation({
+    mutationFn: (payload) => authService.linkPhone(payload),
+    onSuccess: (data) => {
+      login({ user: data.user, token: data.token }, true);
+    },
+  });
+}
+
+/**
+ * الرقم بإخوة (accounts): لا تُخزَّن الجلسة هنا — صفحة الدخول تنتقل للوحة فور تخزينها، والداخل لم يختر
+ * حسابه بعد. PhoneLoginForm يعرض الحسابات ويخزّن المختار (useChooseLoginAccount).
+ * رقم مكرر بين حسابات مستقلة (choices): لا جلسة أصلاً حتى يُختار الحساب (usePhoneLoginChoice).
+ */
+export function usePhoneLogin() {
+  const login = useAuthStore((s) => s.login);
+
+  return useMutation({
+    mutationFn: ({ phone, code }) => authService.phoneLogin({ phone, code }),
+    onSuccess: (data, variables) => {
+      if (!data.accounts && !data.choices) login({ user: data.user, token: data.token }, variables.rememberMe);
+    },
+  });
+}
+
+/** الحساب المختار من choices — رده كرد usePhoneLogin، فإن حمل accounts يختار الداخل من عائلته بعدها */
+export function usePhoneLoginChoice() {
+  const login = useAuthStore((s) => s.login);
+
+  return useMutation({
+    mutationFn: ({ ticket, userId }) => authService.phoneLoginChoose({ ticket, userId }),
+    onSuccess: (data, variables) => {
+      if (!data.accounts) login({ user: data.user, token: data.token }, variables.rememberMe);
+    },
+  });
+}
+
+/**
+ * اختيار حساب من العائلة بعد الدخول بالهاتف: الحساب الذي دخل به الرقم يُخزَّن كما هو، وغيره يُبدَّل إليه
+ * بتوكن الدخول (يُبطَل في الباك اند) ثم يُخزَّن.
+ */
+export function useChooseLoginAccount() {
+  const login = useAuthStore((s) => s.login);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ session, account }) =>
+      account.is_current ? { user: session.user, token: session.token } : siblingService.switchTo(account.id, session.token),
+    onSuccess: (data, { rememberMe }) => {
+      queryClient.clear();
+      login({ user: data.user, token: data.token }, rememberMe);
     },
   });
 }

@@ -44,6 +44,16 @@ export const profileService = {
     return data.data;
   },
 
+  async sendPhoneChangeCode(phone) {
+    const { data } = await client.post(endpoints.profile.phoneChangeCode, { phone });
+    return data.message;
+  },
+
+  async confirmPhoneChange({ phone, code }) {
+    const { data } = await client.put(endpoints.profile.confirmPhoneChange, { phone, code });
+    return data.data;
+  },
+
   async updatePassword(payload) {
     if (config.useMocks) {
       await mockDelay(300);

@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { Camera, GraduationCap, KeyRound, UserRound, Trash2, Eye, EyeOff } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { SiblingsSection } from '@/components/dashboard/SiblingsSection';
+import { PhoneChangeField } from '@/components/dashboard/PhoneChangeField';
 import {
   StudentAcademicProfileFields,
   STUDENT_ACADEMIC_INITIAL,
@@ -14,7 +15,7 @@ import {
 import { ApiErrorList, Avatar, Skeleton, PasswordInputActions } from '@/components/ui';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { TimezoneField } from '@/components/dashboard/TimezoneField';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth, useLoginOptions } from '@/hooks/useAuth';
 import { useUploadAvatar, useDeleteAvatar, useUpdateProfile, useUpdatePassword } from '@/hooks/useProfile';
 import { useCompleteStudentProfile, useMyStudentProfile } from '@/hooks/useStudentAccount';
 import { queryKeys } from '@/api/queryKeys';
@@ -81,6 +82,8 @@ export function StudentSettingsPage() {
   const updateProfile = useUpdateProfile();
   const updatePassword = useUpdatePassword();
   const updateAcademicProfile = useCompleteStudentProfile(studentId);
+  // متى فُعّل الدخول بالهاتف صار الرقم وسيلة دخول — يتغير برمز واتساب فقط (PhoneChangeField)
+  const phoneLocked = useLoginOptions().data?.phone_login === true;
 
   const [basicForm, setBasicForm] = useState({ name: '', phone: '', whatsapp: '', gender: '', timezone: '', timezoneAuto: true });
   const [academicForm, setAcademicForm] = useState(STUDENT_ACADEMIC_INITIAL);
@@ -141,7 +144,7 @@ export function StudentSettingsPage() {
     if (file) uploadAvatar.mutate(file);
   };
 
-  const phoneError = phoneFieldError(basicForm.phone.trim(), t('studentSettings.phoneInvalid'));
+  const phoneError = phoneLocked ? null : phoneFieldError(basicForm.phone.trim(), t('studentSettings.phoneInvalid'));
   const whatsappError = phoneFieldError(basicForm.whatsapp.trim(), t('studentSettings.whatsappInvalid'));
   const showPhoneError = basicBlurred.phone && Boolean(phoneError);
   const showWhatsappError = basicBlurred.whatsapp && Boolean(whatsappError);
@@ -152,7 +155,7 @@ export function StudentSettingsPage() {
     updateProfile.mutate(
       {
         name: basicForm.name.trim(),
-        phone: basicForm.phone.trim() || null,
+        ...(phoneLocked ? {} : { phone: basicForm.phone.trim() || null }),
         whatsapp: basicForm.whatsapp.trim() || null,
         gender: basicForm.gender || null,
         timezone: basicForm.timezone || null,
@@ -237,29 +240,33 @@ export function StudentSettingsPage() {
                   className="w-full rounded-btn border border-line bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t('studentSettings.phoneLabel')}</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  dir="ltr"
-                  maxLength={25}
-                  value={basicForm.phone}
-                  onChange={(e) => setBasicForm((prev) => ({ ...prev, phone: sanitizePhoneInput(e.target.value) }))}
-                  onBlur={() => setBasicBlurred((prev) => ({ ...prev, phone: true }))}
-                  aria-invalid={showPhoneError}
-                  className={`w-full rounded-btn border bg-white p-3 text-sm text-ink focus:outline-none focus:ring-2 ${
-                    showPhoneError
-                      ? 'border-accent-pink focus:border-accent-pink focus:ring-accent-pink/20'
-                      : 'border-line focus:border-primary focus:ring-primary/20'
-                  }`}
-                />
-                {showPhoneError ? (
-                  <span className="text-xs text-accent-pink">{phoneError}</span>
-                ) : (
-                  <span className="text-xs text-ink-soft">{t('studentSettings.phoneHint')}</span>
-                )}
-              </label>
+              {phoneLocked ? (
+                <PhoneChangeField currentPhone={user.phone} />
+              ) : (
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-ink">{t('studentSettings.phoneLabel')}</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    dir="ltr"
+                    maxLength={25}
+                    value={basicForm.phone}
+                    onChange={(e) => setBasicForm((prev) => ({ ...prev, phone: sanitizePhoneInput(e.target.value) }))}
+                    onBlur={() => setBasicBlurred((prev) => ({ ...prev, phone: true }))}
+                    aria-invalid={showPhoneError}
+                    className={`w-full rounded-btn border bg-white p-3 text-sm text-ink focus:outline-none focus:ring-2 ${
+                      showPhoneError
+                        ? 'border-accent-pink focus:border-accent-pink focus:ring-accent-pink/20'
+                        : 'border-line focus:border-primary focus:ring-primary/20'
+                    }`}
+                  />
+                  {showPhoneError ? (
+                    <span className="text-xs text-accent-pink">{phoneError}</span>
+                  ) : (
+                    <span className="text-xs text-ink-soft">{t('studentSettings.phoneHint')}</span>
+                  )}
+                </label>
+              )}
               <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-ink">{t('studentSettings.whatsappLabel')}</span>
                 <input

@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { profileService } from '@/services/profileService';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -31,6 +31,26 @@ export function useUpdateProfile() {
     mutationFn: (payload) => profileService.updateProfile(payload),
     onSuccess: (data) =>
       updateUser({ name: data.name, phone: data.phone, timezone: data.timezone, timezone_auto: data.timezone_auto }),
+  });
+}
+
+/** رمز واتساب على الرقم الجديد — الرقم لا يتغير إلا بتأكيده (useConfirmPhoneChange) */
+export function useSendPhoneChangeCode() {
+  return useMutation({
+    mutationFn: (phone) => profileService.sendPhoneChangeCode(phone),
+  });
+}
+
+export function useConfirmPhoneChange() {
+  const { updateUser } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => profileService.confirmPhoneChange(payload),
+    onSuccess: (data) => {
+      updateUser({ phone: data.phone });
+      // ملف المعلم يعرض الرقم من teacher.user.phone لا من المتجر
+      queryClient.invalidateQueries({ queryKey: ['teachers', 'my-detail'] });
+    },
   });
 }
 

@@ -213,7 +213,10 @@ export function Navbar() {
             </>
           ) : (
             <>
-              {/* Desktop Login Button */}
+              {/* Desktop Register + Login Buttons — صفحة التسجيل فيها رابط تسجيل المعلم */}
+              <Button variant="outline" size="sm" className="hidden sm:flex !px-5 mr-2" onClick={() => navigate('/register')}>
+                {t('nav.register')}
+              </Button>
               <Button size="sm" className="hidden sm:flex !px-5 mr-2" onClick={() => navigate('/login')}>
                 {t('nav.login')}
               </Button>
@@ -285,6 +288,38 @@ export function Navbar() {
                 )}
               </NavLink>
             </motion.div>
+
+            {/* على الجوال تُخفى أزرار الشريط — إنشاء الحساب والدخول هنا */}
+            {!isAuthenticated && (
+              <motion.div
+                initial={{ x: -20, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ delay: (links.length + 1) * 0.05 }}
+                className="grid grid-cols-2 gap-2 pt-2"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setOpen(false);
+                    navigate('/register');
+                  }}
+                >
+                  {t('nav.register')}
+                </Button>
+                <Button
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setOpen(false);
+                    navigate('/login');
+                  }}
+                >
+                  {t('nav.login')}
+                </Button>
+              </motion.div>
+            )}
           </motion.nav>
         )}
       </AnimatePresence>

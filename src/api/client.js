@@ -62,14 +62,19 @@ client.interceptors.response.use(
     // التوكن المحفوظ لم يعد صالحاً عند السيرفر (حُذف بتسجيل خروج من جهاز آخر أو تعطيل
     // الحساب مثلاً) — نمسح الجلسة القديمة ونوجّه لصفحة الدخول بدل عرض "حدث خطأ ما"
     if (error.response?.status === 401 && useAuthStore.getState().token) {
+      // الأدوار الإدارية تُعاد لصفحة دخولها بالبريد (/admin/login) لا لصفحة الدخول بالهاتف
+      const role = useAuthStore.getState().user?.role;
+      const loginPath = role && !['student', 'teacher'].includes(role) ? '/admin/login' : '/login';
       useAuthStore.getState().logout();
-      if (window.location.pathname !== '/login') window.location.replace('/login');
+      if (window.location.pathname !== loginPath) window.location.replace(loginPath);
     }
 
     const normalized = {
       status: error.response?.status ?? 0,
       message: data?.message || error.message || 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى',
       errors: data?.errors ?? null,
+      // سبب ثابت يبني عليه الفرونت تصرفاً (رقم غير مسجل، رقم مسجل...) — ReasonedValidationException في الباك
+      reason: data?.reason ?? null,
     };
     return Promise.reject(normalized);
   }

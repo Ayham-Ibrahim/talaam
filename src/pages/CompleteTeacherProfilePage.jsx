@@ -6,6 +6,7 @@ import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { MultiSelectChips } from '@/components/dashboard/MultiSelectChips';
 import { ApiErrorList, Avatar } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
+import { OptionalEmailField, useOptionalEmail } from '@/components/auth/OptionalEmailField';
 import {
   useMyTeacher,
   useUpdateMyTeacherProfile,
@@ -36,6 +37,7 @@ const PROFILE_FIELD_LABELS = {
   major_ids: 'التخصصات',
   display_name_en: 'الاسم بالإنجليزية',
   commercial_register: 'السجل التجاري',
+  email: 'البريد الإلكتروني',
 };
 const profileErrorLabel = (path) => PROFILE_FIELD_LABELS[path.replace(/\.\d+$/, '')] ?? path;
 
@@ -65,7 +67,7 @@ function StatusScreen({ icon: Icon, tone, title, body }) {
 
 export function CompleteTeacherProfilePage() {
   const t = useT();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const isTrainingCenter = user?.teacherType === 'training_center';
   const isUniversity = user?.teacherType === 'university';
   const teacherId = user?.teacher?.id;
@@ -100,6 +102,8 @@ export function CompleteTeacherProfilePage() {
   // يُفرغ ما يعرضه المتصفح فعلياً؛ تغيير key يجبر React على استبدال عنصر الـ
   // DOM بآخر جديد فارغ تماماً بعد كل رفع ناجح.
   const [docInputKey, setDocInputKey] = useState(0);
+  const [email, setEmail] = useState('');
+  const optionalEmail = useOptionalEmail(email);
 
   const { data: subjects = [] } = useTaxonomyList('subjects');
   const { data: curricula = [] } = useTaxonomyList('curricula');
@@ -211,8 +215,12 @@ export function CompleteTeacherProfilePage() {
   };
 
   const handleSaveProfile = () => {
+    if (optionalEmail.error) return;
+    const addedEmail = optionalEmail.value;
+
     updateProfile.mutate(
       {
+        ...(addedEmail ? { email: addedEmail } : {}),
         bio: form.bio || null,
         qualification: form.qualification || null,
         experience_years: form.experience_years || null,
@@ -226,6 +234,7 @@ export function CompleteTeacherProfilePage() {
       },
       {
         onSuccess: () => {
+          if (addedEmail) updateUser({ email: addedEmail });
           setProfileSuccessMessage(t('completeProfile.saveSuccess'));
           setTimeout(() => setProfileSuccessMessage(''), 4000);
         },
@@ -325,6 +334,10 @@ export function CompleteTeacherProfilePage() {
               {status === 'active_unverified' && (
               <>
               <div className="flex flex-col gap-4 text-right">
+                {optionalEmail.visible && (
+                  <OptionalEmailField value={email} onChange={setEmail} error={optionalEmail.error} />
+                )}
+
                 <label className="flex flex-col gap-1.5">
                   <span className="text-sm font-semibold text-ink">{t('completeProfile.bioLabel')}</span>
                   <textarea
@@ -431,7 +444,7 @@ export function CompleteTeacherProfilePage() {
 
               <button
                 type="button"
-                disabled={updateProfile.isPending}
+                disabled={updateProfile.isPending || Boolean(optionalEmail.error)}
                 onClick={handleSaveProfile}
                 className="mt-4 w-full rounded-xl border-2 border-primary py-3 text-sm font-medium text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
               >

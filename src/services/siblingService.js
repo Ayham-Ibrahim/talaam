@@ -23,9 +23,13 @@ export const siblingService = {
     await client.put(endpoints.siblings.password(userId), { password, password_confirmation: password });
   },
 
-  /** يرجع { user, token } — التوكن السابق يُبطَل في الباك اند فيجب استبداله فوراً */
-  async switchTo(userId) {
-    const { data } = await client.post(endpoints.siblings.switch(userId));
+  /**
+   * يرجع { user, token } — التوكن السابق يُبطَل في الباك اند فيجب استبداله فوراً.
+   * token: توكن لم يُخزَّن بعد (اختيار الحساب بعد الدخول بالهاتف) — وإلا يُرسل التوكن المخزَّن.
+   */
+  async switchTo(userId, token = null) {
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+    const { data } = await client.post(endpoints.siblings.switch(userId), null, { headers });
     return { ...data.data, user: withTeacherType(data.data.user) };
   },
 };

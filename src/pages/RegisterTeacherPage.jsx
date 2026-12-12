@@ -4,11 +4,14 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, GraduationCap, Mail, Lock, User, Phone, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Logo } from '@/components/layout/Logo';
-import { ApiErrorList, Button } from '@/components/ui';
+import { ApiErrorList, Button, Skeleton } from '@/components/ui';
 import { PolicyAcceptanceCheckbox } from '@/components/auth/PolicyAcceptanceCheckbox';
+import { RegisterRoleTabs } from '@/components/auth/RegisterRoleTabs';
+import { PhoneCodeStepFields, usePhoneCodeStep } from '@/components/auth/PhoneCodeStep';
+import { PhoneReasonNotice } from '@/components/auth/PhoneReasonNotice';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { NAME_VALIDATION_PATTERN, EMAIL_PATTERN, PHONE_PATTERN } from '@/lib/accountFormValidation';
-import { useAuth, useRegisterTeacher } from '@/hooks/useAuth';
+import { useAuth, useLoginOptions, useRegisterTeacher, useSendRegisterPhoneCode } from '@/hooks/useAuth';
 import { getBrowserTimezone } from '@/lib/timezone';
 import { useT } from '@/hooks/useT';
 
@@ -20,6 +23,7 @@ const REGISTER_FIELD_LABELS = {
   email: 'البريد الإلكتروني',
   phone: 'رقم الهاتف',
   password: 'كلمة المرور',
+  code: 'رمز التحقق',
   teacher_type: 'نوع الحساب',
   accept_policy: 'الموافقة على السياسة',
 };
@@ -38,6 +42,12 @@ export function RegisterTeacherPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const registerTeacher = useRegisterTeacher();
+  // متى فُعّل الدخول بالهاتف يدخل المعلم برقمه ورمز واتساب: الرقم يُثبَت برمز قبل إنشاء الحساب، بلا
+  // بريد ولا كلمة مرور (RegisterTeacherRequest) — البريد يُضاف لاحقاً من الملف الشخصي
+  const loginOptions = useLoginOptions();
+  const phoneMode = loginOptions.data?.phone_login === true;
+  const sendRegisterCode = useSendRegisterPhoneCode();
+  const phoneStep = usePhoneCodeStep();
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const [teacherType, setTeacherType] = useState('');
@@ -60,9 +70,35 @@ export function RegisterTeacherPage() {
 
   if (isAuthenticated) return <Navigate to="/" replace />;
 
+  const requestCode = () => {
+    registerTeacher.reset();
+    phoneStep.request(sendRegisterCode.mutate);
+  };
+
+  const registerByPhone = (values, code = phoneStep.code) => {
+    if (code.length !== 6 || registerTeacher.isPending) return;
+    registerTeacher.mutate(
+      {
+        name: values.name.trim(),
+        phone: phoneStep.internationalPhone,
+        code,
+        teacher_type: teacherType,
+        accept_policy: values.accept_policy,
+        timezone: getBrowserTimezone(),
+      },
+      { onSuccess: () => navigate('/dashboard/teacher', { replace: true }) },
+    );
+  };
+
   const onSubmit = (values) => {
     setTeacherTypeTouched(true);
     if (!teacherType) return;
+
+    if (phoneMode) {
+      if (phoneStep.step === 'phone') requestCode();
+      else registerByPhone(values);
+      return;
+    }
 
     registerTeacher.mutate(
       {
@@ -125,178 +161,210 @@ export function RegisterTeacherPage() {
             <h2 className="text-2xl font-bold text-ink">{t('auth.registerTeacher.title')}</h2>
             <p className="mt-2 text-sm text-ink-soft">{t('auth.registerTeacher.subtitle')}</p>
 
-            <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.nameLabel')}</span>
-                <div className="relative">
-                  <User size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type="text"
-                    maxLength={150}
-                    placeholder={t('auth.namePlaceholder')}
-                    className={`w-full rounded-btn border bg-surface py-3 pr-10 pl-3.5 text-sm text-ink focus:outline-none focus:ring-2 ${
-                      errors.name ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('name', {
-                      required: t('auth.nameRequired'),
-                      pattern: { value: NAME_VALIDATION_PATTERN, message: t('auth.nameInvalid') },
-                      maxLength: { value: 150, message: t('auth.nameTooLong') },
-                    })}
-                  />
-                </div>
-                {errors.name && <span className="text-xs text-accent-pink">{errors.name.message}</span>}
-              </label>
+            <RegisterRoleTabs />
 
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.emailLabel')}</span>
-                <div className="relative">
-                  <Mail size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type="email"
-                    dir="ltr"
-                    maxLength={150}
-                    placeholder={t('auth.emailPlaceholder')}
-                    className={`w-full rounded-btn border bg-surface py-3 pl-3.5 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
-                      errors.email ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('email', {
-                      required: t('auth.emailRequired'),
-                      pattern: { value: EMAIL_PATTERN, message: t('auth.emailInvalid') },
-                      maxLength: { value: 150, message: t('auth.emailTooLong') },
-                    })}
-                  />
-                </div>
-                {errors.email && <span className="text-xs text-accent-pink">{errors.email.message}</span>}
-              </label>
+            {loginOptions.isLoading ? (
+              <Skeleton className="mt-6 h-96 rounded-card" />
+            ) : (
+              <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
+                <label className="flex flex-col gap-1.5 text-start">
+                  <span className="text-sm font-semibold text-ink">{t('auth.nameLabel')}</span>
+                  <div className="relative">
+                    <User size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+                    <input
+                      type="text"
+                      maxLength={150}
+                      placeholder={t('auth.namePlaceholder')}
+                      className={`w-full rounded-btn border bg-surface py-3 pr-10 pl-3.5 text-sm text-ink focus:outline-none focus:ring-2 ${
+                        errors.name ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
+                      }`}
+                      {...register('name', {
+                        required: t('auth.nameRequired'),
+                        pattern: { value: NAME_VALIDATION_PATTERN, message: t('auth.nameInvalid') },
+                        maxLength: { value: 150, message: t('auth.nameTooLong') },
+                      })}
+                    />
+                  </div>
+                  {errors.name && <span className="text-xs text-accent-pink">{errors.name.message}</span>}
+                </label>
 
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">
-                  {t('auth.phoneLabel')} <span className="text-ink-soft">({t('completeProfile.optional')})</span>
-                </span>
-                <div className="relative">
-                  <Phone size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    maxLength={25}
-                    placeholder={t('auth.phonePlaceholder')}
-                    className={`w-full rounded-btn border bg-surface py-3 pl-3.5 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
-                      errors.phone ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('phone', {
-                      pattern: { value: PHONE_PATTERN, message: t('auth.phoneInvalid') },
-                      maxLength: { value: 25, message: t('auth.phoneTooLong') },
-                    })}
-                  />
-                </div>
-                {errors.phone && <span className="text-xs text-accent-pink">{errors.phone.message}</span>}
-              </label>
-
-              <div className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.registerTeacher.typeLabel')}</span>
-                <SmoothSelect
-                  value={teacherType}
-                  onChange={(v) => {
-                    setTeacherType(v);
-                    setTeacherTypeTouched(true);
-                  }}
-                  options={TEACHER_TYPE_OPTIONS}
-                  placeholder={t('auth.registerTeacher.typePlaceholder')}
-                  error={teacherTypeTouched && !teacherType}
-                />
-                {teacherTypeTouched && !teacherType && (
-                  <span className="text-xs text-accent-pink">{t('auth.registerTeacher.typeRequired')}</span>
+                {!phoneMode && (
+                  <label className="flex flex-col gap-1.5 text-start">
+                    <span className="text-sm font-semibold text-ink">{t('auth.emailLabel')}</span>
+                    <div className="relative">
+                      <Mail size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+                      <input
+                        type="email"
+                        dir="ltr"
+                        maxLength={150}
+                        placeholder={t('auth.emailPlaceholder')}
+                        className={`w-full rounded-btn border bg-surface py-3 pl-3.5 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
+                          errors.email ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
+                        }`}
+                        {...register('email', {
+                          required: t('auth.emailRequired'),
+                          pattern: { value: EMAIL_PATTERN, message: t('auth.emailInvalid') },
+                          maxLength: { value: 150, message: t('auth.emailTooLong') },
+                        })}
+                      />
+                    </div>
+                    {errors.email && <span className="text-xs text-accent-pink">{errors.email.message}</span>}
+                  </label>
                 )}
-              </div>
 
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.passwordLabel')}</span>
-                <div className="relative">
-                  <Lock size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    dir="ltr"
-                    maxLength={255}
-                    placeholder={t('auth.passwordPlaceholder')}
-                    className={`w-full rounded-btn border bg-surface py-3 pl-10 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
-                      errors.password ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('password', {
-                      required: t('auth.passwordRequired'),
-                      pattern: { value: PASSWORD_PATTERN, message: t('auth.passwordComplexity') },
-                    })}
+                {phoneMode ? (
+                  <PhoneCodeStepFields
+                    state={phoneStep}
+                    label={t('auth.phoneLabel')}
+                    hint={t('auth.phoneRegisterHint')}
+                    onResend={requestCode}
+                    resendPending={sendRegisterCode.isPending}
+                    onComplete={(code) => {
+                      setTeacherTypeTouched(true);
+                      if (!teacherType) return;
+                      handleSubmit((values) => registerByPhone(values, code))();
+                    }}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft transition-colors hover:text-ink"
-                  >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
-                {errors.password ? (
-                  <span className="text-xs text-accent-pink">{errors.password.message}</span>
                 ) : (
-                  <span className="text-xs text-ink-soft">{t('auth.passwordComplexity')}</span>
+                  <label className="flex flex-col gap-1.5 text-start">
+                    <span className="text-sm font-semibold text-ink">
+                      {t('auth.phoneLabel')} <span className="text-ink-soft">({t('completeProfile.optional')})</span>
+                    </span>
+                    <div className="relative">
+                      <Phone size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        maxLength={25}
+                        placeholder={t('auth.phonePlaceholder')}
+                        className={`w-full rounded-btn border bg-surface py-3 pl-3.5 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
+                          errors.phone ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
+                        }`}
+                        {...register('phone', {
+                          pattern: { value: PHONE_PATTERN, message: t('auth.phoneInvalid') },
+                          maxLength: { value: 25, message: t('auth.phoneTooLong') },
+                        })}
+                      />
+                    </div>
+                    {errors.phone && <span className="text-xs text-accent-pink">{errors.phone.message}</span>}
+                  </label>
                 )}
-              </label>
 
-              <label className="flex flex-col gap-1.5 text-start">
-                <span className="text-sm font-semibold text-ink">{t('auth.confirmPasswordLabel')}</span>
-                <div className="relative">
-                  <Lock size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
-                    type={showPasswordConfirmation ? 'text' : 'password'}
-                    dir="ltr"
-                    maxLength={255}
-                    className={`w-full rounded-btn border bg-surface py-3 pl-10 pr-10 text-left text-sm text-ink focus:outline-none focus:ring-2 ${
-                      errors.password_confirmation ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
-                    }`}
-                    {...register('password_confirmation', {
-                      required: t('auth.confirmPasswordRequired'),
-                      validate: (value) => value === password || t('auth.passwordMismatch'),
-                    })}
+                <div className="flex flex-col gap-1.5 text-start">
+                  <span className="text-sm font-semibold text-ink">{t('auth.registerTeacher.typeLabel')}</span>
+                  <SmoothSelect
+                    value={teacherType}
+                    onChange={(v) => {
+                      setTeacherType(v);
+                      setTeacherTypeTouched(true);
+                    }}
+                    options={TEACHER_TYPE_OPTIONS}
+                    placeholder={t('auth.registerTeacher.typePlaceholder')}
+                    error={teacherTypeTouched && !teacherType}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordConfirmation((v) => !v)}
-                    aria-label={showPasswordConfirmation ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft transition-colors hover:text-ink"
-                  >
-                    {showPasswordConfirmation ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
+                  {teacherTypeTouched && !teacherType && (
+                    <span className="text-xs text-accent-pink">{t('auth.registerTeacher.typeRequired')}</span>
+                  )}
                 </div>
-                {errors.password_confirmation && (
-                  <span className="text-xs text-accent-pink">{errors.password_confirmation.message}</span>
+
+                {!phoneMode && (
+                  <>
+                    <label className="flex flex-col gap-1.5 text-start">
+                      <span className="text-sm font-semibold text-ink">{t('auth.passwordLabel')}</span>
+                      <div className="relative">
+                        <Lock size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          dir="ltr"
+                          maxLength={255}
+                          placeholder={t('auth.passwordPlaceholder')}
+                          className={`w-full rounded-btn border bg-surface py-3 pl-10 pr-10 text-left text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 ${
+                            errors.password ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
+                          }`}
+                          {...register('password', {
+                            required: t('auth.passwordRequired'),
+                            pattern: { value: PASSWORD_PATTERN, message: t('auth.passwordComplexity') },
+                          })}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft transition-colors hover:text-ink"
+                        >
+                          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                        </button>
+                      </div>
+                      {errors.password ? (
+                        <span className="text-xs text-accent-pink">{errors.password.message}</span>
+                      ) : (
+                        <span className="text-xs text-ink-soft">{t('auth.passwordComplexity')}</span>
+                      )}
+                    </label>
+
+                    <label className="flex flex-col gap-1.5 text-start">
+                      <span className="text-sm font-semibold text-ink">{t('auth.confirmPasswordLabel')}</span>
+                      <div className="relative">
+                        <Lock size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+                        <input
+                          type={showPasswordConfirmation ? 'text' : 'password'}
+                          dir="ltr"
+                          maxLength={255}
+                          className={`w-full rounded-btn border bg-surface py-3 pl-10 pr-10 text-left text-sm text-ink focus:outline-none focus:ring-2 ${
+                            errors.password_confirmation ? 'border-accent-pink focus:ring-accent-pink/30' : 'border-line focus:border-primary focus:ring-primary/20'
+                          }`}
+                          {...register('password_confirmation', {
+                            required: t('auth.confirmPasswordRequired'),
+                            validate: (value) => value === password || t('auth.passwordMismatch'),
+                          })}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPasswordConfirmation((v) => !v)}
+                          aria-label={showPasswordConfirmation ? t('auth.hidePassword') : t('auth.showPassword')}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft transition-colors hover:text-ink"
+                        >
+                          {showPasswordConfirmation ? <EyeOff size={17} /> : <Eye size={17} />}
+                        </button>
+                      </div>
+                      {errors.password_confirmation && (
+                        <span className="text-xs text-accent-pink">{errors.password_confirmation.message}</span>
+                      )}
+                    </label>
+                  </>
                 )}
-              </label>
 
-              <PolicyAcceptanceCheckbox
-                policySlug="teacher-policy"
-                registration={register('accept_policy', { required: t('auth.policyAgreeRequired') })}
-                error={errors.accept_policy}
-              />
+                <PolicyAcceptanceCheckbox
+                  policySlug="teacher-policy"
+                  registration={register('accept_policy', { required: t('auth.policyAgreeRequired') })}
+                  error={errors.accept_policy}
+                />
 
-              {registerTeacher.isError && <ApiErrorList error={registerTeacher.error} labelFor={registerErrorLabel} />}
+                {sendRegisterCode.isError && <PhoneReasonNotice error={sendRegisterCode.error} phone={phoneStep.phone} />}
+                {registerTeacher.isError && <ApiErrorList error={registerTeacher.error} labelFor={registerErrorLabel} />}
 
-              <Button type="submit" disabled={registerTeacher.isPending} className="w-full justify-center py-3">
-                {registerTeacher.isPending ? t('auth.registerTeacher.submitting') : t('auth.registerTeacher.submit')}
-              </Button>
+                <Button
+                  type="submit"
+                  disabled={registerTeacher.isPending || sendRegisterCode.isPending || (phoneMode && phoneStep.step === 'code' && !phoneStep.codeComplete)}
+                  className="w-full justify-center py-3"
+                >
+                  {phoneMode && phoneStep.step === 'phone'
+                    ? sendRegisterCode.isPending
+                      ? t('auth.phoneLogin.sending')
+                      : t('auth.phoneLogin.sendCode')
+                    : registerTeacher.isPending
+                      ? t('auth.registerTeacher.submitting')
+                      : t('auth.registerTeacher.submit')}
+                </Button>
 
-              <p className="text-center text-sm text-ink-soft">
-                {t('auth.alreadyHaveAccount')}{' '}
-                <Link to="/login" className="font-medium text-primary hover:opacity-70">
-                  {t('auth.goToLogin')}
-                </Link>
-              </p>
-              <p className="text-center text-sm text-ink-soft">
-                {t('auth.areYouAStudent')}{' '}
-                <Link to="/register" className="font-medium text-primary hover:opacity-70">
-                  {t('auth.registerAsStudent')}
-                </Link>
-              </p>
-            </form>
+                <p className="text-center text-sm text-ink-soft">
+                  {t('auth.alreadyHaveAccount')}{' '}
+                  <Link to="/login" className="font-medium text-primary hover:opacity-70">
+                    {t('auth.goToLogin')}
+                  </Link>
+                </p>
+              </form>
+            )}
           </motion.div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { PhoneNumberField } from '@/components/dashboard/PhoneNumberField';
+import { PhoneChangeField } from '@/components/dashboard/PhoneChangeField';
 import { MultiSelectChips } from '@/components/dashboard/MultiSelectChips';
 import { TagChipsInput } from '@/components/dashboard/TagChipsInput';
 import { TeacherExperienceEditor } from '@/components/teacher/TeacherExperienceEditor';
@@ -19,6 +20,7 @@ import {
   TEACHING_MODE_LABELS,
 } from '@/services/teacherService';
 import { useT } from '@/hooks/useT';
+import { useLoginOptions } from '@/hooks/useAuth';
 
 const QUALIFICATION_OPTIONS = Object.entries(QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }));
 const EXPERIENCE_OPTIONS = Object.entries(EXPERIENCE_LABELS).map(([value, label]) => ({ value, label }));
@@ -71,6 +73,8 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
   const addExperience = useAddExperience(teacherId);
   const updateExperience = useUpdateExperience(teacherId);
   const removeExperience = useRemoveExperience(teacherId);
+  // متى فُعّل الدخول بالهاتف صار الرقم وسيلة دخول — يتغير برمز واتساب فقط (PhoneChangeField)
+  const phoneLocked = useLoginOptions().data?.phone_login === true;
 
   const { data: subjects = [] } = useTaxonomyList('subjects');
   const { data: curricula = [] } = useTaxonomyList('curricula');
@@ -137,7 +141,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
 
   if (!form) return null;
 
-  const phoneError = phoneFieldError(form.phone.trim(), t('teacherSettings.phoneInvalid'));
+  const phoneError = phoneLocked ? null : phoneFieldError(form.phone.trim(), t('teacherSettings.phoneInvalid'));
   const showPhoneError = phoneTouched && Boolean(phoneError);
 
   const handleSave = () => {
@@ -148,7 +152,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
     update.mutate(
       {
         name: form.name.trim() || null,
-        phone: form.phone.trim() || null,
+        ...(phoneLocked ? {} : { phone: form.phone.trim() || null }),
         bio: form.bio || null,
         // المدرس الجامعي بلا قسم "فلسفتي في التدريس" — لا يُرسَل (تبقى أي قيمة قديمة كما هي)
         ...(isUniversity
@@ -202,14 +206,18 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
           />
         </label>
 
-        <PhoneNumberField
-          label={FIELD_LABELS.phone}
-          value={form.phone || null}
-          onChange={(v) => set('phone')(v || '')}
-          onBlur={() => setPhoneTouched(true)}
-          error={showPhoneError}
-          errorMessage={phoneError}
-        />
+        {phoneLocked ? (
+          <PhoneChangeField currentPhone={teacher.user?.phone} onChanged={(v) => set('phone')(v ?? '')} />
+        ) : (
+          <PhoneNumberField
+            label={FIELD_LABELS.phone}
+            value={form.phone || null}
+            onChange={(v) => set('phone')(v || '')}
+            onBlur={() => setPhoneTouched(true)}
+            error={showPhoneError}
+            errorMessage={phoneError}
+          />
+        )}
 
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-primary">{FIELD_LABELS.bio}</span>

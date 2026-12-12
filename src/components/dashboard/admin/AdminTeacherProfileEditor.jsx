@@ -288,7 +288,8 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         name: form.name.trim() || null,
         // بريد الدخول — حقل حساس، يُرسَل فقط بقيمته الفعلية بلا احتمال null (خلافاً
         // لباقي الحقول الاختيارية أعلاه)، فالباك اند يرفض تحديثه إلى قيمة فارغة أصلاً.
-        email: form.email.trim(),
+        // معلم سجّل برقمه بلا بريد: فارغ = لا يُرسَل ويبقى بلا بريد.
+        ...(form.email.trim() ? { email: form.email.trim() } : {}),
         phone: form.phone.trim() || null,
         bio: form.bio || null,
         // المدرس الجامعي بلا قسم "فلسفتي في التدريس" — لا يُرسَل (تبقى أي قيمة قديمة كما هي)
@@ -427,14 +428,19 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               />
             </label>
 
-            <PhoneNumberField
-              label={t('dashboard.adminTeacherDetail.profileEditor.phoneLabel')}
-              value={form.phone || null}
-              onChange={(v) => setForm((prev) => ({ ...prev, phone: v || '' }))}
-              onBlur={() => setPhoneTouched(true)}
-              error={showPhoneError}
-              errorMessage={phoneError}
-            />
+            <div className="flex flex-col gap-1.5">
+              <PhoneNumberField
+                label={t('dashboard.adminTeacherDetail.profileEditor.phoneLabel')}
+                value={form.phone || null}
+                onChange={(v) => setForm((prev) => ({ ...prev, phone: v || '' }))}
+                onBlur={() => setPhoneTouched(true)}
+                error={showPhoneError}
+                errorMessage={phoneError}
+              />
+              {!showPhoneError && (
+                <span className="text-xs text-ink-soft">{t('dashboard.adminTeacherDetail.profileEditor.phoneHint')}</span>
+              )}
+            </div>
 
             <SmoothSelect
               label={t('dashboard.adminTeacherDetail.profileEditor.teacherTypeLabel')}
@@ -665,7 +671,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
 
           <button
             type="button"
-            disabled={updateProfile.isPending || !form.name.trim() || !form.email.trim() || Boolean(phoneError)}
+            disabled={updateProfile.isPending || !form.name.trim() || (!!teacher.email && !form.email.trim()) || Boolean(phoneError)}
             onClick={handleSaveProfile}
             className="mt-4 w-full rounded-xl border-2 border-primary py-3 text-sm font-medium text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
           >

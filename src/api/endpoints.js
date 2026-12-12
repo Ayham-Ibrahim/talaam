@@ -11,6 +11,17 @@ export const endpoints = {
     me: '/auth/me',
     forgotPassword: '/auth/forgot-password',
     resetPassword: '/auth/reset-password',
+    // دخول الطالب والمعلم برقم هاتفه ورمز واتساب — login-options يخبر هل هو مفعّل
+    loginOptions: '/auth/login-options',
+    phoneCode: '/auth/phone/code',
+    phoneLogin: '/auth/phone/login',
+    // رقم مكرر بين حسابات مستقلة: phoneLogin يعيد choices وticket، ثم يُختار الحساب هنا
+    phoneLoginChoose: '/auth/phone/login/choose',
+    // تسجيل الطالب برقمه: رمز على الرقم أولاً ثم يُرسل مع بيانات التسجيل (code)
+    registerPhoneCode: '/auth/register/phone/code',
+    // حساب قديم بالبريد بلا رقم يربط رقمه — بريد وكلمة مرور + رمز على الرقم
+    linkPhoneCode: '/auth/phone/link/code',
+    linkPhone: '/auth/phone/link',
   },
   // الحملات الإعلانية — صفحة الهبوط والتسجيل عامّان، وباقات الحملة لحساباتها، والإدارة للأدمن
   campaigns: {
@@ -33,6 +44,9 @@ export const endpoints = {
     deleteAvatar: '/me/avatar',
     update: '/me/profile',
     updatePassword: '/me/password',
+    // تغيير رقم الهاتف برمز واتساب على الرقم الجديد (متى فُعّل الدخول بالهاتف)
+    phoneChangeCode: '/me/phone/code',
+    confirmPhoneChange: '/me/phone',
     // الطالب يحدد دولته وولايته وحدهما (StudentController::updateMyLocation)
     updateLocation: '/me/location',
   },

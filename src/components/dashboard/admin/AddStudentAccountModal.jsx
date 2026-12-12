@@ -6,6 +6,7 @@ import { ApiErrorList, PasswordInputActions } from '@/components/ui';
 import { useCreateStudentAccount } from '@/hooks/useAdmin';
 import { CountryRegionFields, useLocationOptions } from '@/components/dashboard/CountryRegionFields';
 import { useT } from '@/hooks/useT';
+import { useLoginOptions } from '@/hooks/useAuth';
 import {
   isEditingKey,
   isNameInputCharacterValid,
@@ -35,6 +36,8 @@ export function AddStudentAccountModal({ onClose }) {
   const [phoneHasInvalidChars, setPhoneHasInvalidChars] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const createAccount = useCreateStudentAccount();
+  // متى فُعّل الدخول بالهاتف يُنشأ الحساب بالرقم وحده — صاحبه يدخل به برمز واتساب، فلا بريد ولا كلمة مرور
+  const phoneMode = useLoginOptions().data?.phone_login === true;
   const location = useLocationOptions(form.country_id, form.region_id);
 
   const patch = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -116,9 +119,9 @@ export function AddStudentAccountModal({ onClose }) {
   };
 
   const nameValidation = validateName(form.name);
-  const emailValidation = validateEmail(form.email);
-  const phoneValidation = validatePhone(form.phone);
-  const passwordValidation = validatePassword(form.password);
+  const emailValidation = phoneMode ? null : validateEmail(form.email);
+  const phoneValidation = phoneMode && form.phone === '' ? 'required' : validatePhone(form.phone);
+  const passwordValidation = phoneMode ? null : validatePassword(form.password);
 
   const nameErrorKey = nameHasInvalidChars
     ? 'dashboard.adminStudentImport.nameInvalid'
@@ -131,7 +134,7 @@ export function AddStudentAccountModal({ onClose }) {
   const phoneErrorKey = phoneHasInvalidChars
     ? 'dashboard.adminStudentImport.phoneInvalid'
     : shouldShowError('phone') && phoneValidation
-      ? `dashboard.adminStudentImport.phone${phoneValidation === 'tooLong' ? 'TooLong' : 'Invalid'}`
+      ? `dashboard.adminStudentImport.phone${phoneValidation === 'tooLong' ? 'TooLong' : phoneValidation === 'required' ? 'RequiredForLogin' : 'Invalid'}`
       : null;
   const passwordErrorKey = shouldShowError('password') && passwordValidation
     ? `dashboard.adminStudentImport.password${passwordValidation === 'required' ? 'Required' : passwordValidation === 'tooLong' ? 'TooLong' : 'Min'}`
@@ -143,11 +146,12 @@ export function AddStudentAccountModal({ onClose }) {
     setSubmitAttempted(true);
     setTouched({ name: true, email: true, phone: true, password: true });
     if (!isValid) return;
+    const { email, password, ...rest } = form;
     createAccount.mutate(
       {
-        ...form,
+        ...rest,
+        ...(phoneMode ? {} : { email: email.trim(), password }),
         name: form.name.trim(),
-        email: form.email.trim(),
         phone: form.phone || null,
         country_id: form.country_id ? Number(form.country_id) : null,
         region_id: form.region_id ? Number(form.region_id) : null,
@@ -195,6 +199,7 @@ export function AddStudentAccountModal({ onClose }) {
             </span>
           </label>
 
+          {!phoneMode && (
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink">{t('dashboard.adminStudentImport.emailLabel')}</span>
             <input
@@ -211,6 +216,7 @@ export function AddStudentAccountModal({ onClose }) {
             />
             {emailErrorKey && <span className="text-xs text-accent-pink">{t(emailErrorKey)}</span>}
           </label>
+          )}
 
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink">{t('dashboard.adminStudentImport.phoneLabel')}</span>
@@ -232,10 +238,11 @@ export function AddStudentAccountModal({ onClose }) {
               }`}
             />
             <span className={`text-xs ${phoneErrorKey ? 'text-accent-pink' : 'text-ink-soft'}`}>
-              {phoneErrorKey ? t(phoneErrorKey) : t('dashboard.adminStudentImport.phoneHint')}
+              {phoneErrorKey ? t(phoneErrorKey) : t(phoneMode ? 'dashboard.adminStudentImport.phoneLoginHint' : 'dashboard.adminStudentImport.phoneHint')}
             </span>
           </label>
 
+          {!phoneMode && (
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink">{t('dashboard.adminStudentImport.passwordLabel')}</span>
             <div className="flex items-center gap-2">
@@ -266,6 +273,7 @@ export function AddStudentAccountModal({ onClose }) {
               {passwordErrorKey ? t(passwordErrorKey) : t('dashboard.adminStudentImport.passwordHint')}
             </span>
           </label>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink">{t('studentSettings.timezoneLabel')}</span>
