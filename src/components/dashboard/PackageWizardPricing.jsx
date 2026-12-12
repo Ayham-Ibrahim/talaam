@@ -48,7 +48,15 @@ export function PackageWizardPricing({ data, onChange, onNext, onBack, serverErr
               }`}
             />
             {priceError && <p className="text-xs text-accent-pink">{priceError}</p>}
-            {isValid && Number(data.sessions_count) > 0 && (
+            {/* الحرة: سعر الجلسة ثابت والطالب يختار العدد — لا إجمالي واحد للباقة */}
+            {isValid && data.session_format === 'individual' && data.is_flexible ? (
+              <span className="text-xs text-ink-soft">
+                {t('dashboard.addPackage.flexible.priceRangeHint')
+                  .replace('{min}', data.sessions_count)
+                  .replace('{max}', data.max_sessions)
+                  .replace('{price}', data.teacher_price)}
+              </span>
+            ) : isValid && Number(data.sessions_count) > 0 && (
               <span className="text-xs text-ink-soft" dir="ltr">
                 {data.teacher_price} × {data.sessions_count} = {(Number(data.teacher_price) * Number(data.sessions_count)).toFixed(2)}
               </span>

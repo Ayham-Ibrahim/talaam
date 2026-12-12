@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Loader2, Mail, MessageCircle, Pencil, PlayCircle, Trash2, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Loader2, Mail, MessageCircle, Minus, Pencil, PlayCircle, Plus, Trash2, Zap } from 'lucide-react';
 import { Button, ApiErrorList } from '@/components/ui';
 import { AvailabilityCalendar, FULL_DAY_SLOT_TIMES } from '@/components/teacher/AvailabilityCalendar';
 import { PolicyNotice } from '@/components/common/PolicyNotice';
@@ -160,7 +160,14 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
   const isGroup = selectedPackage?.sessionFormat === 'group';
   const schedules = selectedPackage?.schedules ?? [];
   const allowedDays = useMemo(() => schedules.map((s) => s.day_of_week), [schedules]);
-  const sessionsCount = selectedPackage?.sessionsCount ?? 1;
+  const packageSessionsCount = selectedPackage?.sessionsCount ?? 1;
+  // باقة حرة: الطالب يختار عدد جلساته بين حدّيها (يبدأ بالأدنى) ويدفع سعر الجلسة × العدد
+  const isFlexible = !!selectedPackage?.isFlexible && !isGroup && !!selectedPackage?.maxSessions;
+  const [chosenCount, setChosenCount] = useState(packageSessionsCount);
+  const sessionsCount = isFlexible ? chosenCount : packageSessionsCount;
+  const totalPrice = isFlexible && selectedPackage?.sessionPrice != null
+    ? Math.round(selectedPackage.sessionPrice * sessionsCount * 100) / 100
+    : selectedPackage?.price ?? 0;
 
   const [viewDate, setViewDate] = useState(today);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -218,7 +225,8 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
   // حالة الطلب (خطأ/نجاح) — وإلا تبقى رسالة خطأ باقةٍ ظاهرةً داخل باقة أخرى لا
   // علاقة لها بها. mutation في React Query يحتفظ بآخر نتيجة حتى reset() صريح.
   useEffect(() => {
-    setSlots(Array(sessionsCount).fill(null));
+    setChosenCount(packageSessionsCount);
+    setSlots(Array(packageSessionsCount).fill(null));
     setActiveIndex(0);
     setSelectedDate(null);
     setSelectedTime('');
@@ -231,7 +239,23 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
     bookGuestTrial.reset();
     // reset مرجعياً ثابتة في React Query — لا داعي لإدراجها في التبعيّات
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPackage?.id, sessionsCount]);
+  }, [selectedPackage?.id, packageSessionsCount]);
+
+  // تغيير العدد في الحرة يُبقي المواعيد المختارة (ويقص الزائد منها عند الإنقاص) بدل تصفير كل شيء
+  const changeCount = (next) => {
+    const count = Math.min(selectedPackage.maxSessions, Math.max(packageSessionsCount, next));
+    if (count === chosenCount) return;
+    setChosenCount(count);
+    setSlots((prev) => {
+      const resized = Array.from({ length: count }, (_, i) => prev[i] ?? null);
+      const firstEmpty = resized.findIndex((slot) => !slot);
+      setActiveIndex(firstEmpty === -1 ? count : firstEmpty);
+      return resized;
+    });
+    setSelectedDate(null);
+    setSelectedTime('');
+    requestIndividual.reset();
+  };
 
   // عرض استشاري فقط قبل الإرسال — الفحص الملزم الفعلي على الباك اند وقت
   // الحجز (ScheduleConflictService)، وقد يتغير الوضع بين هذا الاستعلام
@@ -504,7 +528,11 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
         {selectedPackage ? (
           <div className="flex items-center justify-between rounded-2xl border border-line p-3">
             <span className="text-xl font-bold text-primary">
-              {selectedPackage.isTrial ? t('teacher.freePackage') : formatPrice(selectedPackage.price, currency)}
+              {selectedPackage.isTrial
+                ? t('teacher.freePackage')
+                : isFlexible && selectedPackage.sessionPrice != null
+                  ? `${formatPrice(selectedPackage.sessionPrice, currency)} ${t('teacher.perSession')}`
+                  : formatPrice(selectedPackage.price, currency)}
             </span>
             <div className="text-start">
               <div className="text-sm font-semibold text-ink">{selectedPackage.title}</div>
@@ -576,6 +604,43 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
 
       {!isGroup && selectedPackage && (
         <>
+          {isFlexible && !blockedForCampaign && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-ink">{t('booking.flexibleCountLabel')}</span>
+                <div className="flex items-center gap-3" dir="ltr">
+                  <button
+                    type="button"
+                    onClick={() => changeCount(chosenCount - 1)}
+                    disabled={chosenCount <= packageSessionsCount}
+                    aria-label={t('booking.decreaseSessions')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:border-line disabled:text-ink-soft"
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <span className="min-w-[2ch] text-center text-lg font-bold text-ink">{chosenCount}</span>
+                  <button
+                    type="button"
+                    onClick={() => changeCount(chosenCount + 1)}
+                    disabled={chosenCount >= selectedPackage.maxSessions}
+                    aria-label={t('booking.increaseSessions')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:border-line disabled:text-ink-soft"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+              <p className="text-start text-xs text-ink-soft">
+                {t('booking.flexibleCountHint').replace('{min}', packageSessionsCount).replace('{max}', selectedPackage.maxSessions)}
+              </p>
+              {/* زر المراسلة نفسه في ContactTeacherNotice أعلاه */}
+              <p className="flex items-start gap-1.5 rounded-xl bg-primary/5 px-2.5 py-2 text-start text-xs font-semibold leading-relaxed text-primary">
+                <MessageCircle size={14} className="mt-0.5 shrink-0" />
+                {t('booking.flexibleChatHint')}
+              </p>
+            </div>
+          )}
+
           {sessionsCount > 1 && (
             <div className="rounded-2xl bg-primary-light px-3 py-2.5 text-xs font-medium text-primary">
               {t('booking.multiSessionHint')}
@@ -797,7 +862,7 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
       {/* Total + CTA */}
       <div className="flex items-center justify-between border-t border-line pt-4">
         <span className="text-xl font-bold text-primary">
-          {selectedPackage?.isTrial ? t('teacher.freePackage') : formatPrice(selectedPackage?.price ?? 0, currency)}
+          {selectedPackage?.isTrial ? t('teacher.freePackage') : formatPrice(totalPrice, currency)}
         </span>
         <span className="text-sm font-bold text-ink">{t('booking.total')}</span>
       </div>

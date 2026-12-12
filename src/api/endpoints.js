@@ -137,6 +137,7 @@ export const endpoints = {
     updateSchedules: (id) => `/packages/${id}/schedules`,
     updateDetails: (id) => `/packages/${id}/details`,
     applyAvailability: '/packages/apply-availability',
+    flexibleQuota: '/packages/flexible-quota',
     submit: (id) => `/packages/${id}/submit`,
     busySlots: (id) => `/packages/${id}/busy-slots`,
     availableSlots: (id) => `/packages/${id}/available-slots`,
@@ -178,6 +179,7 @@ export const endpoints = {
   },
   classSessions: {
     list: '/class-sessions',
+    export: '/class-sessions/export',
     detail: (id) => `/class-sessions/${id}`,
     rescheduleRequests: (id) => `/class-sessions/${id}/reschedule-requests`,
     join: (id) => `/class-sessions/${id}/join`,

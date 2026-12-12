@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { ATTENDANCE_STYLES, NO_ATTENDANCE_STATUSES, attendanceState as attendanceStateFor } from '@/lib/sessionAttendance';
 import {
   AlertTriangle,
@@ -11,6 +12,7 @@ import {
   FileText,
   ChevronRight,
   ClipboardList,
+  Download,
   GraduationCap,
   Link2,
   ListFilter,
@@ -34,6 +36,8 @@ import { TEACHER_SESSION_STATUS_STYLES } from '@/mocks/teacherDashboard.mock';
 import { formatDateTime } from '@/lib/formatters';
 import { formatTimeZoneLabel } from '@/lib/zonedDateTime';
 import { useAdminSessions } from '@/hooks/useAdminSessions';
+import { adminSessionsService } from '@/services/adminSessionsService';
+import { saveBlob } from '@/lib/download';
 import { useT } from '@/hooks/useT';
 
 /**
@@ -180,6 +184,39 @@ const QUICK_DAYS = [
   { key: 'any', offset: null },
 ];
 
+const DATE_INPUT =
+  'rounded-pill border border-line bg-white px-3 py-1.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+
+/** فترة زمنية من/إلى (يومان شاملان بتوقيت المتصفح) — بديل اختيار يوم واحد */
+function PeriodPicker({ period, onChange, t }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink-soft">
+      <label className="flex items-center gap-1.5">
+        {t('dashboard.adminSessions.dateFilters.from')}
+        <input
+          type="date"
+          dir="ltr"
+          value={period.from}
+          max={period.to || undefined}
+          onChange={(e) => onChange({ ...period, from: e.target.value })}
+          className={DATE_INPUT}
+        />
+      </label>
+      <label className="flex items-center gap-1.5">
+        {t('dashboard.adminSessions.dateFilters.to')}
+        <input
+          type="date"
+          dir="ltr"
+          value={period.to}
+          min={period.from || undefined}
+          onChange={(e) => onChange({ ...period, to: e.target.value })}
+          className={DATE_INPUT}
+        />
+      </label>
+    </div>
+  );
+}
+
 /**
  * اختيار المعلم — كل الحالات (جلسات معلم معلَّق/معطَّل تبقى في السجل)، بحث مدمج في SmoothSelect.
  * per_page كبير: القائمة المنسدلة تحتاج كل المعلمين لا صفحتهم الأولى (20 افتراضياً).
@@ -208,7 +245,7 @@ function TeacherFilter({ value, onChange, t }) {
 }
 
 /** شريط فلاتر صفحة "الجلسات": اليوم، المعلم، الحالة، اتجاه الترتيب */
-function SessionsFilterBar({ day, onDayChange, teacher, onTeacherChange, status, onStatusChange, sort, onSortToggle, total, isFiltered, onReset, t }) {
+function SessionsFilterBar({ day, onDayChange, period, onPeriodChange, onPeriodSelect, teacher, onTeacherChange, status, onStatusChange, sort, onSortToggle, total, isFiltered, onReset, onExport, isExporting, t }) {
   return (
     <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-card sm:p-5">
       <FilterRow icon={CalendarDays} label={t('dashboard.adminSessions.dateFilters.label')}>
@@ -222,7 +259,7 @@ function SessionsFilterBar({ day, onDayChange, teacher, onTeacherChange, status,
                 type="button"
                 onClick={() => onDayChange(value)}
                 className={`rounded-pill border px-3 py-1.5 text-xs font-bold transition-colors ${
-                  day === value
+                  !period && day === value
                     ? 'border-primary bg-primary text-white'
                     : 'border-line bg-white text-ink-soft hover:border-primary/50 hover:text-ink'
                 }`}
@@ -231,7 +268,19 @@ function SessionsFilterBar({ day, onDayChange, teacher, onTeacherChange, status,
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={onPeriodSelect}
+            className={`rounded-pill border px-3 py-1.5 text-xs font-bold transition-colors ${
+              period
+                ? 'border-primary bg-primary text-white'
+                : 'border-line bg-white text-ink-soft hover:border-primary/50 hover:text-ink'
+            }`}
+          >
+            {t('dashboard.adminSessions.dateFilters.period')}
+          </button>
         </div>
+        {period && <PeriodPicker period={period} onChange={onPeriodChange} t={t} />}
       </FilterRow>
 
       <div className="border-t border-line" />
@@ -264,12 +313,24 @@ function SessionsFilterBar({ day, onDayChange, teacher, onTeacherChange, status,
         <span>
           {t('dashboard.adminSessions.total')}: <span className="font-bold text-ink">{total}</span>
         </span>
-        {isFiltered && (
-          <button type="button" onClick={onReset} className="inline-flex items-center gap-1 font-bold text-primary hover:underline">
-            <RotateCcw size={13} />
-            {t('dashboard.adminSessions.resetFilters')}
+        <div className="flex flex-wrap items-center gap-3">
+          {isFiltered && (
+            <button type="button" onClick={onReset} className="inline-flex items-center gap-1 font-bold text-primary hover:underline">
+              <RotateCcw size={13} />
+              {t('dashboard.adminSessions.resetFilters')}
+            </button>
+          )}
+          {/* نفس الفلاتر الحالية — كل النتائج لا الصفحة المعروضة فقط */}
+          <button
+            type="button"
+            onClick={onExport}
+            disabled={isExporting || total === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download size={14} />
+            {isExporting ? t('dashboard.adminSessions.exporting') : t('dashboard.adminSessions.exportExcel')}
           </button>
-        )}
+        </div>
       </div>
     </div>
   );
@@ -443,6 +504,8 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
   const defaults = all ? { day: localDay(), status: 'all', sort: 'asc' } : { day: '', status: 'upcoming', sort: undefined };
   const [status, setStatus] = useState(defaults.status);
   const [day, setDay] = useState(defaults.day); // '' = كل التواريخ
+  // فترة من/إلى بدل يوم واحد — null = غير مفعّلة، وطرفها الفارغ مفتوح
+  const [period, setPeriod] = useState(null);
   const [sort, setSort] = useState(defaults.sort);
   const [teacherFilter, setTeacherFilter] = useState(''); // صفحة "الجلسات" فقط — '' = كل المعلمين
   const [page, setPage] = useState(1);
@@ -452,18 +515,36 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
   const [attachmentsSessionId, setAttachmentsSessionId] = useState(null);
   const [attendanceReportSession, setAttendanceReportSession] = useState(null);
 
-  const range = day ? localDayRange(day) : {};
-  const isFiltered = day !== defaults.day || status !== defaults.status || sort !== defaults.sort || teacherFilter !== '';
+  const range = period
+    ? {
+        from: period.from ? localDayRange(period.from).from : undefined,
+        to: period.to ? localDayRange(period.to).to : undefined,
+      }
+    : day
+      ? localDayRange(day)
+      : {};
+  const isFiltered = period !== null || day !== defaults.day || status !== defaults.status || sort !== defaults.sort || teacherFilter !== '';
 
-  const { data, isLoading, isError, refetch } = useAdminSessions({
-    all,
+  const filters = {
     teacherId: teacherId || teacherFilter || undefined,
     studentId,
     status,
     ...range,
     sort,
-    page,
-    perPage: PER_PAGE,
+  };
+  const { data, isLoading, isError, refetch } = useAdminSessions({ all, ...filters, page, perPage: PER_PAGE });
+  const exportSessions = useMutation({
+    mutationFn: () => adminSessionsService.export(filters),
+    onSuccess: (blob) =>
+      saveBlob(
+        blob,
+        period
+          ? `sessions-${period.from || 'start'}_${period.to || 'end'}.xlsx`
+          : day
+            ? `sessions-${day}.xlsx`
+            : 'sessions.xlsx',
+      ),
+    onError: (err) => window.alert(err?.message || t('dashboard.adminSessions.exportFailed')),
   });
   const sessions = data?.data ?? [];
   // نافذة الروابط تقرأ الجلسة من القائمة الحالية لا نسخة لحظة فتحها — فيظهر الحضور المسجَّل منها فور إعادة الجلب
@@ -479,6 +560,20 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
 
   const changeDay = (next) => {
     setDay(next);
+    setPeriod(null);
+    setPage(1);
+  };
+
+  // تبدأ الفترة من اليوم المختار (أو اليوم) مفتوحة النهاية حتى يحدد المدير الطرفين
+  const selectPeriod = () => {
+    if (period) return;
+    setPeriod({ from: day || localDay(), to: day || localDay() });
+    setDay('');
+    setPage(1);
+  };
+
+  const changePeriod = (next) => {
+    setPeriod(next);
     setPage(1);
   };
 
@@ -494,6 +589,7 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
 
   const resetFilters = () => {
     setDay(defaults.day);
+    setPeriod(null);
     setStatus(defaults.status);
     setSort(defaults.sort);
     setTeacherFilter('');
@@ -506,6 +602,9 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
         <SessionsFilterBar
           day={day}
           onDayChange={changeDay}
+          period={period}
+          onPeriodChange={changePeriod}
+          onPeriodSelect={selectPeriod}
           teacher={teacherFilter}
           onTeacherChange={changeTeacher}
           status={status}
@@ -515,6 +614,8 @@ export function AdminSessionsPanel({ teacherId, studentId, all = false }) {
           total={data?.meta?.total ?? 0}
           isFiltered={isFiltered}
           onReset={resetFilters}
+          onExport={() => exportSessions.mutate()}
+          isExporting={exportSessions.isPending}
           t={t}
         />
       ) : (

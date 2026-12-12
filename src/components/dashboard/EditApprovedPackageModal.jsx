@@ -31,6 +31,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
         // طلب سعر معلّق يظهر في الحقل كي يعدّله المعلم أو يعيده للسعر الحالي فيُلغى الطلب
         teacher_price: String(pkg.pending_teacher_price ?? pkg.teacher_price ?? ''),
         sessions_count: String(pkg.sessions_count ?? ''),
+        max_sessions: String(pkg.max_sessions ?? ''),
         schedules: (pkg.schedules ?? []).map((s) => ({ date: s.date, start_time: s.start_time?.slice(0, 5) })),
       });
     }
@@ -50,8 +51,12 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
 
   const isTrial = !!pkg.is_trial;
   const isGroup = pkg.session_format === 'group';
+  // الحرة: عدد الجلسات حدها الأدنى، وحدها الأعلى يسري فوراً بلا مساس بالسعر
+  const isFlexible = !!pkg.is_flexible;
   const sessionsCount = Number(form.sessions_count);
+  const maxSessions = Number(form.max_sessions);
   const countChanged = !isTrial && sessionsCount !== pkg.sessions_count;
+  const maxChanged = isFlexible && maxSessions !== pkg.max_sessions;
   const currentPrice = Number(pkg.pending_teacher_price ?? pkg.teacher_price);
   const priceChanged = !isTrial && Number(form.teacher_price) !== currentPrice;
   const needsDates = isGroup && countChanged;
@@ -61,6 +66,10 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
     description: !form.description.trim() ? t(`${k}.descriptionRequired`) : null,
     teacher_price: !isTrial && !(Number(form.teacher_price) > 0) ? t('dashboard.addPackage.priceRequired') : null,
     sessions_count: !isTrial && !(Number.isInteger(sessionsCount) && sessionsCount >= 1 && sessionsCount <= 200) ? t(`${k}.sessionsCountRequired`) : null,
+    max_sessions:
+      isFlexible && !(Number.isInteger(maxSessions) && maxSessions >= Math.max(1, sessionsCount || 1) && maxSessions <= 200)
+        ? t(`${k}.maxSessionsRequired`)
+        : null,
     schedules:
       needsDates && !(form.schedules.length === sessionsCount && form.schedules.every((s) => s.date && s.start_time))
         ? t('dashboard.addPackage.scheduleRequired')
@@ -77,6 +86,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
     if (form.description.trim() !== (pkg.description ?? '')) payload.description = form.description.trim();
     if (priceChanged) payload.teacher_price = Number(form.teacher_price);
     if (countChanged) payload.sessions_count = sessionsCount;
+    if (maxChanged) payload.max_sessions = maxSessions;
     if (needsDates) payload.schedules = form.schedules;
 
     if (Object.keys(payload).length === 0) {
@@ -138,6 +148,43 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
         {!isTrial && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-primary">
+                {t(isFlexible ? 'dashboard.addPackage.flexible.minLabel' : 'dashboard.teacherPackages.sessionsCount')}
+              </span>
+              <input
+                type="number"
+                min="1"
+                max="200"
+                dir="ltr"
+                value={form.sessions_count}
+                onChange={(e) => set({ sessions_count: e.target.value })}
+                className={`${inputClass(touched && errors.sessions_count)} text-left`}
+              />
+              {showError('sessions_count')}
+              <span className="text-xs text-ink-soft">
+                {t(isGroup ? `${k}.groupSessionsNote` : isFlexible ? `${k}.flexibleSessionsNote` : `${k}.sessionsNote`)}
+              </span>
+            </label>
+
+            {isFlexible && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-primary">{t(`${k}.maxSessionsLabel`)}</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="200"
+                  dir="ltr"
+                  value={form.max_sessions}
+                  onChange={(e) => set({ max_sessions: e.target.value })}
+                  className={`${inputClass(touched && errors.max_sessions)} text-left`}
+                />
+                {showError('max_sessions')}
+                <span className="text-xs text-ink-soft">{t(`${k}.maxSessionsNote`)}</span>
+              </label>
+            )}
+
+            {/* السعر أخيراً — بعد عدد الجلسات (وحدّيها في الحرة) */}
+            <label className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold text-primary">{t('dashboard.addPackage.priceLabel')}</span>
               <input
                 type="number"
@@ -156,21 +203,6 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
               ) : (
                 priceChanged && <span className="text-xs text-[#FF8D28]">{t(`${k}.priceNeedsApproval`)}</span>
               )}
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-primary">{t('dashboard.teacherPackages.sessionsCount')}</span>
-              <input
-                type="number"
-                min="1"
-                max="200"
-                dir="ltr"
-                value={form.sessions_count}
-                onChange={(e) => set({ sessions_count: e.target.value })}
-                className={`${inputClass(touched && errors.sessions_count)} text-left`}
-              />
-              {showError('sessions_count')}
-              <span className="text-xs text-ink-soft">{t(isGroup ? `${k}.groupSessionsNote` : `${k}.sessionsNote`)}</span>
             </label>
           </div>
         )}

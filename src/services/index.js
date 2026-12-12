@@ -66,6 +66,11 @@ export function mapStudentPackage(raw) {
     capacity: raw.capacity,
     enrolledCount: raw.enrolled_count,
     sessionsCount: raw.sessions_count,
+    // باقة حرة: الطالب يختار عدد جلساته من sessionsCount إلى maxSessions ويدفع sessionPrice × العدد،
+    // وprice (student_price) سعر الحد الأدنى — "يبدأ من"
+    isFlexible: !!raw.is_flexible,
+    maxSessions: raw.max_sessions ?? null,
+    sessionPrice: raw.session_price ?? null,
     // الفردية (حملة أو عادية) صفوفها أوقات متاحة لا مدة جلسة — المدة تُشتق من الجماعية وحدها
     durationPerSession:
       raw.session_format === "group"
@@ -2100,6 +2105,16 @@ export const dashboardService = {
     }
     const { data } = await client.post(endpoints.packages.create, payload);
     return data;
+  },
+
+  /** سقف الباقات الحرة للمعلم وما استهلكه — { limit, used, remaining } (PackageService::flexibleQuota) */
+  async getFlexibleQuota() {
+    if (config.useMocks) {
+      await mockDelay(200);
+      return { limit: 1, used: 0, remaining: 1 };
+    }
+    const { data } = await client.get(endpoints.packages.flexibleQuota);
+    return data.data;
   },
 
   /** جلب باقة واحدة كاملة (بما فيها curricula/stages/schedules) — للتعديل أو العرض التفصيلي */

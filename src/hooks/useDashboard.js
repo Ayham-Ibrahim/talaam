@@ -31,6 +31,15 @@ export function useCreateTeacherPackage() {
   });
 }
 
+/** سقف الباقات الحرة للمعلم — يُعرض في نموذج الباقة ويعطّل خيار "باقة حرة" عند اكتماله */
+export function useFlexiblePackageQuota(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.dashboard.teacherFlexibleQuota(),
+    queryFn: () => dashboardService.getFlexibleQuota(),
+    enabled,
+  });
+}
+
 /** يجلب الباقة كاملة (منهج/مرحلة/جدول) — سطر القائمة لا يحمل هذه العلاقات */
 export function useTeacherPackage(id) {
   return useQuery({
