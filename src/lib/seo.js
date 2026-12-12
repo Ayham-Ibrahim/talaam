@@ -134,8 +134,8 @@ export function teacherJsonLd(teacher) {
       worksFor: organization,
       knowsLanguage: (teacher.languages ?? []).map((l) => l.label).filter(Boolean),
       knowsAbout: [...(teacher.subjects ?? []), ...(teacher.curricula ?? [])].filter(Boolean),
-      address: teacher.city
-        ? { '@type': 'PostalAddress', addressLocality: teacher.city, addressCountry: 'AE' }
+      address: teacher.countryCode
+        ? { '@type': 'PostalAddress', addressCountry: teacher.countryCode }
         : undefined,
     },
   };

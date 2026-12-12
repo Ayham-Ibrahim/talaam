@@ -21,7 +21,7 @@ export function TeacherStatsRow({ teacher }) {
   const t = useT();
 
   const stats = [
-    { icon: MapPin, value: teacher.city || '—', label: t('teacher.stats.countryLabel') },
+    { icon: MapPin, value: teacher.country || '—', label: t('teacher.stats.countryLabel') },
     { icon: Briefcase, value: teacher.experienceLabel || '—', label: t('teacher.stats.experienceLabel') },
     { icon: Users, value: formatNumber(teacher.studentsCount ?? 0), label: t('teacher.stats.studentsLabel') },
     { icon: Star, value: teacher.rating || '—', label: t('teacher.stats.ratingLabel') },

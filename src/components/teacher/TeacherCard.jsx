@@ -343,10 +343,10 @@ export function TeacherCard({ teacher, courseMode = false }) {
     courseMode || teacher.type === "training_center" || teacher.typeLabel === "مركز تدريبي";
 
   const footerStats = [
-    teacher.city && {
-      key: "city",
-      value: teacher.city.split(/[\s-]+/)[0],
-      label: "الموقع",
+    teacher.country && {
+      key: "country",
+      value: teacher.country,
+      label: "الدولة",
     },
     teacher.experienceShort && {
       key: "experience",

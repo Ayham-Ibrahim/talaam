@@ -68,6 +68,7 @@ export function TeacherProfileSummaryCard({ teacher, actions, isActing, actionEr
         <InfoRow icon={Phone} label={t('dashboard.adminTeacherDetail.phone')} value={teacher.phone} dir="ltr" />
         <InfoRow icon={GraduationCap} label={t('dashboard.adminTeacherDetail.type')} value={TEACHER_TYPE_LABELS[teacher.type]} />
         <InfoRow icon={MapPin} label={t('dashboard.adminTeacherDetail.cityLabel')} value={teacher.city} />
+        <InfoRow icon={Globe} label={t('dashboard.adminTeacherDetail.countryLabel')} value={teacher.country?.name_ar} />
         <InfoRow icon={MapPin} label={t('dashboard.adminTeacherDetail.addressLabel')} value={teacher.address} />
         <InfoRow icon={Globe} label={t('dashboard.adminTeacherDetail.websiteLabel')} value={teacher.website} dir="ltr" />
 

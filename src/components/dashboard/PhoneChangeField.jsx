@@ -15,10 +15,11 @@ const FIELD_LABELS = { phone: 'رقم الهاتف', code: 'رمز التحقق'
 const errorLabel = (path) => FIELD_LABELS[path] ?? path;
 
 /**
- * رقم الطالب متى كان وسيلة دخوله (الدخول بالهاتف مفعّل): يُعرض للقراءة فقط، ويتغير فقط بتأكيد
+ * رقم الطالب أو المعلم متى كان وسيلة دخوله (الدخول بالهاتف مفعّل): يُعرض للقراءة فقط، ويتغير فقط بتأكيد
  * الرقم الجديد برمز واتساب (PhoneOtpService::confirmPhoneChange) — لا من نموذج البيانات العادي.
+ * onChanged(phone): بعد التأكيد، لنموذج يحمل نسخته من الرقم (ملف المعلم).
  */
-export function PhoneChangeField({ currentPhone }) {
+export function PhoneChangeField({ currentPhone, onChanged }) {
   const t = useT();
   const locale = useLocaleStore((s) => s.locale);
   const sendCode = useSendPhoneChangeCode();
@@ -62,9 +63,10 @@ export function PhoneChangeField({ currentPhone }) {
     confirm.mutate(
       { phone: internationalPhone, code: value },
       {
-        onSuccess: () => {
+        onSuccess: (data) => {
           reset();
           setDone(true);
+          onChanged?.(data.phone);
         },
       }
     );

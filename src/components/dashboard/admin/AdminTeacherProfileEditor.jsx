@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { UploadCloud, Check, FileText, UserCog, Camera, Trash2, AlertTriangle } from 'lucide-react';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
+import { PhoneNumberField } from '@/components/dashboard/PhoneNumberField';
 import { MultiSelectChips } from '@/components/dashboard/MultiSelectChips';
 import { TagChipsInput } from '@/components/dashboard/TagChipsInput';
 import { TeacherVideosEditor } from '@/components/teacher/TeacherVideosEditor';
@@ -64,6 +65,14 @@ const TYPE_SPECIFIC_FIELD_DEFAULTS = {
   commercial_register: '',
 };
 
+/** أرقام فقط مع بادئة + اختيارية واحدة — يطابق قاعدة UpdateTeacherProfileRequest في الباك اند */
+const PHONE_PATTERN = /^\+?[0-9]{7,24}$/;
+
+function phoneFieldError(value, invalidMessage) {
+  if (!value) return null;
+  return PHONE_PATTERN.test(value) ? null : invalidMessage;
+}
+
 const PROFILE_FIELD_LABELS = {
   name: 'الاسم',
   email: 'البريد الإلكتروني',
@@ -76,6 +85,7 @@ const PROFILE_FIELD_LABELS = {
   qualification: 'المؤهل العلمي',
   experience_years: 'سنوات الخبرة',
   city: 'الموقع',
+  country_id: 'الدولة',
   subject_ids: 'المواد',
   curriculum_ids: 'المناهج',
   language_ids: 'اللغات',
@@ -160,6 +170,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
     qualification: '',
     experience_years: '',
     city: '',
+    country_id: '',
     subject_ids: [],
     curriculum_ids: [],
     language_ids: [],
@@ -176,11 +187,13 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
   const [docInputKey, setDocInputKey] = useState(0);
   const [displayNameHasInvalidChars, setDisplayNameHasInvalidChars] = useState(false);
   const [profileSuccessMessage, setProfileSuccessMessage] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
 
   const { data: subjects = [] } = useTaxonomyList('subjects');
   const { data: curricula = [] } = useTaxonomyList('curricula');
   const { data: languages = [] } = useTaxonomyList('languages');
   const { data: majors = [] } = useTaxonomyList('majors');
+  const { data: countries = [] } = useTaxonomyList('countries');
 
   // مشتقة من النوع المختار بالنموذج (form.teacher_type) لا نوع المعلم المحفوظ فعلياً
   // (teacher.type) — كي تتغيّر الحقول الظاهرة فوراً لحظة تبديل الأدمن القيمة، قبل
@@ -212,6 +225,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         qualification: teacher.qualification ?? '',
         experience_years: teacher.experienceYears ?? '',
         city: teacher.city ?? '',
+        country_id: teacher.country?.id ?? '',
         subject_ids: (teacher.subjects ?? []).map((s) => s.id),
         curriculum_ids: (teacher.curricula ?? []).map((c) => c.id),
         language_ids: (teacher.languages ?? []).map((l) => l.id),
@@ -231,6 +245,8 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
   const uploadedTypes = new Set(documents.map((d) => d.type));
   const missingTypes = REQUIRED_DOCUMENT_TYPES.filter((type) => !uploadedTypes.has(type));
   const canSubmit = form.bio.trim() !== '' && missingTypes.length === 0;
+  const phoneError = phoneFieldError(form.phone.trim(), t('dashboard.adminTeacherDetail.profileEditor.phoneInvalid'));
+  const showPhoneError = phoneTouched && Boolean(phoneError);
 
   const patch = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
@@ -260,6 +276,10 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
   };
 
   const handleSaveProfile = () => {
+    if (phoneError) {
+      setPhoneTouched(true);
+      return;
+    }
     updateProfile.mutate(
       {
         // الصفحة بأكملها للأدمن حصراً (AdminTeacherDetailPage) — الباك اند يتجاهل هذا
@@ -283,6 +303,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         qualification: form.qualification || null,
         experience_years: form.experience_years || null,
         city: form.city || null,
+        country_id: form.country_id || null,
         subject_ids: form.subject_ids,
         language_ids: form.language_ids,
         ...(isSchool ? { curriculum_ids: form.curriculum_ids } : {}),
@@ -407,19 +428,19 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               />
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t('dashboard.adminTeacherDetail.profileEditor.phoneLabel')}</span>
-              <input
-                type="tel"
-                dir="ltr"
-                maxLength={25}
-                value={form.phone}
-                onChange={patch('phone')}
-                placeholder="+971501234567"
-                className="w-full rounded-btn border border-line bg-white p-3 text-end text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            <div className="flex flex-col gap-1.5">
+              <PhoneNumberField
+                label={t('dashboard.adminTeacherDetail.profileEditor.phoneLabel')}
+                value={form.phone || null}
+                onChange={(v) => setForm((prev) => ({ ...prev, phone: v || '' }))}
+                onBlur={() => setPhoneTouched(true)}
+                error={showPhoneError}
+                errorMessage={phoneError}
               />
-              <span className="text-xs text-ink-soft">{t('dashboard.adminTeacherDetail.profileEditor.phoneHint')}</span>
-            </label>
+              {!showPhoneError && (
+                <span className="text-xs text-ink-soft">{t('dashboard.adminTeacherDetail.profileEditor.phoneHint')}</span>
+              )}
+            </div>
 
             <SmoothSelect
               label={t('dashboard.adminTeacherDetail.profileEditor.teacherTypeLabel')}
@@ -525,6 +546,14 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
                 className="w-full rounded-btn border border-line bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </label>
+
+            <SmoothSelect
+              label={t('dashboard.adminTeacherDetail.profileEditor.countryLabel')}
+              value={form.country_id}
+              onChange={(v) => setForm((prev) => ({ ...prev, country_id: v }))}
+              options={countries.map((c) => ({ value: c.id, label: c.name_ar }))}
+              placeholder="—"
+            />
 
             {isUniversity && (
               <MultiSelectChips
@@ -642,7 +671,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
 
           <button
             type="button"
-            disabled={updateProfile.isPending || !form.name.trim() || (!!teacher.email && !form.email.trim())}
+            disabled={updateProfile.isPending || !form.name.trim() || (!!teacher.email && !form.email.trim()) || Boolean(phoneError)}
             onClick={handleSaveProfile}
             className="mt-4 w-full rounded-xl border-2 border-primary py-3 text-sm font-medium text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
           >

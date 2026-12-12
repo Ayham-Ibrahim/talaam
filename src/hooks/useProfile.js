@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { profileService } from '@/services/profileService';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -43,9 +43,14 @@ export function useSendPhoneChangeCode() {
 
 export function useConfirmPhoneChange() {
   const { updateUser } = useAuth();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload) => profileService.confirmPhoneChange(payload),
-    onSuccess: (data) => updateUser({ phone: data.phone }),
+    onSuccess: (data) => {
+      updateUser({ phone: data.phone });
+      // ملف المعلم يعرض الرقم من teacher.user.phone لا من المتجر
+      queryClient.invalidateQueries({ queryKey: ['teachers', 'my-detail'] });
+    },
   });
 }
 

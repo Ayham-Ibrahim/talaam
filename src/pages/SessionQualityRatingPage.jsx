@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Star } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { SessionQualityInfo } from '@/components/sessionQuality/SessionQualityInfo';
 import { ApiErrorList, ErrorState, Skeleton } from '@/components/ui';
+import { queryKeys } from '@/api/queryKeys';
 import { useSessionQualityForStudent, useSubmitSessionQuality } from '@/hooks/useSessionQuality';
 import { useT } from '@/hooks/useT';
 
@@ -45,6 +47,8 @@ function StarInput({ value, onChange, label }) {
 export function SessionQualityRatingPage() {
   const t = useT();
   const { token } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data, isLoading, isError, error, refetch } = useSessionQualityForStudent(token);
   const submit = useSubmitSessionQuality(token);
   const [values, setValues] = useState(EMPTY);
@@ -61,7 +65,19 @@ export function SessionQualityRatingPage() {
 
   const handleSubmit = () => {
     if (!complete) return;
-    submit.mutate({ ...values, comment: comment.trim() || null }, { onSuccess: () => setSubmitted(true) });
+    submit.mutate(
+      { ...values, comment: comment.trim() || null },
+      {
+        onSuccess: () => {
+          setSubmitted(true);
+          queryClient.invalidateQueries({ queryKey: queryKeys.reviews.mine() });
+          queryClient.invalidateQueries({
+            predicate: (q) => q.queryKey[0] === 'dashboard' && q.queryKey[1] === 'sessions',
+          });
+          setTimeout(() => navigate('/dashboard/student/reviews', { replace: true }), 1200);
+        },
+      }
+    );
   };
 
   // 403/422 من الباك (ليس طالباً بهذه الجلسة، أو لم تنتهِ بعد) — رسالته واضحة بذاتها
