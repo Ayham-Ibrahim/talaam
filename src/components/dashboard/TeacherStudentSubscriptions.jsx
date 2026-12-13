@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { CalendarPlus, Clock3, Globe, Layers, Repeat, Tag } from 'lucide-react';
+import { CalendarPlus, Clock3, Globe, Layers, Repeat } from 'lucide-react';
 import { ExtensionRequestModal } from '@/components/dashboard/ExtensionRequestModal';
 import { useCreateExtensionForStudent } from '@/hooks/useBooking';
-import { formatPrice } from '@/lib/currency';
-import { useCurrencyStore } from '@/store';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDateTime } from '@/lib/formatters';
 import { getBrowserTimezone } from '@/lib/timezone';
@@ -87,7 +85,6 @@ const CHIP = 'inline-flex items-center gap-1.5 rounded-pill bg-surface px-3 py-1
 
 function SubscriptionRow({ subscription }) {
   const t = useT();
-  const currency = useCurrencyStore((s) => s.currency);
   const [isOpen, setIsOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const createExtension = useCreateExtensionForStudent(subscription.bookingId);
@@ -122,12 +119,6 @@ function SubscriptionRow({ subscription }) {
                 ? `${t('dashboard.teacherStudents.totalSessionsPrefix')} ${sessionsLabel(t, subscription.totalSessions)}`
                 : sessionsLabel(t, subscription.sessionsTotal)}
             </span>
-            <span className={CHIP}>
-              <Tag size={13} className="text-primary" />
-              {t('dashboard.myPackages.extendPricePerSession')}
-              {/* bdi: المبلغ ورمز العملة لا يختلطان باتجاه النص العربي حوله */}
-              <bdi className="font-bold text-ink">{formatPrice(Math.round(subscription.pricePerSession * 100) / 100, currency)}</bdi>
-            </span>
             {subscription.extensionsCount > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-pill bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">
                 <Repeat size={13} />
@@ -147,9 +138,9 @@ function SubscriptionRow({ subscription }) {
                   : 'dashboard.teacherStudents.pendingExtensionApproval',
               )}
             </span>
-            {/* عدد جلساته ومبلغه، ومتى تنتهي مهلة الدفع (بتوقيت المعلم) */}
+            {/* عدد جلساته ومتى تنتهي مهلة الدفع (بتوقيت المعلم) — بلا مبلغ، المعلم لا يرى السعر */}
             <span className="font-medium">
-              {sessionsLabel(t, pending.sessions_total ?? 0)} · <bdi>{formatPrice(Number(pending.amount_paid ?? 0), currency)}</bdi>
+              {sessionsLabel(t, pending.sessions_total ?? 0)}
               {pending.status === 'pending_payment' && pending.hold_expires_at && (
                 <>
                   {' · '}
@@ -182,7 +173,7 @@ function SubscriptionRow({ subscription }) {
           title={t('dashboard.teacherStudents.extendTitle')}
           hint={t('dashboard.teacherStudents.extendHint')}
           submitLabel={t('dashboard.teacherStudents.extendSubmit')}
-          pricePerSession={subscription.pricePerSession}
+          showPrice={false}
           packageId={subscription.packageId}
           schedules={ALL_DAYS}
           fullDay
