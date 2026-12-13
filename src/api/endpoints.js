@@ -297,6 +297,7 @@ export const endpoints = {
     stats: '/meta/stats',
     contactInfo: '/meta/contact-info',
     heroSettings: '/meta/hero-settings',
+    bookingRules: '/meta/booking-rules',
     topSubjects: '/meta/top-subjects',
   },
   legalPages: {

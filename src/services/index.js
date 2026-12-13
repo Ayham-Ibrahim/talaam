@@ -991,6 +991,19 @@ export const metaService = {
     return { slideIntervalSeconds: data.data.slideIntervalSeconds };
   },
 
+  /** مهلة التحضير الدنيا وأقصى مدى للحجز — booking_min_notice_hours / booking_max_advance_days */
+  async getBookingRules() {
+    if (config.useMocks) {
+      await mockDelay(150);
+      return { minNoticeHours: 0, maxAdvanceDays: 90 };
+    }
+    const { data } = await client.get(endpoints.meta.bookingRules);
+    return {
+      minNoticeHours: data.data.min_notice_hours,
+      maxAdvanceDays: data.data.max_advance_days,
+    };
+  },
+
   /** المواد الأكثر طلباً فعلياً (عدد الطلاب الفريدين المشتركين باقاتها) — ويدجت "اختيار سريع للمواد" بالهيرو */
   async getTopSubjects(limit = 4) {
     if (config.useMocks) {
