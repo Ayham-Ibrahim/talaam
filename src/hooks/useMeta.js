@@ -87,6 +87,16 @@ export function useHeroSettings() {
   });
 }
 
+/** مهلة التحضير وأقصى مدى للحجز — لحجب الأوقات القريبة حيث لا تُستخدم available-slots */
+export function useBookingRules(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.meta.bookingRules(),
+    queryFn: () => metaService.getBookingRules(),
+    staleTime: 30 * 60 * 1000,
+    enabled,
+  });
+}
+
 /** المواد الأكثر طلباً فعلياً — ويدجت "اختيار سريع للمواد" بالهيرو، enabled لأنها تُطلب بس وقت الحاجة */
 export function useTopSubjects(limit = 4, enabled = true) {
   return useQuery({
