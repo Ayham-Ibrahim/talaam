@@ -26,6 +26,8 @@ export function ExtensionRequestModal({
   hint,
   submitLabel,
   pricePerSession,
+  // المعلم لا يرى سعر الجلسة — يُخفى مربع السعر والإجمالي في تمديده لطالبه
+  showPrice = true,
   packageId,
   schedules,
   durationMinutes = 60,
@@ -105,16 +107,18 @@ export function ExtensionRequestModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-light/50 p-3 text-sm">
-          <span className="text-ink-soft">
-            {t('dashboard.myPackages.extendPricePerSession')}:{' '}
-            <span className="font-bold text-ink">{formatPrice(Math.round(pricePerSession * 100) / 100, currency)}</span>
-          </span>
-          <span className="text-ink-soft">
-            {t('dashboard.myPackages.extendTotal')}:{' '}
-            <span className="font-bold text-primary">{formatPrice(Math.round(pricePerSession * count * 100) / 100, currency)}</span>
-          </span>
-        </div>
+        {showPrice && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-light/50 p-3 text-sm">
+            <span className="text-ink-soft">
+              {t('dashboard.myPackages.extendPricePerSession')}:{' '}
+              <span className="font-bold text-ink">{formatPrice(Math.round(pricePerSession * 100) / 100, currency)}</span>
+            </span>
+            <span className="text-ink-soft">
+              {t('dashboard.myPackages.extendTotal')}:{' '}
+              <span className="font-bold text-primary">{formatPrice(Math.round(pricePerSession * count * 100) / 100, currency)}</span>
+            </span>
+          </div>
+        )}
 
         {timezoneNote}
 
