@@ -39,6 +39,13 @@ const DEFAULT_FAQS = [
   },
 ];
 
+/** رقم id صحيح من باراميتر رابط نصّي، أو null إن كان غائباً/غير رقمي */
+function parseIdParam(raw) {
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) ? n : null;
+}
+
 const DEFAULT_FILTERS = {
   level: "school",
   stage: null,
@@ -96,7 +103,16 @@ export function SearchPage() {
     ...DEFAULT_FILTERS,
     level: searchParams.get("type") ?? DEFAULT_FILTERS.level,
     // يدعم أيضاً دخول مباشر مُفلتَر بمادة (ويدجت "اختيار سريع للمواد" بالهيرو: /search?subject=5)
-    subject: searchParams.get("subject") ?? DEFAULT_FILTERS.subject,
+    // — قيم خيارات الدروب داون (meta.subjects/curricula) أرقام (id)، فلازم
+    // تحويل الرابط النصّي لرقم، وإلا SmoothSelect ما يلاقي الخيار المطابق
+    // (مقارنة ===) ويبقى عارضاً "الكل" رغم أنّ الفلتر الفعلي مطبَّق بصمت
+    subject: parseIdParam(searchParams.get("subject")) ?? DEFAULT_FILTERS.subject,
+    // ودخول مباشر مُفلتَر بمنهج (اقتراحات صندوق بحث الهيرو: /search?curriculum=4)
+    curriculum: parseIdParam(searchParams.get("curriculum")) ?? DEFAULT_FILTERS.curriculum,
+    // ودخول مباشر مُفلتَر بصف (اقتراحات صندوق بحث الهيرو: /search?grade=10) —
+    // خلافاً لـsubject/curriculum، قيم خيارات الصفوف (meta.grades) نصّية أصلاً
+    // (value: String(g))، فتُقرأ كما هي بلا تحويل لرقم
+    grade: searchParams.get("grade") ?? DEFAULT_FILTERS.grade,
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/queryKeys';
 import { packageService, courseService, reviewService, metaService } from '@/services';
@@ -95,6 +96,107 @@ export function useTopSubjects(limit = 4, enabled = true) {
     staleTime: 10 * 60 * 1000,
     enabled,
   });
+}
+
+// اقتراحات q الفاضي ("الأكثر شيوعاً") محفوظة بـlocalStorage (ساعة، بنفس مدة كاش
+// الباك-إند) — ذاكرة React Query بالمتصفح تُمسح عند إعادة تحميل الصفحة (F5)، فبدونها
+// كل reload يعرض مؤشر تحميل من جديد ريثما يرد الخادم، حتى لو كان كاش الباك-إند نفسه
+// ساخناً فعلاً. القراءة من التخزين تُستخدَم كبيانات أولية فورية (initialData)، وبالتوازي
+// يصير طلب فعلي بالخلفية يُحدِّث النسخة المخزَّنة لمرة الإعادة التالية.
+const POPULAR_SUGGESTIONS_CACHE_KEY = 'taalam:hero-search-popular-suggestions';
+const POPULAR_SUGGESTIONS_CACHE_TTL = 60 * 60 * 1000;
+
+function readPopularSuggestionsCache() {
+  try {
+    const raw = localStorage.getItem(POPULAR_SUGGESTIONS_CACHE_KEY);
+    if (!raw) return null;
+    const { data, savedAt } = JSON.parse(raw);
+    if (!data || !savedAt || Date.now() - savedAt > POPULAR_SUGGESTIONS_CACHE_TTL) return null;
+    return { data, savedAt };
+  } catch {
+    return null;
+  }
+}
+
+function writePopularSuggestionsCache(data) {
+  try {
+    localStorage.setItem(POPULAR_SUGGESTIONS_CACHE_KEY, JSON.stringify({ data, savedAt: Date.now() }));
+  } catch {
+    // تجاهل (تصفّح خاص أو تخزين ممتلئ) — مجرّد تحسين تجربة، بلا أثر وظيفي
+  }
+}
+
+/** اقتراحات صندوق بحث الهيرو — q فاضي (أو غير موجود) يرجّع الأكثر شيوعاً فعلياً،
+    وأي نص مكتوب يرجّع مطابقات فورية. مفعّلة دائماً (حتى q فاضي) كي تظهر الاقتراحات
+    الشائعة بمجرّد التركيز على الحقل قبل الكتابة. */
+export function useSearchSuggestions(q, enabled = true) {
+  const isPopular = !q;
+  const cached = isPopular ? readPopularSuggestionsCache() : null;
+
+  const query = useQuery({
+    queryKey: queryKeys.meta.searchSuggestions(q),
+    queryFn: () => metaService.getSearchSuggestions(q),
+    enabled,
+    staleTime: q ? 60 * 1000 : 5 * 60 * 1000,
+    placeholderData: (prev) => prev,
+    ...(cached ? { initialData: cached.data, initialDataUpdatedAt: cached.savedAt } : {}),
+  });
+
+  useEffect(() => {
+    if (isPopular && query.data) writePopularSuggestionsCache(query.data);
+  }, [isPopular, query.data]);
+
+  return query;
+}
+
+// آخر عمليات بحث المستخدم بصندوق بحث الهيرو — لكل مستخدم (أو زائر) على حدة،
+// كي تظهر بالفتحة الجاية حتى بعد إعادة تحميل الصفحة أو تسجيل الخروج والدخول بحساب آخر
+const RECENT_SEARCHES_MAX = 6;
+
+function recentSearchesCacheKey(userId) {
+  return `taalam:recent-searches:${userId}`;
+}
+
+function readRecentSearches(userId) {
+  try {
+    const raw = localStorage.getItem(recentSearchesCacheKey(userId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecentSearches(userId, items) {
+  try {
+    localStorage.setItem(recentSearchesCacheKey(userId), JSON.stringify(items));
+  } catch {
+    // تجاهل (تصفّح خاص أو تخزين ممتلئ) — مجرّد تحسين تجربة، بلا أثر وظيفي
+  }
+}
+
+export function useRecentSearches() {
+  const userId = useAuthStore((s) => s.user?.id ?? 'guest');
+  const [items, setItems] = useState(() => readRecentSearches(userId));
+
+  useEffect(() => {
+    setItems(readRecentSearches(userId));
+  }, [userId]);
+
+  const addRecentSearch = (entry) => {
+    setItems((prev) => {
+      const next = [entry, ...prev.filter((i) => i.path !== entry.path)].slice(0, RECENT_SEARCHES_MAX);
+      writeRecentSearches(userId, next);
+      return next;
+    });
+  };
+
+  const clearRecentSearches = () => {
+    writeRecentSearches(userId, []);
+    setItems([]);
+  };
+
+  return { recentSearches: items, addRecentSearch, clearRecentSearches };
 }
 
 /** سياسة الخصوصية / الشروط والأحكام — عامة بلا مصادقة، تُعدَّل من لوحة الأدمن */
