@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react';
 import { Info, Pencil, X } from 'lucide-react';
 import { ApiErrorList, Skeleton } from '@/components/ui';
 import { GroupSessionDatesPicker } from './GroupSessionDatesPicker';
+import { SmoothSelect } from './SmoothSelect';
+import { MultiSelectChips } from './MultiSelectChips';
 import { useTeacherPackage, useUpdateApprovedTeacherPackage } from '@/hooks/useDashboard';
+import { useTaxonomyList } from '@/hooks/useTaxonomy';
 import { useT } from '@/hooks/useT';
+
+/** نفس المجموعة بغض النظر عن الترتيب — لإرسال المناهج/المراحل/الصفوف فقط إن تغيّرت */
+const sameIds = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 const inputClass = (hasError) =>
   `w-full rounded-lg border bg-white px-3 py-3 text-sm text-ink placeholder:text-[#AEAEB2] focus:outline-none ${
@@ -11,8 +17,8 @@ const inputClass = (hasError) =>
   }`;
 
 /**
- * تعديل باقة معتمدة (PUT /packages/{id}/details) — يُرسل ما تغيّر فقط. العنوان والوصف وعدد
- * الجلسات تسري فوراً، والسعر الجديد ينتظر موافقة الإدارة وتبقى الباقة بسعرها الحالي حتى ذلك.
+ * تعديل باقة معتمدة (PUT /packages/{id}/details) — يُرسل ما تغيّر فقط. العنوان والوصف والمادة
+ * والمناهج والمراحل والصفوف وعدد الجلسات تسري فوراً، والسعر الجديد ينتظر موافقة الإدارة وتبقى الباقة بسعرها الحالي حتى ذلك.
  * المجانية: العنوان والوصف فقط. الجماعية: تغيير عدد الجلسات يتطلب تواريخ جديدة، والباك يرفضه
  * إن كان عليها أي حجز (جلساتها مشتركة بين المنضمين).
  */
@@ -22,12 +28,24 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
   const update = useUpdateApprovedTeacherPackage();
   const [form, setForm] = useState(null);
   const [touched, setTouched] = useState(false);
+  const { data: subjects = [] } = useTaxonomyList('subjects');
+  const { data: curricula = [] } = useTaxonomyList('curricula');
+  const { data: stages = [] } = useTaxonomyList('stages');
+
+  // نفس قراءة AddPackageModal: الباقة قد تحمل *_ids مباشرة أو العلاقات كاملة
+  const initialCurriculumIds = pkg ? (Array.isArray(pkg.curriculum_ids) ? pkg.curriculum_ids : (pkg.curricula ?? []).map((c) => c.id)) : [];
+  const initialStageIds = pkg ? (Array.isArray(pkg.stage_ids) ? pkg.stage_ids : (pkg.stages ?? []).map((s) => s.id)) : [];
+  const initialGrades = pkg && Array.isArray(pkg.grades) ? pkg.grades : [];
 
   useEffect(() => {
     if (pkg && form === null) {
       setForm({
         title: pkg.title ?? '',
         description: pkg.description ?? '',
+        subject_id: pkg.subject_id ?? '',
+        curriculum_ids: initialCurriculumIds,
+        stage_ids: initialStageIds,
+        grades: initialGrades,
         // طلب سعر معلّق يظهر في الحقل كي يعدّله المعلم أو يعيده للسعر الحالي فيُلغى الطلب
         teacher_price: String(pkg.pending_teacher_price ?? pkg.teacher_price ?? ''),
         sessions_count: String(pkg.sessions_count ?? ''),
@@ -63,6 +81,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
 
   const errors = {
     title: !form.title.trim() ? t('dashboard.addPackage.titleRequired') : null,
+    subject_id: !isTrial && form.subject_id === '' ? t('dashboard.addPackage.subjectRequired') : null,
     description: !form.description.trim() ? t(`${k}.descriptionRequired`) : null,
     teacher_price: !isTrial && !(Number(form.teacher_price) > 0) ? t('dashboard.addPackage.priceRequired') : null,
     sessions_count: !isTrial && !(Number.isInteger(sessionsCount) && sessionsCount >= 1 && sessionsCount <= 200) ? t(`${k}.sessionsCountRequired`) : null,
@@ -84,6 +103,12 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
     const payload = {};
     if (form.title.trim() !== pkg.title) payload.title = form.title.trim();
     if (form.description.trim() !== (pkg.description ?? '')) payload.description = form.description.trim();
+    if (!isTrial) {
+      if (Number(form.subject_id) !== pkg.subject_id) payload.subject_id = Number(form.subject_id);
+      if (!sameIds(form.curriculum_ids, initialCurriculumIds)) payload.curriculum_ids = form.curriculum_ids;
+      if (!sameIds(form.stage_ids, initialStageIds)) payload.stage_ids = form.stage_ids;
+      if (!sameIds(form.grades, initialGrades)) payload.grades = form.grades;
+    }
     if (priceChanged) payload.teacher_price = Number(form.teacher_price);
     if (countChanged) payload.sessions_count = sessionsCount;
     if (maxChanged) payload.max_sessions = maxSessions;
@@ -144,6 +169,49 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
           />
           {showError('description')}
         </label>
+
+        {/* التصنيف يسري فوراً — المجانية بلا مادة ولا مناهج ولا صفوف */}
+        {!isTrial && (
+          <>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <SmoothSelect
+                label={t('dashboard.addPackage.subjectLabel')}
+                value={form.subject_id}
+                onChange={(v) => set({ subject_id: v })}
+                options={subjects.map((s) => ({ value: s.id, label: s.name_ar }))}
+                placeholder={t('dashboard.addPackage.selectPlaceholder')}
+                error={!!(touched && errors.subject_id)}
+                errorMessage={touched ? errors.subject_id : null}
+              />
+              <MultiSelectChips
+                label={t('dashboard.addPackage.curriculumLabel')}
+                values={form.curriculum_ids}
+                onChange={(v) => set({ curriculum_ids: v })}
+                options={curricula.map((c) => ({ value: c.id, label: c.name_ar }))}
+                placeholder={t('dashboard.addPackage.selectPlaceholder')}
+                max={20}
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <MultiSelectChips
+                label={t('dashboard.addPackage.stageLabel')}
+                values={form.stage_ids}
+                onChange={(v) => set({ stage_ids: v })}
+                options={stages.map((s) => ({ value: s.id, label: s.name_ar }))}
+                placeholder={t('dashboard.addPackage.selectPlaceholder')}
+                max={20}
+              />
+              <MultiSelectChips
+                label={t('dashboard.addPackage.gradeLabel')}
+                values={form.grades}
+                onChange={(v) => set({ grades: v })}
+                options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `${t('dashboard.addPackage.gradeOptionLabel')} ${i + 1}` }))}
+                placeholder={t('dashboard.addPackage.selectPlaceholder')}
+                max={12}
+              />
+            </div>
+          </>
+        )}
 
         {!isTrial && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
