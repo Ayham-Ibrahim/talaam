@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { AvailabilityCalendar, FULL_DAY_SLOT_TIMES } from '@/components/teacher/AvailabilityCalendar';
 import { usePackageBusySlots } from '@/hooks/useBooking';
+import { useBookingRules } from '@/hooks/useMeta';
 import { useCalendarSessions } from '@/hooks/useDashboard';
 import { useAuth } from '@/hooks/useAuth';
 import { useT } from '@/hooks/useT';
@@ -109,6 +110,11 @@ export function ExtensionSlotPicker({
   }, [availableData]);
   const usesAvailable = useAvailableSlots && hasAvailableSlots;
 
+  // بلا available-slots (المعلم، أو باقة معطّلة): مهلة التحضير والمدى تُحجب هنا — الباك يرفضهما
+  const { data: bookingRules } = useBookingRules(!usesAvailable);
+  const minNoticeMs = (bookingRules?.minNoticeHours ?? 0) * 3600000;
+  const maxAdvanceMs = (bookingRules?.maxAdvanceDays ?? 0) * 86400000;
+
   const { data: busySlots } = usePackageBusySlots(packageId, selectedDate ? toISODate(selectedDate) : null, studentId);
   const { data: mySessions } = useCalendarSessions();
 
@@ -117,6 +123,8 @@ export function ExtensionSlotPicker({
       if (!selectedDate) return 'available';
       const start = slotInstant(selectedDate, time);
       if (start.getTime() <= Date.now()) return 'past';
+      if (!usesAvailable && start.getTime() < Date.now() + minNoticeMs) return 'past';
+      if (!usesAvailable && maxAdvanceMs > 0 && start.getTime() > Date.now() + maxAdvanceMs) return 'past';
       // خارج ساعات عمل المعلم — معطّل كالمشغول (الباك يرفضه). الأوقات المتاحة من الباك مفحوصة هناك أصلاً
       if (!usesAvailable && !fitsTeacherAvailabilityHours(start, durationMinutes, teacherAvailabilityTimes, teacherTimezone)) return 'busy';
       const end = new Date(start.getTime() + durationMinutes * 60000);
@@ -130,7 +138,7 @@ export function ExtensionSlotPicker({
       });
       return overlapsChosen ? 'own' : 'available';
     },
-    [selectedDate, slotInstant, durationMinutes, usesAvailable, teacherAvailabilityTimes, teacherTimezone, busySlots, mySessions, slots, activeIndex],
+    [selectedDate, slotInstant, durationMinutes, usesAvailable, minNoticeMs, maxAdvanceMs, teacherAvailabilityTimes, teacherTimezone, busySlots, mySessions, slots, activeIndex],
   );
 
   // نفس اللحظة بتوقيت الطرف الآخر — فقط حين يختلف توقيتاهما فعلاً
@@ -258,6 +266,12 @@ export function ExtensionSlotPicker({
             onSelectTime={setSelectedTime}
             slotStatus={slotStatus}
           />
+
+          {!usesAvailable && bookingRules?.minNoticeHours > 0 && (
+            <p className="text-center text-xs text-ink-soft">
+              {t('booking.minNoticeHint').replace('{hours}', bookingRules.minNoticeHours)}
+            </p>
+          )}
 
           {usesAvailable && availableByDate.size === 0 && (
             <p className="text-center text-xs text-ink-soft">{t('booking.noSlotsThisMonth')}</p>
