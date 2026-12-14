@@ -148,6 +148,7 @@ export const endpoints = {
     create: '/packages',
     detail: (id) => `/packages/${id}`,
     update: (id) => `/packages/${id}`,
+    delete: (id) => `/packages/${id}`,
     updateSchedules: (id) => `/packages/${id}/schedules`,
     updateDetails: (id) => `/packages/${id}/details`,
     applyAvailability: '/packages/apply-availability',

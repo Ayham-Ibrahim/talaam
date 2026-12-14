@@ -6,9 +6,13 @@ import { AdminListingsFilterBar } from "@/components/dashboard/admin/AdminListin
 import { AdminListingsTable } from "@/components/dashboard/admin/AdminListingsTable";
 import { MultiPackageCouponsModal } from "@/components/dashboard/admin/MultiPackageCouponsModal";
 import { Pagination } from "@/components/dashboard/Pagination";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
+import { ConfirmModal } from "@/components/dashboard/admin/ConfirmModal";
+import { ApiErrorList, EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
-import { useAdminListings } from "@/hooks/useAdminListings";
+import {
+  useAdminListings,
+  useDeletePackageListing,
+} from "@/hooks/useAdminListings";
 import { useT } from "@/hooks/useT";
 
 const PAGE_SIZE = 6;
@@ -26,6 +30,8 @@ export function AdminListingsPage() {
   const [page, setPage] = useState(1);
   const [showCoupons, setShowCoupons] = useState(false);
   const { data, isLoading, isError, refetch } = useAdminListings(filters);
+  const deletePackage = useDeletePackageListing();
+  const [deleting, setDeleting] = useState(null);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -81,7 +87,16 @@ export function AdminListingsPage() {
           <EmptyState title={t("dashboard.adminListings.empty")} />
         ) : (
           <>
-            <AdminListingsTable listings={pageListings} />
+            {deletePackage.error && (
+              <ApiErrorList error={deletePackage.error} labelFor={() => null} />
+            )}
+            <AdminListingsTable
+              listings={pageListings}
+              onDelete={(listing) => {
+                deletePackage.reset();
+                setDeleting(listing);
+              }}
+            />
             <Pagination
               page={currentPage}
               totalPages={totalPages}
@@ -90,6 +105,26 @@ export function AdminListingsPage() {
           </>
         )}
       </div>
+
+      {deleting && (
+        <ConfirmModal
+          title={t("dashboard.adminListings.deleteTitle")}
+          message={t("dashboard.adminListings.deleteWarning")}
+          confirmLabel={
+            deletePackage.isPending
+              ? t("dashboard.adminListings.deleting")
+              : t("dashboard.adminListings.deleteConfirm")
+          }
+          cancelLabel={t("dashboard.adminListings.cancel")}
+          isPending={deletePackage.isPending}
+          onClose={() => setDeleting(null)}
+          onConfirm={() =>
+            deletePackage.mutate(deleting.id, {
+              onSettled: () => setDeleting(null),
+            })
+          }
+        />
+      )}
 
       {showCoupons && (
         <MultiPackageCouponsModal onClose={() => setShowCoupons(false)} />
