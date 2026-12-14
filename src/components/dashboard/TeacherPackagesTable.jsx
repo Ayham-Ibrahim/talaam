@@ -1,4 +1,4 @@
-import { CalendarClock, Eye, PenLine, Pencil, Send, SlidersHorizontal } from 'lucide-react';
+import { CalendarClock, Eye, PenLine, Pencil, Send, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { TEACHER_PACKAGE_TYPE_STYLES, TEACHER_PACKAGE_STATUS_STYLES } from '@/mocks/teacherDashboard.mock';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
 import { useT } from '@/hooks/useT';
@@ -30,7 +30,7 @@ function canEditDetails(pkg) {
   return pkg.audience !== 'campaign' && ['active', 'full', 'disabled'].includes(pkg.status);
 }
 
-export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEditTimes, onEditDetails, isSubmitting }) {
+export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEditTimes, onEditDetails, onDelete, isSubmitting }) {
   const t = useT();
   const { data: subjects = [] } = useTaxonomyList('subjects');
 
@@ -160,6 +160,18 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                     >
                       <Eye size={18} />
                     </button>
+                    {/* بلا حجوزات (can_delete) تُحذف، وعليها حجوزات تُؤرشف وتختفي — باقة الحملة يحذفها الأدمن */}
+                    {pkg.audience !== 'campaign' && onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => onDelete(pkg)}
+                        className="text-accent-pink hover:opacity-70"
+                        aria-label={t('dashboard.teacherPackages.delete')}
+                        title={t('dashboard.teacherPackages.delete')}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

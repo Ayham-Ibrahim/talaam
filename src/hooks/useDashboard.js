@@ -108,6 +108,14 @@ export function useSubmitTeacherPackage() {
   });
 }
 
+export function useDeleteTeacherPackage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => dashboardService.deleteTeacherPackage(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.teacherPackagesList() }),
+  });
+}
+
 export function useTeacherCoursesList() {
   return useQuery({
     queryKey: queryKeys.dashboard.teacherCoursesList(),
