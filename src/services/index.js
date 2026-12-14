@@ -1015,6 +1015,18 @@ export const metaService = {
     });
     return data.data;
   },
+
+  /** اقتراحات صندوق بحث الهيرو — q فاضي يرجّع الأكثر شيوعاً، وإلا مطابقات فورية */
+  async getSearchSuggestions(q, limit = 5) {
+    if (config.useMocks) {
+      await mockDelay(120);
+      return [];
+    }
+    const { data } = await client.get(endpoints.meta.searchSuggestions, {
+      params: { q: q || undefined, limit },
+    });
+    return data.data;
+  },
 };
 
 const SESSION_TYPE_LABELS = {

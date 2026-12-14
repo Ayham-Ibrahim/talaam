@@ -28,6 +28,7 @@ export const queryKeys = {
     heroSettings: () => ['meta', 'hero-settings'],
     bookingRules: () => ['meta', 'booking-rules'],
     topSubjects: (limit) => ['meta', 'top-subjects', limit ?? 4],
+    searchSuggestions: (q) => ['meta', 'search-suggestions', q ?? ''],
   },
   legalPages: {
     detail: (slug) => ['legal-pages', slug],

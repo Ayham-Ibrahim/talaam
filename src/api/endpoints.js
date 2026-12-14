@@ -300,6 +300,7 @@ export const endpoints = {
     heroSettings: '/meta/hero-settings',
     bookingRules: '/meta/booking-rules',
     topSubjects: '/meta/top-subjects',
+    searchSuggestions: '/meta/search-suggestions',
   },
   legalPages: {
     show: (slug) => `/legal-pages/${slug}`,

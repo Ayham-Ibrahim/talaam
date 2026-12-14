@@ -3,7 +3,6 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { gsap } from "gsap";
 import {
-  Search,
   Phone,
   CheckCircle2,
   GraduationCap,
@@ -18,6 +17,7 @@ import { useT } from "@/hooks/useT";
 import { usePageContentText, useHeroImages, useHeroSettings, useStats, useTopSubjects } from "@/hooks/useMeta";
 import { useFeaturedTeachers } from "@/hooks/useTeachers";
 import { teacherProfilePath } from "@/lib/teacherPath";
+import { HeroSearchBox } from "@/components/home/HeroSearchBox";
 
 // الصورة الافتراضية (تظهر ما دام الأدمن لم يرفع أي صورة من داشبورد "صور
 // الهيرو" بعد). الغراديانت مُستخرَج فعلياً من هذه الصورة عبر
@@ -243,12 +243,12 @@ export function Hero() {
   const t = useT();
   const content = usePageContentText("home");
   const navigate = useNavigate();
-  const [q, setQ] = useState("");
   const heroRef = useRef(null);
   const titleRef = useRef(null);
   const subtitleRef = useRef(null);
 
   const [slideIndex, setSlideIndex] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // مدة التبديل قابلة للتعديل من لوحة الأدمن (الإعدادات) — افتراضياً 8 ثوانٍ
   // ريثما يصل الإعداد الحقيقي من السيرفر
@@ -268,18 +268,17 @@ export function Hero() {
     .map((key) => (stats ?? []).find((s) => s.key === key))
     .filter(Boolean);
 
-  const onSearch = () =>
-    navigate(`/search${q ? `?q=${encodeURIComponent(q)}` : ""}`);
-
-  // عرض تلقائي بحت — يدور بلا توقف بصرف النظر عن الهوفر، لا تفاعل مع الماوس هنا إطلاقاً
+  // عرض تلقائي بحت — يدور بلا توقف بصرف النظر عن الهوفر، لا تفاعل مع الماوس هنا
+  // إطلاقاً، إلا أثناء فتح مودال البحث (searchOpen) كي لا تتبدّل الشريحة من
+  // تحت المستخدم وهو يكتب بحثه
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || searchOpen) return;
     const id = setInterval(
       () => setSlideIndex((i) => (i + 1) % slides.length),
       slideIntervalMs,
     );
     return () => clearInterval(id);
-  }, [slides.length, slideIntervalMs]);
+  }, [slides.length, slideIntervalMs, searchOpen]);
 
   // لو صار عدد الصور أقل (حذف أدمن صورة) والمؤشر الحالي صار خارج النطاق
   useEffect(() => {
@@ -482,22 +481,11 @@ export function Hero() {
           ) : (
             /* أزرار الدعوة لإجراء: البحث (الأساسي) + تواصل معنا (ثانوي) */
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
-              <div className="flex flex-1 items-center overflow-hidden rounded-pill border border-line bg-surface sm:max-w-sm">
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && onSearch()}
-                  placeholder={t("home.heroSearchPlaceholder")}
-                  className="flex-1 bg-transparent py-3 pr-5 pl-2 text-sm text-ink outline-none placeholder:text-ink-soft"
-                />
-                <button
-                  onClick={onSearch}
-                  aria-label="بحث"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover"
-                >
-                  <Search size={18} />
-                </button>
-              </div>
+              <HeroSearchBox
+                placeholder={t("home.heroSearchPlaceholder")}
+                className="flex-1 sm:max-w-sm"
+                onOpenChange={setSearchOpen}
+              />
 
               <Link
                 to="/contact"
