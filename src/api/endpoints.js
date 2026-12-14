@@ -256,6 +256,10 @@ export const endpoints = {
     studentsLocation: '/reports/students-location',
     studentsLocationStudents: '/reports/students-location/students',
     exportStudentsLocation: '/reports/students-location/export',
+    // تقرير التسويق للمعلمين: الدولة × المنهج/المادة
+    teachersLocation: '/reports/teachers-location',
+    teachersLocationTeachers: '/reports/teachers-location/teachers',
+    exportTeachersLocation: '/reports/teachers-location/export',
   },
   // الموظفون الإداريون ورواتبهم — الأدمن والمحاسب (EmployeePolicy بالباك)
   employees: {
