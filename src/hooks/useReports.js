@@ -113,3 +113,26 @@ export function useExportStudentsLocationReport() {
     mutationFn: (filters) => reportsService.exportStudentsLocationReport(filters),
   });
 }
+
+export function useTeachersLocationReport(filters = {}) {
+  return useQuery({
+    queryKey: queryKeys.admin.teachersLocationReport(filters),
+    queryFn: () => reportsService.getTeachersLocationReport(filters),
+    keepPreviousData: true,
+  });
+}
+
+export function useTeachersLocationTeachers(filters = {}, page = 1, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.admin.teachersLocationTeachers(filters, page),
+    queryFn: () => reportsService.getTeachersLocationTeachers(filters, page),
+    keepPreviousData: true,
+    enabled,
+  });
+}
+
+export function useExportTeachersLocationReport() {
+  return useMutation({
+    mutationFn: (filters) => reportsService.exportTeachersLocationReport(filters),
+  });
+}

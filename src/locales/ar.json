@@ -2434,7 +2434,8 @@
       "growthReport": "نمو المنصة",
       "sessionQuality": "تقييمات جودة الجلسات",
       "studentsReport": "تقارير وإحصاءات الطلاب",
-      "studentsLocationReport": "تقرير التسويق: الموقع × المنهج",
+      "studentsLocationReport": "تسويق الطلاب: الموقع × المنهج",
+      "teachersLocationReport": "تسويق المعلمين: الدولة × المنهج",
       "campaigns": "الحملات الإعلانية"
     },
     "adminNavGroups": {
@@ -3554,6 +3555,102 @@
         "registered": "تاريخ التسجيل",
         "paying": "هل دفع؟",
         "revenue": "إجمالي ما دفعه"
+      }
+    },
+    "teachersLocationReport": {
+      "title": "تقرير التسويق: المعلمون حسب الدولة × المنهج",
+      "subtitle": "من أين معلمونا وماذا يدرّسون، ومن منهم يبيع فعلاً — لتوجيه استقطاب المعلمين حيث الطلب",
+      "export": "تصدير Excel",
+      "exporting": "جارٍ التصدير...",
+      "empty": "لا يوجد معلمون ضمن هذه الفلاتر",
+      "emptyTeachers": "لا يوجد معلمون ضمن هذه الفلاتر",
+      "unknownLocation": "دولة غير محددة",
+      "noCurriculum": "بدون منهج",
+      "noSubject": "بدون مادة",
+      "multiHint": "المناهج والمواد من ملف المعلم — المعلم يُعد في كل منهج/مادة له، والأرقام أرقامه الكلية، فمجموع الصفوف قد يتجاوز عدد المعلمين",
+      "viewTeachers": "عرض المعلمين",
+      "matrixHint": "كلما غمق اللون زاد عدد المعلمين — اضغط على أي خلية لعرض معلمي تلك الشريحة",
+      "teachersCount": "عدد المعلمين:",
+      "teachersHint": "التصدير يشمل كل المعلمين ضمن الفلاتر الحالية",
+      "yes": "نعم",
+      "no": "لا",
+      "types": {
+        "school": "مدرسي",
+        "university": "جامعي",
+        "training_center": "مركز تدريب"
+      },
+      "statuses": {
+        "created": "منشأ",
+        "invited": "مدعو",
+        "active_unverified": "نشط غير موثق",
+        "pending_verification": "بانتظار التوثيق",
+        "verified": "موثق",
+        "suspended": "معلّق",
+        "rejected": "مرفوض"
+      },
+      "filters": {
+        "country": "الدولة",
+        "curriculum": "المنهج",
+        "subject": "المادة",
+        "teacherType": "نوع المعلم",
+        "status": "حالة الحساب",
+        "from": "مسجّل من تاريخ",
+        "to": "إلى تاريخ",
+        "all": "الكل",
+        "reset": "مسح الفلاتر"
+      },
+      "stats": {
+        "teachers": "عدد المعلمين",
+        "teachersHint": "المعلمون المطابقون للفلاتر المختارة",
+        "selling": "عدد من باع",
+        "conversion": "نسبة من باع:",
+        "sellingHint": "لهم حجز أو اشتراك مدفوع بمبلغ أكبر من صفر",
+        "running": "يدرّسون حالياً",
+        "runningHint": "لهم حجز مدفوع قائم لم ينتهِ بعد",
+        "students": "طلاب دافعون",
+        "studentsHint": "طلاب مميزون دفعوا لهؤلاء المعلمين",
+        "revenue": "إجمالي ما دفعه الطلاب",
+        "revenueHint": "مجموع ما دُفع في حجوزاتهم واشتراكاتهم — لا مستحق المعلم",
+        "withoutLocation": "بلا دولة",
+        "withoutLocationHint": "لم يحددوا دولتهم بعد"
+      },
+      "tabs": {
+        "location": "حسب الدولة",
+        "curriculum": "حسب المنهج",
+        "subject": "حسب المادة",
+        "type": "حسب النوع",
+        "status": "حسب الحالة",
+        "matrix": "الدولة × المنهج",
+        "subjectMatrix": "الدولة × المادة",
+        "teachers": "قائمة المعلمين"
+      },
+      "cols": {
+        "location": "الدولة",
+        "curriculum": "المنهج",
+        "subject": "المادة",
+        "type": "النوع",
+        "status": "الحالة",
+        "teachers": "عدد المعلمين",
+        "share": "نسبتهم من كل المعلمين",
+        "selling": "عدد من باع",
+        "conversion": "نسبة من باع منهم",
+        "running": "يدرّسون حالياً",
+        "students": "طلاب دافعون",
+        "revenue": "إجمالي ما دفعه الطلاب",
+        "total": "الإجمالي"
+      },
+      "teacherCols": {
+        "teacher": "المعلم",
+        "phone": "الهاتف",
+        "location": "الدولة · المدينة",
+        "type": "النوع",
+        "status": "الحالة",
+        "curricula": "المناهج",
+        "subjects": "المواد",
+        "registered": "تاريخ التسجيل",
+        "selling": "هل باع؟",
+        "students": "طلاب دافعون",
+        "revenue": "إجمالي ما دفعه الطلاب"
       }
     },
     "studentsReport": {
