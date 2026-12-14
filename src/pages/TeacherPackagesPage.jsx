@@ -178,7 +178,11 @@ function PackageListView({ user, tabs }) {
             {deletingPackage && (
               <ConfirmModal
                 title={t('dashboard.teacherPackages.deleteTitle')}
-                message={t('dashboard.teacherPackages.deleteWarning')}
+                message={t(
+                  deletingPackage.can_delete
+                    ? 'dashboard.teacherPackages.deleteWarning'
+                    : 'dashboard.teacherPackages.archiveWarning',
+                )}
                 confirmLabel={deletePackage.isPending ? t('dashboard.addPackage.saving') : t('dashboard.teacherPackages.deleteConfirm')}
                 cancelLabel={t('dashboard.addPackage.back')}
                 isPending={deletePackage.isPending}

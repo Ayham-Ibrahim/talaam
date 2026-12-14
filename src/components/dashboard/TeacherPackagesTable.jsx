@@ -160,8 +160,8 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                     >
                       <Eye size={18} />
                     </button>
-                    {/* can_delete من الباك: لا حجوزات على الباقة إطلاقاً — وباقة الحملة يحذفها الأدمن */}
-                    {pkg.can_delete && pkg.audience !== 'campaign' && onDelete && (
+                    {/* بلا حجوزات (can_delete) تُحذف، وعليها حجوزات تُؤرشف وتختفي — باقة الحملة يحذفها الأدمن */}
+                    {pkg.audience !== 'campaign' && onDelete && (
                       <button
                         type="button"
                         onClick={() => onDelete(pkg)}

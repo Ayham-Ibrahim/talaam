@@ -53,6 +53,9 @@ export function AdminListingsTable({ listings, onDelete }) {
               </td>
               <td className="px-4 py-4 text-right">
                 <ListingStatusBadge status={listing.status} />
+                {listing.teacherDeletedAt && (
+                  <div className="mt-1 text-xs font-medium text-accent-pink">{t('dashboard.adminListings.deletedByTeacher')}</div>
+                )}
               </td>
               <td className="px-4 py-4 text-right text-ink-soft">{formatDate(listing.submittedAt)}</td>
               <td className="px-4 py-4 text-right">

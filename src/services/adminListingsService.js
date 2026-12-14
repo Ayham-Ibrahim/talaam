@@ -51,6 +51,8 @@ function mapListing(raw, kind) {
     priceChangeRejectionReason: kind === 'package' ? (raw.price_change_rejection_reason ?? null) : null,
     // الباك يحسبها: باقة بلا أي حجز (PackageService::delete) — الدورات لا حذف لها
     canDelete: kind === 'package' && raw.can_delete === true,
+    // حذفها المعلم وعليها حجوزات — معطّلة ومخفية من قائمته، ولا تُعاد للتفعيل
+    teacherDeletedAt: kind === 'package' ? (raw.teacher_deleted_at ?? null) : null,
     // No disabled_reason column exists on packages/courses — left null rather than fabricated.
     disabledReason: null,
   };
