@@ -213,6 +213,9 @@ function CampaignPackageModal({ teacherId, onClose, onCreated }) {
               value={form.price}
               onChange={set("price")}
             />
+            <span className="text-xs text-ink-soft">
+              {t("dashboard.adminCampaigns.priceHint")}
+            </span>
           </Field>
 
           <div className="flex flex-col gap-3 text-right sm:col-span-2">

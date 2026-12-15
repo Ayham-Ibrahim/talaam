@@ -12,6 +12,7 @@ export const SETTINGS_CATEGORY_LABELS = {
   general: 'عام',
   contact: 'بيانات التواصل',
   content: 'محتوى الصفحة الرئيسية',
+  chat: 'المحادثات',
 };
 
 let mockSettings = [

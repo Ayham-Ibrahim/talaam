@@ -11,7 +11,6 @@ import { PhoneReasonNotice } from '@/components/auth/PhoneReasonNotice';
 import { NAME_VALIDATION_PATTERN, EMAIL_PATTERN, PHONE_PATTERN } from '@/lib/accountFormValidation';
 import { useAuth, useLoginOptions, useSendRegisterPhoneCode } from '@/hooks/useAuth';
 import { useCampaign, useRegisterCampaign } from '@/hooks/useCampaign';
-import { CountryRegionFields, useLocationOptions } from '@/components/dashboard/CountryRegionFields';
 import { useT } from '@/hooks/useT';
 
 /** يوازي حد كلمة المرور في الباك اند — نفس RegisterPage */
@@ -21,8 +20,6 @@ const FIELD_LABELS = {
   name: 'الاسم',
   email: 'البريد الإلكتروني',
   phone: 'رقم الهاتف',
-  country_id: 'الدولة',
-  region_id: 'الولاية',
   password: 'كلمة المرور',
   code: 'رمز التحقق',
   accept_policy: 'الموافقة على السياسة',
@@ -53,12 +50,6 @@ export function CampaignRegisterPage() {
   const sendRegisterCode = useSendRegisterPhoneCode();
   const phoneStep = usePhoneCodeStep();
   const [showPassword, setShowPassword] = useState(false);
-  // الموقع خارج react-hook-form: حقلان مترابطان (تغيير الدولة يفرّغ الولاية) بقوائم من الخادم
-  const [location, setLocation] = useState({ country_id: '', region_id: '' });
-  const [locationTouched, setLocationTouched] = useState(false);
-  const locationOptions = useLocationOptions(location.country_id, location.region_id);
-  const countryMissing = location.country_id === '';
-  const regionMissing = locationOptions.hasRegions && location.region_id === '';
 
   const {
     register,
@@ -82,8 +73,6 @@ export function CampaignRegisterPage() {
         name: values.name.trim(),
         phone: phoneStep.internationalPhone,
         code,
-        country_id: Number(location.country_id),
-        region_id: location.region_id ? Number(location.region_id) : undefined,
         accept_policy: values.accept_policy,
       },
       { onSuccess: () => navigate('/campaign-offers', { replace: true }) },
@@ -91,7 +80,6 @@ export function CampaignRegisterPage() {
   };
 
   const onSubmit = (values) => {
-    if (countryMissing || regionMissing) return;
     if (phoneMode) {
       if (phoneStep.step === 'phone') requestCode();
       else registerByPhone(values);
@@ -102,9 +90,6 @@ export function CampaignRegisterPage() {
         name: values.name.trim(),
         email: values.email.trim(),
         phone: values.phone.trim(),
-        // موقع القادم من الحملة — يقيس به التسويق وصول كل حملة جغرافياً
-        country_id: Number(location.country_id),
-        region_id: location.region_id ? Number(location.region_id) : undefined,
         password: values.password,
         password_confirmation: values.password_confirmation,
         accept_policy: values.accept_policy,
@@ -162,10 +147,7 @@ export function CampaignRegisterPage() {
 
               <form
                 className="mt-6 flex flex-col gap-5"
-                onSubmit={(e) => {
-                  setLocationTouched(true);
-                  return handleSubmit(onSubmit)(e);
-                }}
+                onSubmit={handleSubmit(onSubmit)}
                 noValidate
               >
                 <label className="flex flex-col gap-1.5 text-start">
@@ -193,11 +175,7 @@ export function CampaignRegisterPage() {
                     hint={t('auth.phoneRegisterHint')}
                     onResend={requestCode}
                     resendPending={sendRegisterCode.isPending}
-                    onComplete={(code) => {
-                      setLocationTouched(true);
-                      if (countryMissing || regionMissing) return;
-                      handleSubmit((values) => registerByPhone(values, code))();
-                    }}
+                    onComplete={(code) => handleSubmit((values) => registerByPhone(values, code))()}
                   />
                 ) : (
                   <>
@@ -240,16 +218,6 @@ export function CampaignRegisterPage() {
                     </label>
                   </>
                 )}
-
-                <CountryRegionFields
-                  {...locationOptions}
-                  countryId={location.country_id}
-                  regionId={location.region_id}
-                  onCountryChange={(v) => setLocation({ country_id: v, region_id: '' })}
-                  onRegionChange={(v) => setLocation((prev) => ({ ...prev, region_id: v }))}
-                  countryError={locationTouched && countryMissing}
-                  regionError={locationTouched && regionMissing}
-                />
 
                 {!phoneMode && (
                   <>

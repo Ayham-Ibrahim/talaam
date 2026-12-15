@@ -410,6 +410,8 @@ export const endpoints = {
     updateSetting: (key) => `/admin/settings/${key}`,
     auditLog: '/admin/audit-log',
     notificationLogs: '/admin/notification-logs',
+    chatUnreadAlerts: '/admin/chat-unread-alerts',
+    chatUnreadAlert: (id) => `/admin/chat-unread-alerts/${id}`,
     reviews: '/reviews',
     hideReview: (id) => `/reviews/${id}/hide`,
     unhideReview: (id) => `/reviews/${id}/unhide`,
