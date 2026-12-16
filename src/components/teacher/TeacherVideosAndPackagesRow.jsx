@@ -9,7 +9,8 @@ import { priceLabel, solidColorForPackage } from "@/components/teacher/PackagesS
  * قسم "معلومات المعلم"، عبر TeacherOtherVideosSection) + بطاقة "معلومات
  * المعلم" (ثلثا المساحة، عمود واحد مكدّس) بجانب سكرول مصغّر للباقات (الثلث
  * المتبقي). ارتفاع بطاقة الباقات مربوط بارتفاع صف الفيديو فقط، مش بالعمود
- * الكامل (معلومات المعلم تحته بارتفاعها الطبيعي). CSS Grid/Flex stretch
+ * الكامل (معلومات المعلم تحته بارتفاعها الطبيعي)؛ وإن ما في فيديو تعريفي
+ * بيرتبط ارتفاعها بارتفاع بطاقة معلومات المعلم بدلاً منه. CSS Grid/Flex stretch
  * العادي ما بيكفي لتثبيت ارتفاع الباقات على ارتفاع الفيديو (بيوسّع الصف كله
  * لأطول عنصر بدل العكس)، فبنقيس ارتفاع صف الفيديو فعلياً بالـ JS
  * (ResizeObserver) ونثبّته على بطاقة الباقات — بس على شاشات lg+ حيث
@@ -21,6 +22,7 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
   const [query, setQuery] = useState("");
   const videoRowRef = useRef(null);
   const videoBoxRef = useRef(null);
+  const mainColumnRef = useRef(null);
   const [matchedHeight, setMatchedHeight] = useState(null);
   const [videoBoxWidth, setVideoBoxWidth] = useState(null);
 
@@ -41,8 +43,10 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
     return () => resizeObserver.disconnect();
   }, [videos.length]);
 
+  // بوجود فيديو تعريفي رئيسي: ارتفاع الباقات = ارتفاع صف الفيديو. بدونه:
+  // ارتفاع الباقات = ارتفاع العمود الأيمن كاملاً (بطاقة معلومات المعلم).
   useLayoutEffect(() => {
-    const el = videoRowRef.current;
+    const el = videos.length ? videoRowRef.current : mainColumnRef.current;
     if (!el || !packages.length) return undefined;
 
     const update = () => setMatchedHeight(window.matchMedia("(min-width: 1024px)").matches ? el.offsetHeight : null);
@@ -82,7 +86,7 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
-      <div className="self-start lg:col-span-2">
+      <div ref={mainColumnRef} className="self-start lg:col-span-2">
         {mainVideo && (
           <div ref={videoRowRef}>
             <p className="mb-2 text-start font-bold text-ink">{t("teacher.introVideoLabel")}</p>
