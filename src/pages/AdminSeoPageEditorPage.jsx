@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
+import { SeoKeywordsInput } from "@/components/dashboard/admin/SeoKeywordsInput";
 import { ApiErrorList, ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { useSeoSettings } from "@/hooks/useMeta";
 import { useUpdateSeoSetting, useImportSeoKeywords } from "@/hooks/useAdminSettings";
 import { useT } from "@/hooks/useT";
 import { SEO_PAGES } from "@/lib/seoPages";
+import { addKeywords, joinKeywords, parseKeywords } from "@/lib/seoKeywords";
 import { auditSeoInput, SEO_TITLE_MAX_LENGTH, SEO_DESCRIPTION_MAX_LENGTH } from "@/lib/seoValidation";
 
 const KEYWORDS_IMPORT_EXTENSIONS = [".csv", ".xlsx", ".xls"];
@@ -26,7 +28,8 @@ export function AdminSeoPageEditorPage() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [keywords, setKeywords] = useState("");
+  const [keywords, setKeywords] = useState([]);
+  const [keywordDraft, setKeywordDraft] = useState("");
   const [ogImage, setOgImage] = useState("");
   const [noindex, setNoindex] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
@@ -37,7 +40,8 @@ export function AdminSeoPageEditorPage() {
     const current = seoSettings?.[pageKey];
     setTitle(current?.title ?? "");
     setDescription(current?.description ?? "");
-    setKeywords(current?.keywords ?? "");
+    setKeywords(parseKeywords(current?.keywords));
+    setKeywordDraft("");
     setOgImage(current?.ogImage ?? "");
     setNoindex(current?.noindex ?? false);
   }, [seoSettings, pageKey]);
@@ -72,18 +76,23 @@ export function AdminSeoPageEditorPage() {
     setImportFileError("");
     importKeywords.mutate(file, {
       onSuccess: (result) => {
-        setKeywords(result.keywords ?? "");
+        setKeywords(parseKeywords(result.keywords));
         setImportResult(result);
       },
     });
   };
 
   const handleSave = () => {
+    // كلمة كُتبت ولم يُضغط Enter بعدها تُحفظ أيضاً
+    const allKeywords = addKeywords(keywords, keywordDraft);
+    setKeywords(allKeywords);
+    setKeywordDraft("");
+
     updateSeoSetting.mutate(
       {
         title: title.trim() || null,
         description: description.trim() || null,
-        keywords: keywords.trim() || null,
+        keywords: joinKeywords(allKeywords) || null,
         og_image: ogImage.trim() || null,
         noindex,
       },
@@ -203,15 +212,18 @@ export function AdminSeoPageEditorPage() {
                     ))}
                 </label>
 
-                <label className="flex flex-col gap-1.5 text-right">
-                  <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.keywordsLabel")}</span>
-                  <textarea
-                    rows={4}
-                    value={keywords}
-                    onChange={(e) => setKeywords(e.target.value)}
-                    maxLength={20000}
-                    placeholder="معلم خصوصي, رياضيات, الإمارات"
-                    className="resize-y rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                {/* div لا label: النقر داخل label يُفعِّل أول زر فيه، أي يحذف أول كلمة */}
+                <div className="flex flex-col gap-1.5 text-right">
+                  <label htmlFor="seo-keywords" className="text-xs font-semibold text-ink-soft">
+                    {t("dashboard.adminSeo.keywordsLabel")}
+                  </label>
+                  <SeoKeywordsInput
+                    id="seo-keywords"
+                    keywords={keywords}
+                    onChange={setKeywords}
+                    draft={keywordDraft}
+                    onDraftChange={setKeywordDraft}
+                    placeholder={t("dashboard.adminSeo.keywordsPlaceholder")}
                   />
                   <span className="text-xs text-ink-soft">{t("dashboard.adminSeo.keywordsHint")}</span>
 
@@ -253,7 +265,7 @@ export function AdminSeoPageEditorPage() {
                         .replace("{duplicates}", importResult.duplicates)}
                     </span>
                   )}
-                </label>
+                </div>
 
                 <label className="flex flex-col gap-1.5 text-right">
                   <span className="text-xs font-semibold text-ink-soft">{t("dashboard.adminSeo.ogImageLabel")}</span>
