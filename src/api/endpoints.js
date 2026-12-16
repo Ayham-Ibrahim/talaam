@@ -148,6 +148,7 @@ export const endpoints = {
     create: '/packages',
     detail: (id) => `/packages/${id}`,
     update: (id) => `/packages/${id}`,
+    delete: (id) => `/packages/${id}`,
     updateSchedules: (id) => `/packages/${id}/schedules`,
     updateDetails: (id) => `/packages/${id}/details`,
     applyAvailability: '/packages/apply-availability',
@@ -255,6 +256,10 @@ export const endpoints = {
     studentsLocation: '/reports/students-location',
     studentsLocationStudents: '/reports/students-location/students',
     exportStudentsLocation: '/reports/students-location/export',
+    // تقرير التسويق للمعلمين: الدولة × المنهج/المادة
+    teachersLocation: '/reports/teachers-location',
+    teachersLocationTeachers: '/reports/teachers-location/teachers',
+    exportTeachersLocation: '/reports/teachers-location/export',
   },
   // الموظفون الإداريون ورواتبهم — الأدمن والمحاسب (EmployeePolicy بالباك)
   employees: {
@@ -405,6 +410,8 @@ export const endpoints = {
     updateSetting: (key) => `/admin/settings/${key}`,
     auditLog: '/admin/audit-log',
     notificationLogs: '/admin/notification-logs',
+    chatUnreadAlerts: '/admin/chat-unread-alerts',
+    chatUnreadAlert: (id) => `/admin/chat-unread-alerts/${id}`,
     reviews: '/reviews',
     hideReview: (id) => `/reviews/${id}/hide`,
     unhideReview: (id) => `/reviews/${id}/unhide`,

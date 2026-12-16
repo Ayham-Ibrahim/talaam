@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   Banknote,
   BarChart3,
+  BellRing,
   Briefcase,
   PieChart,
   CalendarDays,
@@ -30,6 +31,7 @@ import {
   Globe,
   LineChart,
   MapPinned,
+  Presentation,
   Receipt,
   UserCog,
   ChevronLeft,
@@ -151,6 +153,11 @@ const ADMIN_NAV_GROUPS = [
         icon: MapPinned,
         path: "/dashboard/admin/students-location-report",
       },
+      {
+        key: "teachersLocationReport",
+        icon: Presentation,
+        path: "/dashboard/admin/teachers-location-report",
+      },
     ],
   },
   {
@@ -166,6 +173,11 @@ const ADMIN_NAV_GROUPS = [
         key: "notificationLogs",
         icon: Mail,
         path: "/dashboard/admin/notification-logs",
+      },
+      {
+        key: "chatUnreadAlerts",
+        icon: BellRing,
+        path: "/dashboard/admin/chat-unread-alerts",
       },
     ],
   },

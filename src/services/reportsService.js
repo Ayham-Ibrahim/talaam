@@ -17,6 +17,18 @@ function locationReportParams({ countryId, regionId, curriculumId, educationType
   };
 }
 
+function teachersLocationParams({ countryId, curriculumId, subjectId, teacherType, status, from, to } = {}) {
+  return {
+    country_id: countryId || undefined,
+    curriculum_id: curriculumId || undefined,
+    subject_id: subjectId || undefined,
+    teacher_type: teacherType || undefined,
+    status: status || undefined,
+    from: from || undefined,
+    to: to || undefined,
+  };
+}
+
 export const reportsService = {
   /** كل مدرس: الحصص التي استحق عنها، ومستحقه مطابقاً لكشوف المستحقات (مُدرَج/لم يُدرَج بعد)، وعائدها للمنصة */
   async getTeacherSessionsReport({ from, to, teacherId } = {}) {
@@ -200,6 +212,50 @@ export const reportsService = {
     }
     const { data } = await client.get(endpoints.reports.exportStudentsLocation, {
       params: locationReportParams(filters),
+      responseType: 'blob',
+    });
+    return data;
+  },
+
+  /** تقرير التسويق للمعلمين: الدولة × المنهج/المادة بنفس الفلاتر (الدولة، المنهج، المادة، النوع، الحالة، فترة التسجيل) */
+  async getTeachersLocationReport(filters = {}) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return {
+        totals: { teachers: 0, selling: 0, running: 0, students: 0, revenue: 0, conversionRate: 0, withoutLocation: 0 },
+        byLocation: [],
+        byCurriculum: [],
+        bySubject: [],
+        byType: [],
+        byStatus: [],
+        matrix: { columns: [], rows: [] },
+        subjectMatrix: { columns: [], rows: [] },
+      };
+    }
+    const { data } = await client.get(endpoints.reports.teachersLocation, { params: teachersLocationParams(filters) });
+    return data.data;
+  },
+
+  async getTeachersLocationTeachers(filters = {}, page = 1) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return { data: [], meta: { current_page: 1, last_page: 1, total: 0 } };
+    }
+    const { data } = await client.get(endpoints.reports.teachersLocationTeachers, {
+      params: { ...teachersLocationParams(filters), page, per_page: 25 },
+    });
+    return { data: data.data, meta: data.meta };
+  },
+
+  async exportTeachersLocationReport(filters = {}) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return new Blob(['Demo mode — no real export available.'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+    const { data } = await client.get(endpoints.reports.exportTeachersLocation, {
+      params: teachersLocationParams(filters),
       responseType: 'blob',
     });
     return data;

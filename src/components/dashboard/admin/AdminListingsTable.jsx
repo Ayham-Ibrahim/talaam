@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Eye } from 'lucide-react';
+import { Eye, Trash2 } from 'lucide-react';
 import { ListingStatusBadge } from './ListingStatusBadge';
 import { LISTING_KIND_LABELS, PROVIDER_TYPE_LABELS } from '@/mocks/adminListings.mock';
 import { formatDate, formatPrice } from '@/lib/formatters';
 import { useT } from '@/hooks/useT';
 
-export function AdminListingsTable({ listings }) {
+export function AdminListingsTable({ listings, onDelete }) {
   const t = useT();
 
   return (
@@ -53,9 +53,13 @@ export function AdminListingsTable({ listings }) {
               </td>
               <td className="px-4 py-4 text-right">
                 <ListingStatusBadge status={listing.status} />
+                {listing.teacherDeletedAt && (
+                  <div className="mt-1 text-xs font-medium text-accent-pink">{t('dashboard.adminListings.deletedByTeacher')}</div>
+                )}
               </td>
               <td className="px-4 py-4 text-right text-ink-soft">{formatDate(listing.submittedAt)}</td>
               <td className="px-4 py-4 text-right">
+                <div className="flex items-center gap-4">
                 <Link
                   to={`/dashboard/admin/listings/${listing.id}?kind=${listing.kind}`}
                   className="inline-flex items-center gap-1.5 text-primary hover:opacity-70"
@@ -63,6 +67,17 @@ export function AdminListingsTable({ listings }) {
                   <Eye size={18} />
                   {t('dashboard.adminListings.view')}
                 </Link>
+                {listing.canDelete && onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(listing)}
+                    className="inline-flex items-center gap-1.5 text-accent-pink hover:opacity-70"
+                  >
+                    <Trash2 size={18} />
+                    {t('dashboard.adminListings.delete')}
+                  </button>
+                )}
+                </div>
               </td>
             </tr>
           ))}

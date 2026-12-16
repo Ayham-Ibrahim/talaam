@@ -49,6 +49,10 @@ function mapListing(raw, kind) {
     pendingTeacherPrice: kind === 'package' && raw.pending_teacher_price != null ? Number(raw.pending_teacher_price) : null,
     priceChangeRequestedAt: kind === 'package' ? (raw.price_change_requested_at ?? null) : null,
     priceChangeRejectionReason: kind === 'package' ? (raw.price_change_rejection_reason ?? null) : null,
+    // الباك يحسبها: باقة بلا أي حجز (PackageService::delete) — الدورات لا حذف لها
+    canDelete: kind === 'package' && raw.can_delete === true,
+    // حذفها المعلم وعليها حجوزات — معطّلة ومخفية من قائمته، ولا تُعاد للتفعيل
+    teacherDeletedAt: kind === 'package' ? (raw.teacher_deleted_at ?? null) : null,
     // No disabled_reason column exists on packages/courses — left null rather than fabricated.
     disabledReason: null,
   };
@@ -161,6 +165,16 @@ export const adminListingsService = {
     const url = kind === 'course' ? endpoints.admin.disableCourse(id) : endpoints.admin.disablePackage(id);
     const { data } = await client.post(url, { reason });
     return mapListing(data.data, kind);
+  },
+
+  /** حذف ناعم لباقة بلا حجوزات (DELETE /packages/{id}) — الباك يرفضه إن وُجد حجز */
+  async deletePackage(id) {
+    if (config.useMocks) {
+      await mockDelay(400);
+      return null;
+    }
+    await client.delete(endpoints.admin.packageDetail(id));
+    return null;
   },
 
   async enableListing(id, kind) {

@@ -116,6 +116,8 @@ export const queryKeys = {
     settings: () => ['admin', 'settings'],
     auditLog: (filters) => ['admin', 'audit-log', filters],
     notificationLogs: (filters) => ['admin', 'notification-logs', filters],
+    chatUnreadAlerts: (filters) => ['admin', 'chat-unread-alerts', filters],
+    chatUnreadAlert: (id) => ['admin', 'chat-unread-alerts', 'details', id],
     reviews: (filters) => ['admin', 'reviews', filters],
     teacherSessionsReport: (filters) => ['admin', 'teacher-sessions-report', filters],
     // كلها تحت ['admin', 'payroll'] عمداً — أي تعديل (بونص/دفع/راتب) يُحدّث الصفحات الثلاث معاً
@@ -131,6 +133,8 @@ export const queryKeys = {
     studentsReport: (filters) => ['admin', 'students-report', filters],
     studentsLocationReport: (filters) => ['admin', 'students-location-report', filters],
     studentsLocationStudents: (filters, page) => ['admin', 'students-location-students', filters, page],
+    teachersLocationReport: (filters) => ['admin', 'teachers-location-report', filters],
+    teachersLocationTeachers: (filters, page) => ['admin', 'teachers-location-teachers', filters, page],
     sessions: (filters) => ['admin', 'sessions', filters],
     sessionAttendanceReport: (id) => ['admin', 'session-attendance-report', id],
     seededReviews: (teacherId) => ['admin', 'seeded-reviews', teacherId],

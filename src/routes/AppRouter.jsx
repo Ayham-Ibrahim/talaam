@@ -52,8 +52,10 @@ const PlatformNetProfitPage = lazyWithRetry(() => import("@/pages/PlatformNetPro
 const GrowthReportPage = lazyWithRetry(() => import("@/pages/GrowthReportPage").then((m) => ({ default: m.GrowthReportPage })));
 const StudentsReportPage = lazyWithRetry(() => import("@/pages/StudentsReportPage").then((m) => ({ default: m.StudentsReportPage })));
 const StudentsLocationReportPage = lazyWithRetry(() => import("@/pages/StudentsLocationReportPage").then((m) => ({ default: m.StudentsLocationReportPage })));
+const TeachersLocationReportPage = lazyWithRetry(() => import("@/pages/TeachersLocationReportPage").then((m) => ({ default: m.TeachersLocationReportPage })));
 const AdminSessionsPage = lazyWithRetry(() => import("@/pages/AdminSessionsPage").then((m) => ({ default: m.AdminSessionsPage })));
 const AdminNotificationLogsPage = lazyWithRetry(() => import("@/pages/AdminNotificationLogsPage").then((m) => ({ default: m.AdminNotificationLogsPage })));
+const AdminChatUnreadAlertsPage = lazyWithRetry(() => import("@/pages/AdminChatUnreadAlertsPage").then((m) => ({ default: m.AdminChatUnreadAlertsPage })));
 const AdminLegalPagesPage = lazyWithRetry(() => import("@/pages/AdminLegalPagesPage").then((m) => ({ default: m.AdminLegalPagesPage })));
 const AdminLegalPageEditorPage = lazyWithRetry(() => import("@/pages/AdminLegalPageEditorPage").then((m) => ({ default: m.AdminLegalPageEditorPage })));
 const AdminSeoPagesPage = lazyWithRetry(() => import("@/pages/AdminSeoPagesPage").then((m) => ({ default: m.AdminSeoPagesPage })));
@@ -383,6 +385,14 @@ export function AppRouter({ showWhatsAppWidget = false }) {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/dashboard/admin/teachers-location-report"
+          element={
+            <ProtectedRoute role="admin">
+              <TeachersLocationReportPage />
+            </ProtectedRoute>
+          }
+        />
         {/* لوحة المحاسب: مالية فقط — نفس صفحات الأدمن المالية بوضع variant="accountant" */}
         <Route
           path="/dashboard/accountant"
@@ -465,6 +475,14 @@ export function AppRouter({ showWhatsAppWidget = false }) {
           element={
             <ProtectedRoute role="admin">
               <AdminNotificationLogsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/chat-unread-alerts"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminChatUnreadAlertsPage />
             </ProtectedRoute>
           }
         />

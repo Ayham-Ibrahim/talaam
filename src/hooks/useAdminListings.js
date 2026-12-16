@@ -76,6 +76,14 @@ export function useEnableListing(id, kind) {
   });
 }
 
+export function useDeletePackageListing() {
+  const invalidate = useInvalidateListing();
+  return useMutation({
+    mutationFn: (id) => adminListingsService.deletePackage(id),
+    onSuccess: invalidate,
+  });
+}
+
 /** Admin books a package on a student's behalf — mirrors CreateManualBookingRequest, always audit-logged on the backend */
 export function useCreateManualBooking() {
   return useMutation({

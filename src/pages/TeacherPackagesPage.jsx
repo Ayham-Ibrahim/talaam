@@ -16,6 +16,7 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   useTeacherPackagesList,
   useSubmitTeacherPackage,
+  useDeleteTeacherPackage,
   useApplyAvailabilityToAllPackages,
   useTeacherCoursesList,
   useSubmitTeacherCourse,
@@ -65,6 +66,8 @@ function PackageListView({ user, tabs }) {
   const [editingDetailsPackageId, setEditingDetailsPackageId] = useState(null);
   const [confirmApplyAvailability, setConfirmApplyAvailability] = useState(false);
   const applyAvailability = useApplyAvailabilityToAllPackages();
+  const deletePackage = useDeleteTeacherPackage();
+  const [deletingPackage, setDeletingPackage] = useState(null);
 
   const filteredPackages = useMemo(() => {
     if (!data?.packages) return [];
@@ -171,6 +174,23 @@ function PackageListView({ user, tabs }) {
               />
             )}
 
+            {deletePackage.error && <ApiErrorList error={deletePackage.error} labelFor={() => null} />}
+            {deletingPackage && (
+              <ConfirmModal
+                title={t('dashboard.teacherPackages.deleteTitle')}
+                message={t(
+                  deletingPackage.can_delete
+                    ? 'dashboard.teacherPackages.deleteWarning'
+                    : 'dashboard.teacherPackages.archiveWarning',
+                )}
+                confirmLabel={deletePackage.isPending ? t('dashboard.addPackage.saving') : t('dashboard.teacherPackages.deleteConfirm')}
+                cancelLabel={t('dashboard.addPackage.back')}
+                isPending={deletePackage.isPending}
+                onClose={() => setDeletingPackage(null)}
+                onConfirm={() => deletePackage.mutate(deletingPackage.id, { onSettled: () => setDeletingPackage(null) })}
+              />
+            )}
+
             {filteredPackages.length === 0 ? (
               <EmptyState title={t('dashboard.teacherPackages.empty')} />
             ) : (
@@ -183,6 +203,10 @@ function PackageListView({ user, tabs }) {
                   onView={(pkg) => setViewingPackageId(pkg.id)}
                   onEditTimes={(pkg) => setEditingTimesPackageId(pkg.id)}
                   onEditDetails={(pkg) => setEditingDetailsPackageId(pkg.id)}
+                  onDelete={(pkg) => {
+                    deletePackage.reset();
+                    setDeletingPackage(pkg);
+                  }}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />

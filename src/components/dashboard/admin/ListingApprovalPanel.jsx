@@ -112,7 +112,11 @@ export function ListingApprovalPanel({ listing, actions, isActing }) {
           </button>
         )}
 
-        {listing.status === 'disabled' && (
+        {listing.status === 'disabled' && listing.teacherDeletedAt && (
+          <p className="w-full text-center text-sm text-accent-pink">{t('dashboard.adminListings.deletedByTeacherNote')}</p>
+        )}
+
+        {listing.status === 'disabled' && !listing.teacherDeletedAt && (
           <button
             type="button"
             disabled={isActing}

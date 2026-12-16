@@ -36,6 +36,22 @@ function notificationContent(t, notification, role) {
         body: data.preview,
         link: `/dashboard/messages/${data.conversationId}`,
       };
+    case 'ChatUnreadReminder':
+      return {
+        title: t('notifications.chatUnreadReminder').replace('{name}', data.studentName ?? ''),
+        body: `${t('notifications.chatUnreadSince')} ${formatDateTime(data.unreadSince)}`,
+        link: `/dashboard/messages/${data.conversationId}`,
+      };
+    case 'ChatUnreadOverdue':
+      return {
+        title: t('notifications.chatUnreadOverdue')
+          .replace('{provider}', data.providerName ?? '')
+          .replace('{student}', data.studentName ?? ''),
+        body: [`${t('notifications.chatUnreadSince')} ${formatDateTime(data.unreadSince)}`, data.providerPhone]
+          .filter(Boolean)
+          .join(' — '),
+        link: '/dashboard/admin/chat-unread-alerts',
+      };
     case 'TeacherVerificationReviewed':
       return {
         title: data.approved ? t('notifications.teacherApproved') : t('notifications.teacherRejected'),

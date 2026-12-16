@@ -2204,6 +2204,16 @@ export const dashboardService = {
     return data;
   },
 
+  /** حذف ناعم — الباك يرفضه لباقة عليها أي حجز (can_delete=false) */
+  async deleteTeacherPackage(id) {
+    if (config.useMocks) {
+      await mockDelay(400);
+      return null;
+    }
+    const { data } = await client.delete(endpoints.packages.delete(id));
+    return data;
+  },
+
   /** draft → pending_approval — a deliberate separate call from creation (see ب-4) */
   async submitTeacherPackage(id) {
     if (config.useMocks) {
