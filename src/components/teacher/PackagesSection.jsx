@@ -1,54 +1,121 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Ban, BookOpen, CalendarDays, Check, CheckCircle2, Clock, CreditCard, Gift, GraduationCap, Hourglass, Layers, Loader2, MessageCircle, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
-import { Drawer } from '@/components/ui/Drawer';
-import { useNow } from '@/hooks/useNow';
-import { useAuth } from '@/hooks/useAuth';
-import { useStartConversation } from '@/hooks/useChat';
-import { useT } from '@/hooks/useT';
-import { useCurrencyStore } from '@/store';
-import { convertPrice } from '@/lib/currency';
-import { formatDate, formatDateTime } from '@/lib/formatters';
-import { timeLeft } from '@/lib/pendingActions';
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  Ban,
+  BookOpen,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Gift,
+  GraduationCap,
+  Hourglass,
+  Layers,
+  Loader2,
+  MessageCircle,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
+import { Drawer } from "@/components/ui/Drawer";
+import { useNow } from "@/hooks/useNow";
+import { useAuth } from "@/hooks/useAuth";
+import { useStartConversation } from "@/hooks/useChat";
+import { useT } from "@/hooks/useT";
+import { useCurrencyStore } from "@/store";
+import { convertPrice } from "@/lib/currency";
+import { formatDate, formatDateTime } from "@/lib/formatters";
+import { timeLeft } from "@/lib/pendingActions";
 
-const CURRENCY_SYMBOL = { USD: '$', EUR: '€', GBP: '£', AED: 'د.إ' };
+const CURRENCY_SYMBOL = { USD: "$", EUR: "€", GBP: "£", AED: "د.إ" };
 
 /** Rotating gradient palette — assigned by card position, so it's varied per card but stable across re-renders */
 export const CARD_GRADIENTS = [
-  'linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)',
-  'linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)',
-  'linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)',
-  'linear-gradient(135deg, #34C3B8 0%, #2E8FC0 100%)',
-  'linear-gradient(135deg, #E0607A 0%, #B33B63 100%)',
-  'linear-gradient(135deg, #6DC0E0 0%, #4A6FE0 100%)',
+  "linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)",
+  "linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)",
+  "linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)",
+  "linear-gradient(135deg, #34C3B8 0%, #2E8FC0 100%)",
+  "linear-gradient(135deg, #E0607A 0%, #B33B63 100%)",
+  "linear-gradient(135deg, #6DC0E0 0%, #4A6FE0 100%)",
 ];
 
-/** الجلسة التعريفية المجانية لها هويتها الخاصة — خارج تدوير الألوان كي لا تشبه أي باقة مدفوعة */
-export const TRIAL_GRADIENT = 'linear-gradient(135deg, #10B981 0%, #047857 100%)';
+function buildSubjectGradientMap(packages = []) {
+  const subjects = [
+    ...new Set(
+      packages.map((pkg) => String(pkg.subject ?? "").trim()).filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "ar"));
 
-/** الباقة الحرة (الطالب يختار عدد جلساته) — هوية خاصة خارج تدوير الألوان كالمجانية */
-export const FLEXIBLE_GRADIENT = 'linear-gradient(135deg, #0EA5E9 0%, #6D28D9 100%)';
+  return Object.fromEntries(
+    subjects.map((subject, index) => [
+      subject.toLowerCase(),
+      CARD_GRADIENTS[index % CARD_GRADIENTS.length],
+    ]),
+  );
+}
 
-/** باقة الحملة المخفضة — تظهر لحسابات الحملة فقط، بهوية "عرض خاص" مميزة */
-export const CAMPAIGN_GRADIENT = 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)';
+/** ألوان الهوية البصرية للباقات */
+export const BRAND_SUBJECT_GRADIENTS = [
+  "linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)",
+  "linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)",
+  "linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)",
+  "linear-gradient(135deg, #34C3B8 0%, #2E8FC0 100%)",
+  "linear-gradient(135deg, #E0607A 0%, #B33B63 100%)",
+  "linear-gradient(135deg, #6DC0E0 0%, #4A6FE0 100%)",
+];
+
+/** المجانية والحرة تحتفظان بألوانهما الخاصة */
+export const TRIAL_GRADIENT =
+  "linear-gradient(135deg, #10B981 0%, #047857 100%)";
+
+export const FLEXIBLE_GRADIENT =
+  "linear-gradient(135deg, #0EA5E9 0%, #6D28D9 100%)";
+
+export const CAMPAIGN_GRADIENT =
+  "linear-gradient(135deg, #F59E0B 0%, #B45309 100%)";
+
+/** استخراج لون ثابت للمادة */
+function getSubjectGradient(subject) {
+  if (!subject) return BRAND_SUBJECT_GRADIENTS[0];
+
+  let hash = 0;
+  const key = String(subject).trim().toLowerCase();
+
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+
+  return BRAND_SUBJECT_GRADIENTS[hash % BRAND_SUBJECT_GRADIENTS.length];
+}
+
+/** تحديد لون الباقة */
+
+export function gradientForPackage(pkg, index, subjectGradientMap = {}) {
+  if (pkg.isTrial) return TRIAL_GRADIENT;
+  if (pkg.isFlexible) return FLEXIBLE_GRADIENT;
+
+  const subject = String(pkg.subject ?? "")
+    .trim()
+    .toLowerCase();
+
+  return (
+    subjectGradientMap[subject] ??
+    CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length]
+  );
+}
 
 /** "50 $" — number then symbol, matching the design */
 export function priceLabel(amountUSD, code) {
-  const value = convertPrice(amountUSD ?? 0, code).toLocaleString('en-US');
+  const value = convertPrice(amountUSD ?? 0, code).toLocaleString("en-US");
   return `${value} ${CURRENCY_SYMBOL[code] ?? code}`;
 }
 
-/** نفس منطق اختيار لون/تدرّج البطاقة المستخدَم بكل مكان تُعرض فيه باقة (القسم الكامل والسكرول المصغّر) */
-export function gradientForPackage(pkg, index) {
-  if (pkg.isTrial) return TRIAL_GRADIENT;
-  if (pkg.isCampaign) return CAMPAIGN_GRADIENT;
-  if (pkg.isFlexible) return FLEXIBLE_GRADIENT;
-  return CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length];
-}
-
 /** ألوان هويّتنا الأصلية بصيغة صلبة (مش غراديانت) — تنفع كنص/حدود/خلفية زر */
-const BRAND_SOLID_PALETTE = ['#3B5998', '#C2185B', '#7E57C2', '#2FA8CC'];
+const BRAND_SOLID_PALETTE = ["#3B5998", "#C2185B", "#7E57C2", "#2FA8CC"];
 
 /**
  * لون صلب ثابت لكل باقة (بالاعتماد على id الباقة، مش ترتيبها)، مستخدَم بأي
@@ -59,15 +126,18 @@ const BRAND_SOLID_PALETTE = ['#3B5998', '#C2185B', '#7E57C2', '#2FA8CC'];
 export function solidColorForPackage(pkg, index) {
   const key = String(pkg?.id ?? index);
   let hash = 0;
-  for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < key.length; i += 1)
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
   return BRAND_SOLID_PALETTE[hash % BRAND_SOLID_PALETTE.length];
 }
 
 /** الحرة: "من 2 إلى 10 جلسة"، والثابتة عدد جلساتها */
 function sessionsLabel(pkg, t) {
   return pkg.isFlexible && pkg.maxSessions
-    ? t('teacher.flexibleSessionsRange').replace('{min}', pkg.sessionsCount).replace('{max}', pkg.maxSessions)
-    : `${pkg.sessionsCount} ${t('teacher.sessionsCountLabel')}`;
+    ? t("teacher.flexibleSessionsRange")
+        .replace("{min}", pkg.sessionsCount)
+        .replace("{max}", pkg.maxSessions)
+    : `${pkg.sessionsCount} ${t("teacher.sessionsCountLabel")}`;
 }
 
 /**
@@ -76,7 +146,10 @@ function sessionsLabel(pkg, t) {
  * {date, start_time} sorted ascending.
  */
 function scheduleDates(schedules) {
-  return [...(schedules ?? [])].map((s) => s.date).filter(Boolean).sort();
+  return [...(schedules ?? [])]
+    .map((s) => s.date)
+    .filter(Boolean)
+    .sort();
 }
 
 /** رابط الحجز في لوحة الطالب — نفس معرّف `booking-{id}` الذي تبنيه قائمة باقاتي */
@@ -91,37 +164,64 @@ function bookingDetailsPath(bookingId) {
  */
 function viewerState(pkg, now) {
   const booking = pkg.myBooking;
-  if (booking?.status === 'pending_teacher_confirmation') return 'awaitingTeacher';
-  if (booking?.status === 'pending_payment') {
-    return booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() <= now ? null : 'awaitingPayment';
+  if (booking?.status === "pending_teacher_confirmation")
+    return "awaitingTeacher";
+  if (booking?.status === "pending_payment") {
+    return booking.holdExpiresAt &&
+      new Date(booking.holdExpiresAt).getTime() <= now
+      ? null
+      : "awaitingPayment";
   }
-  if (booking) return 'subscribed';
-  if (pkg.trialUsed || pkg.campaignRightUsed) return 'rightUsed';
+  if (booking) return "subscribed";
+  if (pkg.trialUsed || pkg.campaignRightUsed) return "rightUsed";
   return null;
 }
 
 const STATE_BADGE = {
-  awaitingTeacher: { icon: Hourglass, key: 'teacher.myBooking.awaitingTeacherBadge', color: 'text-[#B45309]' },
-  awaitingPayment: { icon: CreditCard, key: 'teacher.myBooking.awaitingPaymentBadge', color: 'text-primary' },
-  subscribed: { icon: CheckCircle2, key: 'teacher.myBooking.subscribedBadge', color: 'text-success' },
+  awaitingTeacher: {
+    icon: Hourglass,
+    key: "teacher.myBooking.awaitingTeacherBadge",
+    color: "text-[#B45309]",
+  },
+  awaitingPayment: {
+    icon: CreditCard,
+    key: "teacher.myBooking.awaitingPaymentBadge",
+    color: "text-primary",
+  },
+  subscribed: {
+    icon: CheckCircle2,
+    key: "teacher.myBooking.subscribedBadge",
+    color: "text-success",
+  },
 };
 
 const STATE_CTA = {
-  awaitingTeacher: 'teacher.myBooking.viewRequest',
-  awaitingPayment: 'teacher.myBooking.completePayment',
-  subscribed: 'teacher.myBooking.viewSubscription',
+  awaitingTeacher: "teacher.myBooking.viewRequest",
+  awaitingPayment: "teacher.myBooking.completePayment",
+  subscribed: "teacher.myBooking.viewSubscription",
 };
 
 /** سطر التفصيل تحت العنوان — الموعد المطلوب / مهلة الدفع / الجلسات المتبقية */
 function stateDetail(t, state, booking, now) {
-  if (state === 'awaitingTeacher' && booking.requestedAt) {
-    return t('teacher.myBooking.requestedAt').replace('{date}', formatDateTime(booking.requestedAt));
+  if (state === "awaitingTeacher" && booking.requestedAt) {
+    return t("teacher.myBooking.requestedAt").replace(
+      "{date}",
+      formatDateTime(booking.requestedAt),
+    );
   }
-  if (state === 'awaitingPayment' && booking.holdExpiresAt) {
-    return timeLeft(t, booking.holdExpiresAt, now, 'dashboard.pendingActions.paymentTimeLeft').text;
+  if (state === "awaitingPayment" && booking.holdExpiresAt) {
+    return timeLeft(
+      t,
+      booking.holdExpiresAt,
+      now,
+      "dashboard.pendingActions.paymentTimeLeft",
+    ).text;
   }
-  if (state === 'subscribed' && booking.sessionsRemaining != null) {
-    return t('teacher.myBooking.sessionsRemaining').replace('{n}', booking.sessionsRemaining);
+  if (state === "subscribed" && booking.sessionsRemaining != null) {
+    return t("teacher.myBooking.sessionsRemaining").replace(
+      "{n}",
+      booking.sessionsRemaining,
+    );
   }
   return null;
 }
@@ -143,36 +243,45 @@ function DetailRow({ icon: Icon, children }) {
 function PackageDetailsDrawer({ pkg, onClose }) {
   const t = useT();
   const currency = useCurrencyStore((s) => s.currency);
-  const isGroup = pkg?.sessionFormat === 'group';
+  const isGroup = pkg?.sessionFormat === "group";
   const dates = pkg && isGroup ? scheduleDates(pkg.schedules) : [];
 
   return (
     <Drawer open={Boolean(pkg)} onClose={onClose} title={pkg?.title}>
       {pkg && (
         <div className="flex flex-col gap-5 text-start">
-          {pkg.subject && <p className="-mt-2 text-sm font-medium text-ink-soft">{pkg.subject}</p>}
+          {pkg.subject && (
+            <p className="-mt-2 text-sm font-medium text-ink-soft">
+              {pkg.subject}
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-2">
             <span
               className={`rounded-pill px-3 py-1.5 text-xs font-semibold ${
-                isGroup ? 'bg-[#E9F8FC] text-[#6BCEEE]' : 'bg-[#FEEDEA] text-[#F74E28]'
+                isGroup
+                  ? "bg-[#E9F8FC] text-[#6BCEEE]"
+                  : "bg-[#FEEDEA] text-[#F74E28]"
               }`}
             >
-              {t(`teacher.packageBadge.${isGroup ? 'group' : 'individual'}`)}
+              {t(`teacher.packageBadge.${isGroup ? "group" : "individual"}`)}
             </span>
             {pkg.isTrial && (
               <span className="rounded-pill bg-[#EAF8EF] px-3 py-1.5 text-xs font-semibold text-[#34C759]">
-                {t('teacher.trialBadge')}
+                {t("teacher.trialBadge")}
               </span>
             )}
             {pkg.isFlexible && (
               <span className="inline-flex items-center gap-1 rounded-pill bg-[#F1EBFF] px-3 py-1.5 text-xs font-semibold text-[#6D28D9]">
                 <SlidersHorizontal size={12} />
-                {t('teacher.flexibleBadge')}
+                {t("teacher.flexibleBadge")}
               </span>
             )}
             {pkg.curricula?.map((c) => (
-              <span key={c} className="rounded-pill bg-canvas px-3 py-1.5 text-xs font-semibold text-ink-soft">
+              <span
+                key={c}
+                className="rounded-pill bg-canvas px-3 py-1.5 text-xs font-semibold text-ink-soft"
+              >
                 {c}
               </span>
             ))}
@@ -180,18 +289,17 @@ function PackageDetailsDrawer({ pkg, onClose }) {
 
           <div className="flex flex-col gap-2.5">
             {pkg.sessionsCount != null && (
-              <DetailRow icon={Layers}>
-                {sessionsLabel(pkg, t)}
-              </DetailRow>
+              <DetailRow icon={Layers}>{sessionsLabel(pkg, t)}</DetailRow>
             )}
             {pkg.durationPerSession != null && (
               <DetailRow icon={Clock}>
-                {pkg.durationPerSession} {t('teacher.sessionMinutes')}
+                {pkg.durationPerSession} {t("teacher.sessionMinutes")}
               </DetailRow>
             )}
             {isGroup && pkg.capacity != null && (
               <DetailRow icon={Users}>
-                {pkg.enrolledCount ?? 0}/{pkg.capacity} {t('teacher.seatsReservedSuffix')}
+                {pkg.enrolledCount ?? 0}/{pkg.capacity}{" "}
+                {t("teacher.seatsReservedSuffix")}
               </DetailRow>
             )}
             {pkg.stages?.map((s) => (
@@ -201,17 +309,23 @@ function PackageDetailsDrawer({ pkg, onClose }) {
             ))}
             {pkg.grades?.length > 0 && (
               <DetailRow icon={GraduationCap}>
-                {t('teacher.gradePrefix')} {[...pkg.grades].sort((a, b) => a - b).join('، ')}
+                {t("teacher.gradePrefix")}{" "}
+                {[...pkg.grades].sort((a, b) => a - b).join("، ")}
               </DetailRow>
             )}
           </div>
 
           {dates.length > 0 && (
             <div>
-              <h4 className="mb-2 text-sm font-bold text-ink">{t('teacher.scheduleLabel')}</h4>
+              <h4 className="mb-2 text-sm font-bold text-ink">
+                {t("teacher.scheduleLabel")}
+              </h4>
               <div className="flex flex-col gap-2">
                 {dates.map((d) => (
-                  <div key={d} className="flex items-center gap-3 rounded-2xl border border-line p-3 text-sm text-ink">
+                  <div
+                    key={d}
+                    className="flex items-center gap-3 rounded-2xl border border-line p-3 text-sm text-ink"
+                  >
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
                       <CalendarDays size={16} />
                     </span>
@@ -223,13 +337,19 @@ function PackageDetailsDrawer({ pkg, onClose }) {
           )}
 
           {pkg.description && (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{pkg.description}</p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">
+              {pkg.description}
+            </p>
           )}
 
           <div className="flex items-center justify-between rounded-2xl bg-primary-light px-4 py-3.5">
-            <span className="text-sm font-bold text-ink">{pkg.isFlexible ? t('teacher.startsFrom') : t('booking.total')}</span>
+            <span className="text-sm font-bold text-ink">
+              {pkg.isFlexible ? t("teacher.startsFrom") : t("booking.total")}
+            </span>
             <span className="text-2xl font-bold text-primary">
-              {pkg.isTrial ? t('teacher.freePackage') : priceLabel(pkg.price, currency)}
+              {pkg.isTrial
+                ? t("teacher.freePackage")
+                : priceLabel(pkg.price, currency)}
             </span>
           </div>
         </div>
@@ -240,12 +360,19 @@ function PackageDetailsDrawer({ pkg, onClose }) {
 
 /* ─────────────────────────────── Card ─────────────────────────────── */
 
-function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
+function PackageCard({
+  pkg,
+  index,
+  selected,
+  onSelect,
+  onDetails,
+  subjectGradientMap,
+}) {
   const t = useT();
   const navigate = useNavigate();
   const now = useNow();
   const currency = useCurrencyStore((s) => s.currency);
-  const isGroup = pkg.sessionFormat === 'group';
+  const isGroup = pkg.sessionFormat === "group";
   const isTrial = pkg.isTrial;
   const state = viewerState(pkg, now);
   const badge = STATE_BADGE[state];
@@ -253,22 +380,22 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
 
   const capacity = pkg.capacity ?? 0;
   const enrolled = Math.min(pkg.enrolledCount ?? 0, capacity);
-  const reservedPct = capacity > 0 ? Math.round((enrolled / capacity) * 100) : 0;
+  const reservedPct =
+    capacity > 0 ? Math.round((enrolled / capacity) * 100) : 0;
   const isCampaign = pkg.isCampaign;
   const isFlexible = !isTrial && pkg.isFlexible;
-  const gradient = gradientForPackage(pkg, index);
-
+  const gradient = gradientForPackage(pkg, index, subjectGradientMap);
   return (
     <div
       style={{ background: gradient }}
       className={`relative flex min-h-[290px] flex-col overflow-hidden rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
         selected
-          ? 'ring-4 ring-white/80'
+          ? "ring-4 ring-white/80"
           : isTrial
-            ? 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]'
+            ? "ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]"
             : isFlexible
-              ? 'ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]'
-              : ''
+              ? "ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]"
+              : ""
       }`}
     >
       {isTrial && (
@@ -282,7 +409,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
           />
           <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#FCD34D] px-3 py-1.5 text-xs font-bold text-[#78350F] shadow-md">
             <Sparkles size={13} />
-            {t('teacher.trialRibbon')}
+            {t("teacher.trialRibbon")}
           </span>
         </>
       )}
@@ -298,7 +425,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
           />
           <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#6D28D9] shadow-md">
             <Sparkles size={13} />
-            {t('teacher.flexibleRibbon')}
+            {t("teacher.flexibleRibbon")}
           </span>
         </>
       )}
@@ -306,7 +433,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
       {isCampaign && (
         <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#B45309] shadow-md">
           <Sparkles size={13} />
-          {t('campaign.offerRibbon')}
+          {t("campaign.offerRibbon")}
         </span>
       )}
 
@@ -314,22 +441,24 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
       <div className="flex flex-wrap gap-2">
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm">
           {isGroup ? <Users size={13} /> : <BookOpen size={13} />}
-          {t(`teacher.packageBadge.${isGroup ? 'group' : 'individual'}`)}
+          {t(`teacher.packageBadge.${isGroup ? "group" : "individual"}`)}
         </span>
         {pkg.isTrial && (
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#34C759]">
             <Gift size={13} />
-            {t('teacher.trialBadge')}
+            {t("teacher.trialBadge")}
           </span>
         )}
         {isFlexible && (
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#6D28D9]">
             <SlidersHorizontal size={13} />
-            {t('teacher.flexibleBadge')}
+            {t("teacher.flexibleBadge")}
           </span>
         )}
         {badge && (
-          <span className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}>
+          <span
+            className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}
+          >
             <badge.icon size={13} />
             {t(badge.key)}
           </span>
@@ -338,11 +467,27 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
 
       {/* Title + subject — no attendee avatars, just the package's own data */}
       <div className="mt-4">
-        <h4 className="text-lg font-bold leading-snug text-white">{pkg.title}</h4>
-        {pkg.subject && <p className="text-sm font-medium text-white/75">{pkg.subject}</p>}
-        {isTrial && <p className="mt-1 text-sm font-medium text-white/85">{t('teacher.trialTagline')}</p>}
-        {isCampaign && <p className="mt-1 text-sm font-medium text-white/85">{t('campaign.offerTagline')}</p>}
-        {isFlexible && <p className="mt-1 text-sm font-medium text-white/85">{t('teacher.flexibleTagline')}</p>}
+        <h4 className="text-lg font-bold leading-snug text-white">
+          {pkg.title}
+        </h4>
+        {pkg.subject && (
+          <p className="text-sm font-medium text-white/75">{pkg.subject}</p>
+        )}
+        {isTrial && (
+          <p className="mt-1 text-sm font-medium text-white/85">
+            {t("teacher.trialTagline")}
+          </p>
+        )}
+        {isCampaign && (
+          <p className="mt-1 text-sm font-medium text-white/85">
+            {t("campaign.offerTagline")}
+          </p>
+        )}
+        {isFlexible && (
+          <p className="mt-1 text-sm font-medium text-white/85">
+            {t("teacher.flexibleTagline")}
+          </p>
+        )}
         {detail && (
           <p className="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#1E1E1E]">
             <Clock size={13} />
@@ -356,13 +501,13 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
         {pkg.sessionsCount != null && (
           <span className="inline-flex items-center gap-1.5">
             <Layers size={15} />
-            {isTrial ? t('teacher.trialOneSession') : sessionsLabel(pkg, t)}
+            {isTrial ? t("teacher.trialOneSession") : sessionsLabel(pkg, t)}
           </span>
         )}
         {pkg.durationPerSession != null && (
           <span className="inline-flex items-center gap-1.5">
             <Clock size={15} />
-            {pkg.durationPerSession} {t('teacher.sessionMinutes')}
+            {pkg.durationPerSession} {t("teacher.sessionMinutes")}
           </span>
         )}
       </div>
@@ -373,12 +518,13 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
           {pkg.stages?.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
               <GraduationCap size={15} />
-              {pkg.stages.join('، ')}
+              {pkg.stages.join("، ")}
             </span>
           )}
           {pkg.grades?.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
-              {t('teacher.gradePrefix')} {[...pkg.grades].sort((a, b) => a - b).join('، ')}
+              {t("teacher.gradePrefix")}{" "}
+              {[...pkg.grades].sort((a, b) => a - b).join("، ")}
             </span>
           )}
         </div>
@@ -389,10 +535,13 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
         <div className="mt-3">
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white/90">
             <CalendarDays size={15} />
-            {enrolled}/{capacity} {t('teacher.seatsReservedSuffix')}
+            {enrolled}/{capacity} {t("teacher.seatsReservedSuffix")}
           </span>
           <div className="relative mt-1.5 h-[7px] w-full overflow-hidden rounded-full bg-white/20">
-            <div className="absolute right-0 top-0 h-full rounded-full bg-white" style={{ width: `${reservedPct}%` }} />
+            <div
+              className="absolute right-0 top-0 h-full rounded-full bg-white"
+              style={{ width: `${reservedPct}%` }}
+            />
           </div>
         </div>
       )}
@@ -400,7 +549,10 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
       {pkg.curricula?.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {pkg.curricula.map((c) => (
-            <span key={c} className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/85">
+            <span
+              key={c}
+              className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/85"
+            >
               {c}
             </span>
           ))}
@@ -412,27 +564,31 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
         {isTrial ? (
           <span className="inline-flex items-center gap-2 text-2xl font-bold leading-none text-white">
             <Gift size={22} />
-            {t('teacher.freePackage')}
+            {t("teacher.freePackage")}
+          </span>
+        ) : isFlexible && pkg.sessionPrice != null ? (
+          // الحرة: سعر الجلسة هو الأساس (الطالب يختار العدد)، والحد الأدنى "يبدأ من" تحته
+          <span className="flex flex-col gap-1.5">
+            <span className="inline-flex items-baseline gap-1.5 text-white">
+              <span dir="ltr" className="text-2xl font-bold leading-none">
+                {priceLabel(pkg.sessionPrice, currency)}
+              </span>
+              <span className="text-sm font-medium text-white/80">
+                {t("teacher.perSession")}
+              </span>
+            </span>
+            <span className="w-fit rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/90 ring-1 ring-white/25">
+              {t("teacher.startsFrom")}{" "}
+              <span dir="ltr">{priceLabel(pkg.price, currency)}</span>
+            </span>
           </span>
         ) : (
-          isFlexible && pkg.sessionPrice != null ? (
-            // الحرة: سعر الجلسة هو الأساس (الطالب يختار العدد)، والحد الأدنى "يبدأ من" تحته
-            <span className="flex flex-col gap-1.5">
-              <span className="inline-flex items-baseline gap-1.5 text-white">
-                <span dir="ltr" className="text-2xl font-bold leading-none">
-                  {priceLabel(pkg.sessionPrice, currency)}
-                </span>
-                <span className="text-sm font-medium text-white/80">{t('teacher.perSession')}</span>
-              </span>
-              <span className="w-fit rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/90 ring-1 ring-white/25">
-                {t('teacher.startsFrom')} <span dir="ltr">{priceLabel(pkg.price, currency)}</span>
-              </span>
-            </span>
-          ) : (
-            <span dir="ltr" className="text-2xl font-bold leading-none text-white">
-              {priceLabel(pkg.price, currency)}
-            </span>
-          )
+          <span
+            dir="ltr"
+            className="text-2xl font-bold leading-none text-white"
+          >
+            {priceLabel(pkg.price, currency)}
+          </span>
         )}
 
         <div className="flex gap-2">
@@ -445,14 +601,18 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
             >
               {t(STATE_CTA[state])}
             </button>
-          ) : state === 'rightUsed' ? (
+          ) : state === "rightUsed" ? (
             <button
               type="button"
               disabled
               className="flex flex-1 cursor-not-allowed items-center justify-center gap-1.5 rounded-2xl bg-white/70 px-2 py-3 text-xs font-semibold text-[#1E1E1E]"
             >
               <Ban size={14} />
-              {t(pkg.trialUsed ? 'teacher.myBooking.trialUsed' : 'teacher.myBooking.campaignRightUsed')}
+              {t(
+                pkg.trialUsed
+                  ? "teacher.myBooking.trialUsed"
+                  : "teacher.myBooking.campaignRightUsed",
+              )}
             </button>
           ) : (
             <button
@@ -461,7 +621,11 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
               className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {selected && <Check size={15} strokeWidth={3} />}
-              {isGroup ? t('teacher.bookSeat') : isTrial ? t('teacher.trialCta') : t('teacher.bookPackage')}
+              {isGroup
+                ? t("teacher.bookSeat")
+                : isTrial
+                  ? t("teacher.trialCta")
+                  : t("teacher.bookPackage")}
             </button>
           )}
           <button
@@ -469,7 +633,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
             onClick={() => onDetails(pkg)}
             className="flex-1 rounded-2xl border border-white/60 py-3 text-sm text-white transition-colors hover:bg-white/10"
           >
-            {t('teacher.viewDetails')}
+            {t("teacher.viewDetails")}
           </button>
         </div>
       </div>
@@ -494,7 +658,9 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
     <div
       style={{ background: TRIAL_GRADIENT }}
       className={`relative flex flex-col items-stretch gap-5 overflow-hidden rounded-2xl px-4 py-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] sm:flex-row sm:items-center sm:justify-between ${
-        selected ? 'ring-4 ring-white/80' : 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]'
+        selected
+          ? "ring-4 ring-white/80"
+          : "ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]"
       }`}
     >
       <Gift
@@ -508,21 +674,25 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#FCD34D] px-3 py-1.5 text-xs font-bold text-[#78350F] shadow-md">
             <Sparkles size={13} />
-            {t('teacher.trialRibbon')}
+            {t("teacher.trialRibbon")}
           </span>
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#34C759]">
             <Gift size={13} />
-            {t('teacher.trialBadge')}
+            {t("teacher.trialBadge")}
           </span>
           {badge && (
-            <span className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}>
+            <span
+              className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}
+            >
               <badge.icon size={13} />
               {t(badge.key)}
             </span>
           )}
         </div>
         <h4 className="text-xl font-bold text-white">{pkg.title}</h4>
-        <p className="text-sm font-medium text-white/85">{t('teacher.trialTagline')}</p>
+        <p className="text-sm font-medium text-white/85">
+          {t("teacher.trialTagline")}
+        </p>
         {detail && (
           <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#1E1E1E]">
             <Clock size={13} />
@@ -534,7 +704,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
       <div className="relative z-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:min-w-[260px]">
         <span className="inline-flex items-center justify-center gap-2 text-2xl font-bold leading-none text-white">
           <Gift size={22} />
-          {t('teacher.freePackage')}
+          {t("teacher.freePackage")}
         </span>
         <div className="flex gap-2">
           {badge ? (
@@ -545,14 +715,14 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
             >
               {t(STATE_CTA[state])}
             </button>
-          ) : state === 'rightUsed' ? (
+          ) : state === "rightUsed" ? (
             <button
               type="button"
               disabled
               className="flex flex-1 cursor-not-allowed items-center justify-center gap-1.5 rounded-2xl bg-white/70 px-2 py-3 text-xs font-semibold text-[#1E1E1E]"
             >
               <Ban size={14} />
-              {t('teacher.myBooking.trialUsed')}
+              {t("teacher.myBooking.trialUsed")}
             </button>
           ) : (
             <button
@@ -561,7 +731,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
               className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90"
             >
               {selected && <Check size={15} strokeWidth={3} />}
-              {t('teacher.trialCta')}
+              {t("teacher.trialCta")}
             </button>
           )}
           <button
@@ -569,7 +739,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
             onClick={() => onDetails(pkg)}
             className="flex-1 rounded-2xl border border-white/60 py-3 text-sm text-white transition-colors hover:bg-white/10"
           >
-            {t('teacher.viewDetails')}
+            {t("teacher.viewDetails")}
           </button>
         </div>
       </div>
@@ -592,25 +762,35 @@ function FlexibleChatPrompt({ teacherId }) {
   const { isAuthenticated, user } = useAuth();
   const start = useStartConversation();
   // الزر ظاهر للجميع — المحادثة للطلاب فقط، فالمعلم والأدمن يرونه معطّلاً مع سبب ذلك
-  const canChat = !!teacherId && (!isAuthenticated || user?.role === 'student');
+  const canChat = !!teacherId && (!isAuthenticated || user?.role === "student");
 
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-white/15 px-4 py-3 ring-1 ring-white/25 sm:flex-row sm:items-center sm:justify-between">
       <span className="flex flex-1 items-center gap-2 text-start text-sm font-medium leading-relaxed text-white">
         <MessageCircle size={16} className="shrink-0" />
-        {t('teacher.flexibleChatHint')}
+        {t("teacher.flexibleChatHint")}
       </span>
       <button
         type="button"
         disabled={!canChat || start.isPending}
-        title={canChat ? undefined : t('teacher.chatStudentsOnly')}
-        onClick={() => (isAuthenticated ? start.mutate({ teacherId }) : navigate('/login', { state: { from: location } }))}
+        title={canChat ? undefined : t("teacher.chatStudentsOnly")}
+        onClick={() =>
+          isAuthenticated
+            ? start.mutate({ teacherId })
+            : navigate("/login", { state: { from: location } })
+        }
         className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#6D28D9] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {start.isPending ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />}
-        {t('booking.contactTeacher')}
+        {start.isPending ? (
+          <Loader2 size={15} className="animate-spin" />
+        ) : (
+          <MessageCircle size={15} />
+        )}
+        {t("booking.contactTeacher")}
       </button>
-      {start.isError && <span className="text-xs text-white">{start.error?.message}</span>}
+      {start.isError && (
+        <span className="text-xs text-white">{start.error?.message}</span>
+      )}
     </div>
   );
 }
@@ -628,7 +808,9 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
     <div
       style={{ background: FLEXIBLE_GRADIENT }}
       className={`relative flex flex-col gap-5 overflow-hidden rounded-2xl px-4 py-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] ${
-        selected ? 'ring-4 ring-white/80' : 'ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]'
+        selected
+          ? "ring-4 ring-white/80"
+          : "ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]"
       }`}
     >
       <SlidersHorizontal
@@ -644,22 +826,30 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#6D28D9] shadow-md">
               <Sparkles size={13} />
-              {t('teacher.flexibleRibbon')}
+              {t("teacher.flexibleRibbon")}
             </span>
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30">
               <SlidersHorizontal size={13} />
-              {t('teacher.flexibleBadge')}
+              {t("teacher.flexibleBadge")}
             </span>
             {badge && (
-              <span className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}>
+              <span
+                className={`inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-md ${badge.color}`}
+              >
                 <badge.icon size={13} />
                 {t(badge.key)}
               </span>
             )}
           </div>
           <h4 className="text-xl font-bold text-white">{pkg.title}</h4>
-          {pkg.subject && <p className="-mt-1 text-sm font-medium text-white/75">{pkg.subject}</p>}
-          <p className="text-sm font-medium text-white/85">{t('teacher.flexibleTagline')}</p>
+          {pkg.subject && (
+            <p className="-mt-1 text-sm font-medium text-white/75">
+              {pkg.subject}
+            </p>
+          )}
+          <p className="text-sm font-medium text-white/85">
+            {t("teacher.flexibleTagline")}
+          </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/90">
             <span className="inline-flex items-center gap-1.5">
               <Layers size={15} />
@@ -668,12 +858,13 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
             {pkg.stages?.length > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <GraduationCap size={15} />
-                {pkg.stages.join('، ')}
+                {pkg.stages.join("، ")}
               </span>
             )}
             {pkg.grades?.length > 0 && (
               <span>
-                {t('teacher.gradePrefix')} {[...pkg.grades].sort((a, b) => a - b).join('، ')}
+                {t("teacher.gradePrefix")}{" "}
+                {[...pkg.grades].sort((a, b) => a - b).join("، ")}
               </span>
             )}
           </div>
@@ -691,10 +882,15 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
               <span dir="ltr" className="text-2xl font-bold leading-none">
                 {priceLabel(pkg.sessionPrice ?? pkg.price, currency)}
               </span>
-              {pkg.sessionPrice != null && <span className="text-sm font-medium text-white/80">{t('teacher.perSession')}</span>}
+              {pkg.sessionPrice != null && (
+                <span className="text-sm font-medium text-white/80">
+                  {t("teacher.perSession")}
+                </span>
+              )}
             </span>
             <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/90 ring-1 ring-white/25">
-              {t('teacher.startsFrom')} <span dir="ltr">{priceLabel(pkg.price, currency)}</span>
+              {t("teacher.startsFrom")}{" "}
+              <span dir="ltr">{priceLabel(pkg.price, currency)}</span>
             </span>
           </div>
           <div className="flex gap-2">
@@ -713,7 +909,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90"
               >
                 {selected && <Check size={15} strokeWidth={3} />}
-                {t('teacher.bookPackage')}
+                {t("teacher.bookPackage")}
               </button>
             )}
             <button
@@ -721,7 +917,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
               onClick={() => onDetails(pkg)}
               className="flex-1 rounded-2xl border border-white/60 py-3 text-sm text-white transition-colors hover:bg-white/10"
             >
-              {t('teacher.viewDetails')}
+              {t("teacher.viewDetails")}
             </button>
           </div>
         </div>
@@ -769,7 +965,7 @@ function PackageSlider({ items, renderItem }) {
   const [activeIndex, setActiveIndex] = useState(0);
   // items مصفوفة جديدة بكل رندر (filter/slice) — الاعتماد عليها مباشرة بالـ effect كان يعيد ضبط
   // activeIndex لـ0 ويبني Observer جديد بكل تحديث (حتى الناتج عن سحب المستخدم نفسه)، فتتجمد النقاط
-  const itemsKey = items.map((it) => it.id).join(',');
+  const itemsKey = items.map((it) => it.id).join(",");
 
   useEffect(() => {
     setActiveIndex(0);
@@ -794,14 +990,24 @@ function PackageSlider({ items, renderItem }) {
   if (items.length === 0) return null;
 
   const scrollToIndex = (idx) => {
-    scrollRef.current?.children[idx]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+    scrollRef.current?.children[idx]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "start",
+      block: "nearest",
+    });
   };
 
   return (
     <div className="flex flex-col gap-3">
-      <div ref={scrollRef} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+      <div
+        ref={scrollRef}
+        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1"
+      >
         {items.map((item, i) => (
-          <div key={item.id} className="grid w-[92%] shrink-0 snap-start sm:w-full">
+          <div
+            key={item.id}
+            className="grid w-[92%] shrink-0 snap-start sm:w-full"
+          >
             {renderItem(item, i)}
           </div>
         ))}
@@ -815,7 +1021,7 @@ function PackageSlider({ items, renderItem }) {
               type="button"
               aria-label={String(i + 1)}
               onClick={() => scrollToIndex(i)}
-              className={`h-2 rounded-full transition-all ${i === activeIndex ? 'w-5 bg-primary' : 'w-2 bg-line/70'}`}
+              className={`h-2 rounded-full transition-all ${i === activeIndex ? "w-5 bg-primary" : "w-2 bg-line/70"}`}
             />
           ))}
         </div>
@@ -827,26 +1033,44 @@ function PackageSlider({ items, renderItem }) {
 /* ───────────────────────────── Section ───────────────────────────── */
 
 /** teacherId: slug المعلم لروابط صفحاته، chatTeacherId: معرّفه الرقمي لبدء محادثة معه */
-export function PackagesSection({ packages, isLoading, isError, refetch, selectedPackageId, onSelect, teacherId, chatTeacherId, showAll = false }) {
+export function PackagesSection({
+  packages,
+  isLoading,
+  isError,
+  refetch,
+  selectedPackageId,
+  onSelect,
+  teacherId,
+  chatTeacherId,
+  showAll = false,
+}) {
   const t = useT();
   const navigate = useNavigate();
   const [detailsPkg, setDetailsPkg] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeTag, setActiveTag] = useState(null);
   const [expanded, setExpanded] = useState(false);
-  const [freeFlexTab, setFreeFlexTab] = useState('trial');
+  const [freeFlexTab, setFreeFlexTab] = useState("trial");
   const regularScrollRef = useRef(null);
   const [regularActiveIndex, setRegularActiveIndex] = useState(0);
 
   const trialPackages = (packages ?? []).filter((p) => p.isTrial);
   // الحرة بانر عريض بعد المجانية — خارج شبكة الباقات العادية وبحثها
-  const flexiblePackages = (packages ?? []).filter((p) => !p.isTrial && p.isFlexible);
+  const flexiblePackages = (packages ?? []).filter(
+    (p) => !p.isTrial && p.isFlexible,
+  );
   const hasTrial = trialPackages.length > 0;
   const hasFlexible = flexiblePackages.length > 0;
   const showFreeFlexTabs = hasTrial && hasFlexible;
-  const activeFreeFlexTab = showFreeFlexTabs ? freeFlexTab : hasTrial ? 'trial' : 'flexible';
-  const regularPackages = (packages ?? []).filter((p) => !p.isTrial && !p.isFlexible);
-
+  const activeFreeFlexTab = showFreeFlexTabs
+    ? freeFlexTab
+    : hasTrial
+      ? "trial"
+      : "flexible";
+  const regularPackages = (packages ?? []).filter(
+    (p) => !p.isTrial && !p.isFlexible,
+  );
+  const subjectGradientMap = buildSubjectGradientMap(regularPackages);
   // عروض الحملة أولاً — بلا أثر على ترتيب الباقات العادية بينها
   const rank = (p) => (p.isCampaign ? 1 : 0);
   const sortedPackages = [...regularPackages].sort((a, b) => rank(b) - rank(a));
@@ -865,7 +1089,10 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
       pkg.subject?.toLowerCase().includes(normalizedQuery);
     return matchesTag && matchesQuery;
   });
-  const visiblePackages = showAll || expanded ? filteredPackages : filteredPackages.slice(0, PACKAGES_PAGE_SIZE);
+  const visiblePackages =
+    showAll || expanded
+      ? filteredPackages
+      : filteredPackages.slice(0, PACKAGES_PAGE_SIZE);
   const showViewAllTag = !showAll && Boolean(teacherId);
 
   const selectTag = (tag) => {
@@ -876,7 +1103,7 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
   // نقاط ترقيم السحب الأفقي بالموبايل فقط (sm+ شبكة أعمدة لا سلايدر) — تتبع البطاقة الظاهرة فعلياً.
   // visiblePackages مصفوفة جديدة بكل رندر (slice) — اعتماد الـ effect عليها مباشرة كان يعيد ضبط
   // المؤشر لـ0 ويبني Observer جديد بكل تحديث (حتى الناتج عن سحب المستخدم نفسه)، فتتجمد النقاط.
-  const visiblePackagesKey = visiblePackages.map((p) => p.id).join(',');
+  const visiblePackagesKey = visiblePackages.map((p) => p.id).join(",");
   useEffect(() => {
     setRegularActiveIndex(0);
     const root = regularScrollRef.current;
@@ -902,8 +1129,12 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
   return (
     <div className="mt-8">
       <div className="mb-3 text-start">
-        <h3 className="text-lg font-bold text-[#1E1E1E]">{t('teacher.packages')}</h3>
-        <p className="mt-1 text-sm text-ink-soft">{t('teacher.packagesSubtitle')}</p>
+        <h3 className="text-lg font-bold text-[#1E1E1E]">
+          {t("teacher.packages")}
+        </h3>
+        <p className="mt-1 text-sm text-ink-soft">
+          {t("teacher.packagesSubtitle")}
+        </p>
       </div>
 
       {isError ? (
@@ -922,30 +1153,39 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                 <div className="mx-auto flex w-fit items-center gap-1 rounded-pill bg-canvas p-1">
                   <button
                     type="button"
-                    onClick={() => setFreeFlexTab('trial')}
+                    onClick={() => setFreeFlexTab("trial")}
                     className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
-                      activeFreeFlexTab === 'trial' ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'
+                      activeFreeFlexTab === "trial"
+                        ? "bg-white text-ink shadow-sm"
+                        : "text-ink-soft"
                     }`}
                   >
-                    {t('teacher.freePackagesTab')}
+                    {t("teacher.freePackagesTab")}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFreeFlexTab('flexible')}
+                    onClick={() => setFreeFlexTab("flexible")}
                     className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
-                      activeFreeFlexTab === 'flexible' ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'
+                      activeFreeFlexTab === "flexible"
+                        ? "bg-white text-ink shadow-sm"
+                        : "text-ink-soft"
                     }`}
                   >
-                    {t('teacher.flexiblePackagesTab')}
+                    {t("teacher.flexiblePackagesTab")}
                   </button>
                 </div>
               )}
 
-              {activeFreeFlexTab === 'trial' ? (
+              {activeFreeFlexTab === "trial" ? (
                 <PackageSlider
                   items={trialPackages}
                   renderItem={(pkg) => (
-                    <TrialBanner pkg={pkg} selected={pkg.id === selectedPackageId} onSelect={onSelect} onDetails={setDetailsPkg} />
+                    <TrialBanner
+                      pkg={pkg}
+                      selected={pkg.id === selectedPackageId}
+                      onSelect={onSelect}
+                      onDetails={setDetailsPkg}
+                    />
                   )}
                 />
               ) : (
@@ -969,7 +1209,10 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
             <>
               <div className="flex flex-col gap-3">
                 <div className="relative">
-                  <Search size={18} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-soft" />
+                  <Search
+                    size={18}
+                    className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-soft"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
@@ -977,7 +1220,7 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                       setSearchQuery(e.target.value);
                       setExpanded(false);
                     }}
-                    placeholder={t('teacher.packagesSearchPlaceholder')}
+                    placeholder={t("teacher.packagesSearchPlaceholder")}
                     className="w-full rounded-btn border border-line bg-white py-2.5 pe-10 ps-4 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
@@ -987,11 +1230,13 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                     {showViewAllTag && (
                       <button
                         type="button"
-                        onClick={() => navigate(`/teacher/${teacherId}/packages`)}
+                        onClick={() =>
+                          navigate(`/teacher/${teacherId}/packages`)
+                        }
                         className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-primary px-4 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
                       >
                         <ArrowRight size={14} />
-                        {t('teacher.packagesViewAll')}
+                        {t("teacher.packagesViewAll")}
                       </button>
                     )}
                     {filterTags.map((tag) => (
@@ -1001,8 +1246,8 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                         onClick={() => selectTag(tag)}
                         className={`shrink-0 rounded-pill px-4 py-1.5 text-xs font-bold transition-colors ${
                           activeTag === tag
-                            ? 'bg-primary text-white'
-                            : 'border border-line bg-white text-ink-soft hover:bg-canvas'
+                            ? "bg-primary text-white"
+                            : "border border-line bg-white text-ink-soft hover:bg-canvas"
                         }`}
                       >
                         {tag}
@@ -1013,7 +1258,7 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
               </div>
 
               {filteredPackages.length === 0 ? (
-                <EmptyState title={t('teacher.packagesNoMatch')} />
+                <EmptyState title={t("teacher.packagesNoMatch")} />
               ) : (
                 <>
                   <div
@@ -1021,10 +1266,14 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                     className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-3"
                   >
                     {visiblePackages.map((pkg, i) => (
-                      <div key={pkg.id} className="grid w-[90%] shrink-0 snap-start sm:w-auto">
+                      <div
+                        key={pkg.id}
+                        className="grid w-[90%] shrink-0 snap-start sm:w-auto"
+                      >
                         <PackageCard
                           pkg={pkg}
                           index={i}
+                          subjectGradientMap={subjectGradientMap}
                           selected={pkg.id === selectedPackageId}
                           onSelect={onSelect}
                           onDetails={setDetailsPkg}
@@ -1041,24 +1290,32 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                           type="button"
                           aria-label={String(i + 1)}
                           onClick={() =>
-                            regularScrollRef.current?.children[i]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+                            regularScrollRef.current?.children[
+                              i
+                            ]?.scrollIntoView({
+                              behavior: "smooth",
+                              inline: "start",
+                              block: "nearest",
+                            })
                           }
-                          className={`h-2 rounded-full transition-all ${i === regularActiveIndex ? 'w-5 bg-primary' : 'w-2 bg-line/70'}`}
+                          className={`h-2 rounded-full transition-all ${i === regularActiveIndex ? "w-5 bg-primary" : "w-2 bg-line/70"}`}
                         />
                       ))}
                     </div>
                   )}
 
-                  {!showAll && !expanded && filteredPackages.length > PACKAGES_PAGE_SIZE && (
-                    <button
-                      type="button"
-                      onClick={() => setExpanded(true)}
-                      className="mx-auto inline-flex items-center gap-2 rounded-2xl border border-line bg-white px-6 py-3 text-sm font-bold text-ink transition-colors hover:bg-canvas"
-                    >
-                      {t('teacher.packagesViewAll')}
-                      <ArrowRight size={16} className="arrow-nudge" />
-                    </button>
-                  )}
+                  {!showAll &&
+                    !expanded &&
+                    filteredPackages.length > PACKAGES_PAGE_SIZE && (
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(true)}
+                        className="mx-auto inline-flex items-center gap-2 rounded-2xl border border-line bg-white px-6 py-3 text-sm font-bold text-ink transition-colors hover:bg-canvas"
+                      >
+                        {t("teacher.packagesViewAll")}
+                        <ArrowRight size={16} className="arrow-nudge" />
+                      </button>
+                    )}
                 </>
               )}
             </>
@@ -1066,7 +1323,10 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
         </div>
       )}
 
-      <PackageDetailsDrawer pkg={detailsPkg} onClose={() => setDetailsPkg(null)} />
+      <PackageDetailsDrawer
+        pkg={detailsPkg}
+        onClose={() => setDetailsPkg(null)}
+      />
     </div>
   );
 }

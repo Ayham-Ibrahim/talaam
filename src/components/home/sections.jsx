@@ -163,7 +163,10 @@ export function EducationTypes() {
                     style={{ color: style.to }}
                   >
                     {t("home.educationTypesCta")}
-                    <ArrowLeft size={14} className="transition-transform duration-300 group-hover:-translate-x-1" />
+                    <ArrowLeft
+                      size={14}
+                      className="transition-transform duration-300 group-hover:-translate-x-1"
+                    />
                   </span>
                 </div>
               </AnimatedCard>
@@ -314,7 +317,9 @@ export function FeaturedTeachers() {
 
   // Defensive de-dupe by id — cheap, harmless if the API never sends
   // duplicates, and a real safeguard if it ever does.
-  const teachers = isLoading ? [] : Array.from(new Map((data ?? []).map((tc) => [tc.id, tc])).values());
+  const teachers = isLoading
+    ? []
+    : Array.from(new Map((data ?? []).map((tc) => [tc.id, tc])).values());
 
   return (
     <section className="container-app mt-14">
@@ -335,12 +340,18 @@ export function FeaturedTeachers() {
         <div className="-mx-4 flex gap-6 overflow-x-auto px-4 pb-2 no-scrollbar snap-x snap-mandatory sm:mx-0 sm:px-0">
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="w-[320px] shrink-0 snap-start sm:w-[340px]">
+                <div
+                  key={i}
+                  className="w-[320px] shrink-0 snap-start sm:w-[340px]"
+                >
                   <TeacherCardSkeleton />
                 </div>
               ))
             : teachers.map((teacher) => (
-                <div key={teacher.id} className="w-[320px] shrink-0 snap-start sm:w-[340px]">
+                <div
+                  key={teacher.id}
+                  className="w-[320px] shrink-0 snap-start sm:w-[340px]"
+                >
                   <TeacherCard teacher={teacher} />
                 </div>
               ))}
@@ -357,46 +368,6 @@ export function FeaturedTeachers() {
           </button>
         </div>
       )}
-    </section>
-  );
-}
-
-/* ---------- Curricula Explore ---------- */
-export function CurriculaExploreSection() {
-  const t = useT();
-  const navigate = useNavigate();
-
-  const { data: filters } = useFilters();
-  const curricula = filters?.curricula ?? [];
-
-  if (!curricula.length) return null;
-
-  return (
-    <section className="container-app mt-14">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-ink">{t("home.curriculaExploreTitle")}</h2>
-        <p className="mt-1 text-sm text-ink-soft">{t("home.curriculaExploreSubtitle")}</p>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => navigate("/search")}
-          className="rounded-pill border border-line bg-white px-6 py-3 text-lg font-bold text-ink-soft transition-colors hover:bg-canvas"
-        >
-          {t("home.curriculaExploreAll")}
-        </button>
-        {curricula.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            onClick={() => navigate(`/search?curriculum=${c.value}`)}
-            className="rounded-pill border border-line bg-white px-6 py-3 text-lg font-bold text-ink-soft transition-colors hover:border-primary hover:bg-primary hover:text-white"
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
     </section>
   );
 }
@@ -866,11 +837,19 @@ export function HowItWorks() {
 }
 
 /* ---------- Testimonials ---------- */
+
 export function Testimonials() {
   const t = useT();
-  // آراء حقيقية لطلاب حقيقيين (بأسمائهم وصورهم ونتائجهم الفعلية) — كانت سابقاً
-  // نفس الرأي الوهمي الواحد مكرَّراً ثلاث مرات بمعرّف مختلف فقط.
-  const testimonials = t("home.testimonials").map((item, i) => ({ id: i, rating: 4.9, ...item }));
+  const [showAll, setShowAll] = useState(false);
+
+  const ratings = [4.8, 4.5, 5, 5, 4.5, 4.9];
+
+  const testimonials = t("home.testimonials").map((item, i) => ({
+    id: i,
+    rating: ratings[i] ?? 5,
+    ...item,
+  }));
+
   const gridRef = useStaggerReveal({
     selector: ".testimonial-card",
     start: "top 80%",
@@ -895,29 +874,38 @@ export function Testimonials() {
       >
         {t("home.testimonialsTitle")}
       </SplitWords>
+
       <div
         ref={gridRef}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch"
       >
-        {testimonials.map((item) => (
+        {testimonials.map((item, i) => (
           <motion.div
             key={item.id}
-            className="testimonial-card"
+            className={`testimonial-card h-full ${
+              i >= 3 && !showAll ? "hidden sm:block" : ""
+            }`}
             whileHover={{
               y: -6,
-              transition: { type: "spring", stiffness: 300, damping: 22 },
+              transition: {
+                type: "spring",
+                stiffness: 300,
+                damping: 22,
+              },
             }}
           >
-            <Card className="p-6">
-              {/* was text-accent-purple/30 — swapped to stay off the "purple" anti-pattern list */}
+            <Card className="p-6 h-full flex flex-col">
               <div className="flex items-start justify-between mb-4">
                 <Quote className="text-primary/25" size={28} />
               </div>
-              <p className="text-sm text-ink-soft leading-relaxed mb-5">
+
+              <p className="text-sm text-ink-soft leading-relaxed mb-5 flex-1">
                 {item.text}
               </p>
-              <div className="flex items-center justify-between">
+
+              <div className="flex items-center justify-between mt-auto pt-3">
                 <StarRating value={item.rating} size={13} />
+
                 <div className="flex items-center gap-3">
                   <div className="text-start">
                     <div className="text-sm font-semibold text-ink">
@@ -925,13 +913,29 @@ export function Testimonials() {
                     </div>
                     <div className="text-xs text-ink-soft">{item.role}</div>
                   </div>
-                  <Avatar name={item.name} src={item.avatar} size="sm" />
                 </div>
               </div>
             </Card>
           </motion.div>
         ))}
       </div>
+
+      {/* Mobile: Load More */}
+      {testimonials.length > 3 && (
+        <div className="flex justify-center mt-8 sm:hidden">
+          {showAll ? (
+            <></>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              className="px-8 py-3 rounded-xl bg-primary text-white font-semibold text-sm hover:opacity-90 transition-opacity"
+            >
+              المزيد من المراجعات
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

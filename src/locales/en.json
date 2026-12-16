@@ -291,22 +291,37 @@
     "tapHint": "Tap to see details",
     "testimonials": [
       {
-        "name": "Mohammed Ali Al Hinai",
+        "name": "Mohammed Al Hani",
         "role": "Grade 12 Student",
-        "avatar": "/testimonials/1.jpg",
-        "text": "Thanks to my teacher on Ta'alam, I improved a lot in Islamic Studies and Arabic — I scored 90.52 in Islamic Studies and 89.51 in Arabic."
+        "text": "The teachers at Taalam Platform are very supportive and patient. They always make sure students understand the lessons through simple and clear explanations. Thank you for your efforts and dedication!"
       },
       {
-        "name": "Zeina Hisham Awad",
-        "role": "Grade 7 Student",
-        "avatar": "/testimonials/2.jpg",
-        "text": "My teacher on Ta'alam helped me a lot in Math and Ministerial English, and I got an A grade thanks to her great teaching."
+        "name": "Zeina  Awwad",
+        "role": "Grade 9 Student",
+        "text": "Honestly, it has been a wonderful experience with Taalam Platform. The explanations are clear and excellent, and the teachers are very cooperative and punctual. Their encouraging and motivating approach makes students enjoy learning and benefit even more."
       },
       {
-        "name": "Omar Husni Al Shihabi",
-        "role": "Grade 8 Student",
-        "avatar": "/testimonials/3.jpg",
-        "text": "I used to struggle with Math, but with my teacher on Ta'alam I improved and got an A grade."
+        "name": "Omar Sarmad",
+        "role": "Parent of Grade 12 and Grade 7 Students",
+        "text": "My children, who are in Grade 12 and Grade 7, have benefited greatly from the lessons. The teachers are very supportive and genuinely care about making sure students understand the material. Thank you for all your hard work and dedication!"
+      },
+      {
+        "name": "Maryam Al Kaabi",
+        "role": "Parent",
+        "avatar": "/testimonials/4.jpg",
+        "text": "Taalam is a great learning platform. Everything is well-organized and easy to use. It is clear that the platform cares about students and provides a convenient learning experience."
+      },
+      {
+        "name": "Ahmed Al Mansoori",
+        "role": "Parent",
+        "avatar": "/testimonials/5.jpg",
+        "text": "What makes Taalam stand out is its focus on students and commitment to providing quality educational services. The experience is smooth and convenient. Many thanks to the entire team!"
+      },
+      {
+        "name": "Fatima Al Mazrouei",
+        "role": "Parent",
+        "avatar": "/testimonials/6.jpg",
+        "text": "Taalam offers a great online learning experience. Everything is clear and well-organized, making it easier for parents and students to find lessons and connect with teachers."
       }
     ]
   },

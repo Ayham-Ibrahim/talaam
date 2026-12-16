@@ -1,17 +1,16 @@
-import { PageContainer } from '@/components/layout/PageContainer';
-import { Seo } from '@/components/seo/Seo';
-import { Hero } from '@/components/home/Hero';
-import { EcosystemSection } from '@/motion/ambient/AmbientEnvironment';
+import { PageContainer } from "@/components/layout/PageContainer";
+import { Seo } from "@/components/seo/Seo";
+import { Hero } from "@/components/home/Hero";
+import { EcosystemSection } from "@/motion/ambient/AmbientEnvironment";
 import {
   EducationTypes,
   FeaturedTeachers,
-  CurriculaExploreSection,
   StatsBand,
   WhyChooseUs,
   HowItWorks,
   Testimonials,
   CTASection,
-} from '@/components/home/sections';
+} from "@/components/home/sections";
 
 export function HomePage() {
   return (
@@ -26,13 +25,12 @@ export function HomePage() {
         <Hero />
         <EducationTypes />
       </EcosystemSection>
-      
+
       <EcosystemSection id="teachers">
         <FeaturedTeachers />
-        <CurriculaExploreSection />
         <StatsBand />
       </EcosystemSection>
-      
+
       <EcosystemSection id="content">
         <WhyChooseUs />
         <HowItWorks />
