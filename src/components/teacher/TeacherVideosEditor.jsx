@@ -25,7 +25,6 @@ export function TeacherVideosEditor({
   addVideoError = null,
   onRemoveVideo,
   removingVideoId = null,
-  maxVideos = 6,
 }) {
   const t = useT();
   const [introInput, setIntroInput] = useState(introYoutubeId ?? '');
@@ -33,7 +32,7 @@ export function TeacherVideosEditor({
   const [newTitle, setNewTitle] = useState('');
   const [preview, setPreview] = useState(null);
 
-  const canAddMore = videos.length < maxVideos;
+  const canAddMore = true;
 
   const handleAdd = () => {
     if (!newUrl.trim() || !onAddVideo) return;
@@ -86,7 +85,7 @@ export function TeacherVideosEditor({
 
       <div>
         <span className="text-sm font-semibold text-ink">
-          {t('teacherVideos.videosLabel')} ({videos.length}/{maxVideos})
+          {t('teacherVideos.videosLabel')} ({videos.length})
         </span>
 
         <ul className="mt-2 flex flex-col gap-2">

@@ -80,7 +80,7 @@ function ThankYouCard({ teacher, message }) {
       </div>
 
       {/* Decorative illustration — half the section's width, full PNG visible */}
-      <div className="pointer-events-none w-1/2 shrink-0 sm:w-1/2">
+      <div className="pointer-events-none w-full shrink-0 sm:w-1/2">
         <img
           src="/laptop-illustration.png"
           alt=""

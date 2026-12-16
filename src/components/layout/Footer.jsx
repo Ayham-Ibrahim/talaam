@@ -67,7 +67,7 @@ export function Footer() {
   return (
     <footer className="bg-surface border-t border-line mt-16">
       <div className="container-app py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
           <div>
             <Logo className="mb-4 " />

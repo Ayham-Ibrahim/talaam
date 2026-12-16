@@ -1,0 +1,360 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Star,
+  MapPin,
+  BadgeCheck,
+  Share2,
+  CalendarCheck,
+  Layers,
+  GraduationCap,
+  BookOpen,
+  Medal,
+  Languages as LanguagesIcon,
+  Award,
+  ClipboardList,
+} from "lucide-react";
+import { FavoriteButton } from "@/components/ui";
+import { useT } from "@/hooks/useT";
+import { useProfileT } from "@/hooks/useProfileT";
+import { formatNumber } from "@/lib/formatters";
+import { ReviewFormModal } from "@/components/dashboard/ReviewFormModal";
+import { StartChatButton } from "@/components/chat/StartChatButton";
+
+const fmt = (n) => (n == null ? null : Number(n).toLocaleString("en-US"));
+
+/**
+ * بطاقة "معلومات المعلم" — دمج كامل: صورة المعلم + اسمه + شارة التوثيق + أزرار
+ * التفاعل (مراسلة/تقييم/مشاركة/مفضلة) اللي كانت سابقاً برأس صفحة منفصل
+ * (TeacherProfileHeader، صار غير مستخدَم)، بالإضافة لسعر/تقييم/موجز المعلومات
+ * (نوع/بلد/لغات/نبذة) ومواضيع ومناهج التدريس، وصف إحصائيات حقيقية بالأسفل
+ * (خبرة/جلسات مكتملة/نسبة رضا/نوع تدريس/ساعات تدريس/عدد طلاب). صورة المعلم
+ * عاليمين (أول عنصر — يظهر يمين تلقائياً بصفحة RTL).
+ */
+export function TeacherInfoCard({
+  teacher,
+  packages = [],
+  isFavorite,
+  onToggleFavorite,
+  onSubmitReview,
+  isReviewPending = false,
+  reviewError = null,
+}) {
+  const t = useT();
+  const tp = useProfileT(teacher);
+
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [isBioExpanded, setIsBioExpanded] = useState(false);
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !isReviewPending && !reviewError) {
+      setIsReviewOpen(false);
+    }
+    wasPending.current = isReviewPending;
+  }, [isReviewPending, reviewError]);
+
+  // من md فصاعداً (كل الشاشات الكبيرة، بما فيها xl+): الأزرار تنتقل تحت صورة
+  // المعلم، و"نبذة عني" وما بعدها تزيح لتصطف تحت عمود الاسم/المعلومات بدل ما
+  // تمتد من تحت الصورة. على الموبايل فقط يبقى الشكل الأصلي (بعرض كامل).
+  const [isCompactLayout, setIsCompactLayout] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsCompactLayout(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: teacher.name, text: `Check out ${teacher.name}'s teacher profile`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") console.error("Failed to share profile:", error);
+    }
+  };
+
+  const hasInfoRow = teacher.typeLabel || teacher.country || teacher.languages?.length > 0 || teacher.reviewsCount > 0;
+
+  const statBullets = [
+    (teacher.experienceShort || teacher.experienceLabel) && {
+      icon: CalendarCheck,
+      label: tp("teacher.stats.experience"),
+      value: teacher.experienceShort || teacher.experienceLabel,
+    },
+    teacher.completedSessions > 0 && {
+      icon: Layers,
+      label: tp("teacher.stats.completedSessions"),
+      value: `+${fmt(teacher.completedSessions)}`,
+    },
+    teacher.satisfactionRate != null && {
+      icon: GraduationCap,
+      label: tp("teacher.stats.retention"),
+      value: `${teacher.satisfactionRate}%`,
+    },
+    teacher.teachingModeLabel && {
+      icon: BookOpen,
+      label: tp("teacher.stats.teachingType"),
+      value: teacher.teachingModeLabel,
+    },
+  ].filter(Boolean);
+
+  // على الموبايل والميني-آيباد (أقل من md): صف بعرض الشاشة كامل تحت الصورة
+  // مباشرة — أيقونتا المشاركة/المفضلة بعرض ثابت، وزرّا المراسلة/التقييم
+  // يتمددان (flex-1) ليملآ ما تبقى من العرض بالتساوي. من md فصاعداً: الشكل
+  // القديم (pills بتدرّج لوني) اللي كان موجود قبل آخر عملية push.
+  const buttonsRowSimple = (
+    <div className="mt-3 flex items-stretch gap-1.5">
+      <button
+        type="button"
+        onClick={handleShare}
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line/60 text-ink-soft transition-colors hover:border-primary/40 hover:text-primary"
+        aria-label={tp("teacher.shareProfile")}
+        title={tp("teacher.shareProfile")}
+      >
+        <Share2 size={15} />
+      </button>
+      {onToggleFavorite && (
+        <FavoriteButton active={isFavorite} onClick={onToggleFavorite} className="!h-10 !w-10 shrink-0 border border-line/60" />
+      )}
+      <StartChatButton teacherId={teacher.id} variant="plain" fullWidth compact className="min-w-0 flex-1" />
+      <button
+        type="button"
+        onClick={() => setIsReviewOpen(true)}
+        className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-white px-2 text-[11px] font-bold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+      >
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-amber-500">
+          <Star size={13} className="fill-amber-400 text-amber-500" />
+        </span>
+        <span className="truncate">{tp("teacher.rateTeacher")}</span>
+      </button>
+    </div>
+  );
+
+  const buttonsRowPill = (
+    <div className="mt-3 flex flex-col items-stretch gap-2">
+      <button
+        type="button"
+        onClick={handleShare}
+        aria-label={tp("teacher.shareProfile")}
+        title={tp("teacher.shareProfile")}
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+      >
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Share2 size={15} />
+        </span>
+        <span className="whitespace-nowrap">{tp("teacher.shareProfile")}</span>
+      </button>
+      <StartChatButton teacherId={teacher.id} variant="plain" fullWidth />
+      <button
+        type="button"
+        onClick={() => setIsReviewOpen(true)}
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+      >
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-amber-500">
+          <Star size={15} className="fill-amber-400 text-amber-500" />
+        </span>
+        <span className="whitespace-nowrap">{tp("teacher.rateTeacher")}</span>
+      </button>
+    </div>
+  );
+
+  const buttonsRow = isCompactLayout ? buttonsRowPill : buttonsRowSimple;
+
+  const bodyBelowContent = (
+    <>
+      {teacher.bio && (
+            <div className="mt-3">
+              <p className="text-base font-bold text-[#1E1E1E]">{tp("teacher.bioLabel")}</p>
+              <p
+                className={`mt-1 whitespace-pre-line text-sm text-ink-soft ${isBioExpanded ? "" : "line-clamp-3"}`}
+              >
+                {teacher.bio}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsBioExpanded((v) => !v)}
+                className="mt-1 text-sm font-bold text-primary hover:underline"
+              >
+                {isBioExpanded ? t("teacher.readLess") : t("teacher.readMore")}
+              </button>
+            </div>
+          )}
+
+          {(teacher.subjects?.length > 0 ||
+            teacher.curricula?.length > 0 ||
+            teacher.languages?.length > 0 ||
+            teacher.qualifications?.length > 0 ||
+            teacher.stages?.length > 0 ||
+            teacher.examPrep?.length > 0 ||
+            teacher.teachingMethods?.length > 0) && (
+            <div className="mt-4 flex flex-col gap-2 text-start">
+              {teacher.subjects?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <BookOpen size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{t("teacher.subjects")}: </span>
+                    {teacher.subjects.join("، ")}
+                  </p>
+                </div>
+              )}
+              {teacher.curricula?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <Layers size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{t("teacher.curricula")}: </span>
+                    {teacher.curricula.join("، ")}
+                  </p>
+                </div>
+              )}
+              {teacher.languages?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <LanguagesIcon size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{t("teacher.languagesTaught")}: </span>
+                    {teacher.languages.map((l) => l.label).join("، ")}
+                  </p>
+                </div>
+              )}
+              {teacher.qualifications?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <Medal size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{t("teacher.qualifications")}: </span>
+                    {teacher.qualifications.join("، ")}
+                  </p>
+                </div>
+              )}
+              {teacher.stages?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <GraduationCap size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{t("teacher.stages")}: </span>
+                    {teacher.stages.join("، ")}
+                  </p>
+                </div>
+              )}
+              {teacher.examPrep?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <Award size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{tp("teacher.examPrep")}: </span>
+                    {teacher.examPrep.join("، ")}
+                  </p>
+                </div>
+              )}
+              {teacher.teachingMethods?.length > 0 && (
+                <div className="flex items-start gap-x-2">
+                  <ClipboardList size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
+                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                    <span className="font-bold text-[#1E1E1E]">{tp("teacher.teachingMethods")}: </span>
+                    {teacher.teachingMethods.join("، ")}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {statBullets.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line/60 pt-4 text-sm sm:grid-cols-4">
+              {statBullets.map(({ icon: Icon, label, value }, i) => (
+                <div key={i} className="flex items-center gap-2" style={{ justifyContent: "right" }}>
+                  {Icon && (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Icon size={16} />
+                    </span>
+                  )}
+                  <span className="flex flex-col text-right leading-tight">
+                    <strong className="text-ink">{value}</strong>
+                    <span className="text-xs text-ink-soft">{label}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+    </>
+  );
+
+  return (
+    <div className="mt-6 text-start">
+      <div className="flex items-start gap-3">
+        {/* صورة المعلم + السعر تحتها (+ الأزرار تحتها أيضاً على md/lg فقط) —
+            أول عنصر، تظهر عاليمين بصفحة RTL */}
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          <div className="relative h-16 w-16 sm:h-20 sm:w-20">
+            <div className="h-full w-full overflow-hidden rounded-full ring-2 ring-primary/15">
+              <img
+                src={teacher.avatar || "/teacher.webp"}
+                alt={teacher.name}
+                decoding="async"
+                className="h-full w-full object-cover object-top"
+              />
+            </div>
+            {teacher.isVerified && (
+              <span className="absolute bottom-0 end-0 flex h-6 w-6 items-center justify-center rounded-full bg-white">
+                <BadgeCheck size={22} className="fill-[#2E9E6B] text-white" strokeWidth={2} />
+              </span>
+            )}
+            {isCompactLayout && onToggleFavorite && (
+              <FavoriteButton
+                active={isFavorite}
+                onClick={onToggleFavorite}
+                className="!absolute !-right-3 !-top-3 !h-7 !w-7 !bg-white border border-line/60"
+              />
+            )}
+          </div>
+          {isCompactLayout && buttonsRow}
+        </div>
+
+        {/* الاسم + نوع التعليم/التقييم/الدولة — جنب الصورة عاليسار. على md/lg
+            فقط تنضم "نبذة عني" وما بعدها هون كمان (تحت عمود الاسم/المعلومات
+            بدل ما تمتد من تحت الصورة)، والأزرار تنتقل لعمود الصورة بدلها. */}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold text-ink sm:text-2xl">{teacher.name}</h1>
+
+          {hasInfoRow && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
+              {teacher.typeLabel && (
+                <span className="flex items-center gap-1 font-semibold" style={{ color: "#3B5998" }}>
+                  <GraduationCap size={14} /> {teacher.typeLabel}
+                </span>
+              )}
+              {teacher.reviewsCount > 0 && (
+                <span className="flex items-center gap-1">
+                  <Star size={14} className="fill-amber-400 text-amber-400" />
+                  <span className="font-bold text-ink">{String(teacher.rating).replace(".", ",")}</span>
+                  <span className="text-xs text-ink-soft">({formatNumber(teacher.reviewsCount)})</span>
+                </span>
+              )}
+              {teacher.country && (
+                <span className="flex items-center gap-1 font-semibold" style={{ color: "#3B5998" }}>
+                  <MapPin size={14} /> {teacher.country}
+                </span>
+              )}
+            </div>
+          )}
+
+          {isCompactLayout && <div className="text-start">{bodyBelowContent}</div>}
+        </div>
+      </div>
+
+      {/* بعرض الشاشة كامل تحت صف الصورة/الاسم مباشرة — مو محصورة بعرض عمود الاسم الضيق */}
+      {!isCompactLayout && buttonsRow}
+
+      {!isCompactLayout && <div className="text-start">{bodyBelowContent}</div>}
+
+      {isReviewOpen && (
+        <ReviewFormModal
+          title={tp("teacher.rateTeacher")}
+          isPending={isReviewPending}
+          error={reviewError}
+          onClose={() => setIsReviewOpen(false)}
+          onSubmit={(reviewData) => onSubmitReview?.(reviewData)}
+        />
+      )}
+    </div>
+  );
+}

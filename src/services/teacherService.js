@@ -125,6 +125,7 @@ function mapPublicProfile(raw) {
     studentsCount: raw.stats?.total_students ?? null,
     completedSessions: raw.stats?.completed_sessions ?? null,
     satisfactionRate: raw.stats?.satisfaction_rate ?? null,
+    teachingHours: raw.stats?.teaching_hours ?? null,
     introVideoUrl: raw.intro_video_path,
     introVideoDuration: raw.intro_video_seconds ? formatDuration(raw.intro_video_seconds) : null,
     introYoutubeId: raw.intro_youtube_id ?? null,

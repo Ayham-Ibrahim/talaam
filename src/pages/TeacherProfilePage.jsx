@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Seo } from '@/components/seo/Seo';
 import { teacherJsonLd, faqJsonLd, breadcrumbJsonLd } from '@/lib/seo';
-import { TeacherProfileHeader } from '@/components/teacher/TeacherProfileHeader';
-import { TeacherAboutSection } from '@/components/teacher/TeacherAboutSection';
 import { TeacherCredentialsSection } from '@/components/teacher/TeacherCredentialsSection';
-import { TeacherTeachingScopeSection } from '@/components/teacher/TeacherTeachingScopeSection';
-import { VideosSection } from '@/components/teacher/TeacherInfoSections';
+import { TeacherExperienceSection } from '@/components/teacher/TeacherProfileTabsSection';
 import { PackagesSection } from '@/components/teacher/PackagesSection';
+import { TeacherVideosAndPackagesRow } from '@/components/teacher/TeacherVideosAndPackagesRow';
+import { TeacherOtherVideosSection } from '@/components/teacher/TeacherOtherVideosSection';
+import { TeacherInfoCard } from '@/components/teacher/TeacherInfoCard';
 import { CoursesSection } from '@/components/teacher/CoursesSection';
 import { SupportPackagesSection } from '@/components/academicSupporter/SupportPackagesSection';
 import { SupportPackageDetailsDrawer } from '@/components/academicSupporter/SupportPackageDetailsDrawer';
@@ -234,7 +234,7 @@ export function TeacherProfilePage() {
 
       {/* Breadcrumb */}
       <div className="container-app flex items-center gap-3 pt-6 text-sm">
-        <span className="font-medium text-primary">{pt('teacher.profileLabel')}</span>
+        <span className="font-medium text-primary">{teacher.name}</span>
         <span className="h-1.5 w-1.5 rounded-full bg-line" />
         <Link to="/search" className="font-bold text-[#2D2D2D] hover:text-primary">
           {t('nav.search')}
@@ -245,25 +245,29 @@ export function TeacherProfilePage() {
           full container width. Booking/enrollment isn't inline or a side rail
           anymore — picking a package/course opens the drawer below instead. */}
       <div className="container-app mt-4 pb-16">
-        <TeacherProfileHeader
-          teacher={teacher}
-          isFavorite={isFavorite}
-          onToggleFavorite={handleToggleFavorite}
-          onSubmitReview={({ rating, comment }) => createTeacherReview.mutate({ teacherId, rating, comment })}
-          isReviewPending={createTeacherReview.isPending}
-          reviewError={createTeacherReview.isError ? createTeacherReview.error : null}
-        />
+      <div className="rounded-[28px] bg-white p-5 pt-4 shadow-card sm:p-8 sm:pt-5">
+        <TeacherVideosAndPackagesRow
+          videos={teacher.videos}
+          packages={!isCenter ? (packages ?? []) : []}
+          onSelectPackage={(pkg) => setSelectedPackageId(pkg.id)}
+        >
+          <TeacherInfoCard
+            teacher={teacher}
+            packages={!isCenter ? (packages ?? []) : []}
+            isFavorite={isFavorite}
+            onToggleFavorite={handleToggleFavorite}
+            onSubmitReview={({ rating, comment }) => createTeacherReview.mutate({ teacherId, rating, comment })}
+            isReviewPending={createTeacherReview.isPending}
+            reviewError={createTeacherReview.isError ? createTeacherReview.error : null}
+          />
+        </TeacherVideosAndPackagesRow>
 
-        <TeacherAboutSection teacher={teacher} />
+        <TeacherOtherVideosSection videos={teacher.videos?.slice(1) ?? []} />
 
         <TeacherCredentialsSection teacher={teacher} />
 
-        <TeacherTeachingScopeSection teacher={teacher} />
-
-        <VideosSection title={t('teacher.videos')} videos={teacher.videos} />
-
         {!isCenter && (
-          <div id="packages">
+          <div id="packages" className="border-t border-line/60 pt-2">
             <PackagesSection
               packages={packages ?? []}
               isLoading={packagesLoading}
@@ -276,6 +280,8 @@ export function TeacherProfilePage() {
             />
           </div>
         )}
+
+        <TeacherExperienceSection teacher={teacher} />
 
         <SupportPackagesSection
           supportPackages={supportPackages ?? []}
@@ -297,36 +303,37 @@ export function TeacherProfilePage() {
           </div>
         )}
 
-        {isStudent && (
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-            <div className="flex items-center gap-3 text-start">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Star size={18} />
-              </span>
-              <div>
-                <div className="text-sm font-bold text-ink">{pt('teacher.rateCtaTitle')}</div>
-                <div className="text-xs text-ink-soft">{pt('teacher.rateCtaSubtitle')}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsRatingOpen(true)}
-              className="shrink-0 rounded-xl border-2 border-primary px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-white"
-            >
-              {myFreeReview ? t('studentReviews.edit') : t('studentReviews.addReview')}
-            </button>
-          </div>
-        )}
-
         <RatingReviews
           summary={ratingSummary}
           reviews={reviews ?? []}
           isLoading={reviewsLoading || summaryLoading}
           isError={reviewsError}
           refetch={refetchReviews}
+          addReviewCta={
+            isStudent && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:h-10 sm:w-10">
+                  <Star size={14} className="sm:hidden" />
+                  <Star size={18} className="hidden sm:block" />
+                </span>
+                <div className="text-start">
+                  <div className="text-sm font-bold text-ink">{pt('teacher.rateCtaTitle')}</div>
+                  <div className="text-xs text-ink-soft">{pt('teacher.rateCtaSubtitle')}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsRatingOpen(true)}
+                  className="shrink-0 rounded-lg border border-primary px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-white"
+                >
+                  {myFreeReview ? t('studentReviews.edit') : t('studentReviews.addReview')}
+                </button>
+              </div>
+            )
+          }
         />
 
         <TeacherFAQSection teacher={teacher} />
+      </div>
 
         <TeacherClosingSections teacher={teacher} />
       </div>

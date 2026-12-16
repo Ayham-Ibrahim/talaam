@@ -47,7 +47,7 @@ import {
 } from "@/components/teacher/TeacherCard";
 import { Card, StarRating, Avatar, ErrorState } from "@/components/ui";
 import { useFeaturedTeachers } from "@/hooks/useTeachers";
-import { useStats as useStatsHook } from "@/hooks/useMeta";
+import { useStats as useStatsHook, useFilters } from "@/hooks/useMeta";
 import { formatCompact } from "@/lib/formatters";
 import { useT } from "@/hooks/useT";
 import { usePageContentText } from "@/hooks/useMeta";
@@ -357,6 +357,46 @@ export function FeaturedTeachers() {
           </button>
         </div>
       )}
+    </section>
+  );
+}
+
+/* ---------- Curricula Explore ---------- */
+export function CurriculaExploreSection() {
+  const t = useT();
+  const navigate = useNavigate();
+
+  const { data: filters } = useFilters();
+  const curricula = filters?.curricula ?? [];
+
+  if (!curricula.length) return null;
+
+  return (
+    <section className="container-app mt-14">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-ink">{t("home.curriculaExploreTitle")}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t("home.curriculaExploreSubtitle")}</p>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => navigate("/search")}
+          className="rounded-pill border border-line bg-white px-6 py-3 text-lg font-bold text-ink-soft transition-colors hover:bg-canvas"
+        >
+          {t("home.curriculaExploreAll")}
+        </button>
+        {curricula.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            onClick={() => navigate(`/search?curriculum=${c.value}`)}
+            className="rounded-pill border border-line bg-white px-6 py-3 text-lg font-bold text-ink-soft transition-colors hover:border-primary hover:bg-primary hover:text-white"
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

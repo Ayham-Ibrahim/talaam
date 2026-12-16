@@ -59,7 +59,7 @@ export function TeacherFAQSection({ teacher }) {
   if (faqs.length === 0) return null;
 
   return (
-    <div className="mt-6 rounded-[28px] bg-white p-6 shadow-[0_10px_30px_rgba(17,24,39,0.06)] sm:p-8">
+    <div className="mt-6 border-t border-line/60 pt-6">
       {/* Row 1 — the title block, full width on its own row (not side-by-side with the questions anymore) */}
       <div className="text-start">
         <span className="inline-flex items-center gap-1.5 rounded-pill bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">

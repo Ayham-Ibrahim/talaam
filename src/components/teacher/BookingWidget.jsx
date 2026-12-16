@@ -24,6 +24,7 @@ import { formatPrice } from '@/lib/currency';
 import { formatDate, isPastDate, lastScheduleDate } from '@/lib/formatters';
 import { rangesOverlap, findOwnConflict } from '@/lib/scheduleConflict';
 import { fitsCampaignWindows, fitsTeacherAvailabilityHours } from '@/lib/campaignWindows';
+import { solidColorForPackage } from '@/components/teacher/PackagesSection';
 import { useCheckoutRedirect } from '@/hooks/useCheckoutRedirect';
 import { zonedWallTimeToUtcIso } from '@/lib/zonedDateTime';
 import { getBrowserTimezone } from '@/lib/timezone';
@@ -526,8 +527,11 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
       <div>
         <h3 className="mb-2 text-start text-sm font-bold text-ink">{t('booking.selectedPackage')}</h3>
         {selectedPackage ? (
-          <div className="flex items-center justify-between rounded-2xl border border-line p-3">
-            <span className="text-xl font-bold text-primary">
+          <div
+            className="flex items-center justify-between rounded-2xl border p-3"
+            style={{ borderColor: `${solidColorForPackage(selectedPackage)}55` }}
+          >
+            <span className="text-xl font-bold" style={{ color: solidColorForPackage(selectedPackage) }}>
               {selectedPackage.isTrial
                 ? t('teacher.freePackage')
                 : isFlexible && selectedPackage.sessionPrice != null

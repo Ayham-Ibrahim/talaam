@@ -78,6 +78,34 @@
   display: none;
 }
 
+/* Branded scrollbar (packages side list, teacher profile) */
+.brand-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #3b5998 transparent;
+}
+.brand-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+.brand-scrollbar::-webkit-scrollbar-button {
+  display: none;
+}
+.brand-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 999px;
+  margin-block: 4px;
+}
+.brand-scrollbar::-webkit-scrollbar-thumb {
+  background: #3b5998;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 1px 3px rgba(59, 89, 152, 0.4);
+}
+.brand-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #2e477a;
+  background-clip: padding-box;
+}
+
 /* Ensure pinned sections reserve space correctly */
 .pin-spacer {
   overflow: visible !important;

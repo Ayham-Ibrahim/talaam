@@ -5,6 +5,7 @@ import { EcosystemSection } from '@/motion/ambient/AmbientEnvironment';
 import {
   EducationTypes,
   FeaturedTeachers,
+  CurriculaExploreSection,
   StatsBand,
   WhyChooseUs,
   HowItWorks,
@@ -28,6 +29,7 @@ export function HomePage() {
       
       <EcosystemSection id="teachers">
         <FeaturedTeachers />
+        <CurriculaExploreSection />
         <StatsBand />
       </EcosystemSection>
       

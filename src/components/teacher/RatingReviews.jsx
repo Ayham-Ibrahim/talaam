@@ -46,7 +46,7 @@ function SummaryCard({ summary, t }) {
   const total = summary?.total ?? 0;
 
   return (
-    <div className="shrink-0 rounded-3xl bg-white px-4 py-4 shadow-[0px_1px_5px_rgba(0,0,0,0.1)] sm:px-8 lg:w-[42%]">
+    <div className="shrink-0 rounded-3xl border border-line/60 px-4 py-4 sm:px-8 lg:w-[42%]">
       <h3 className="mb-3 text-start text-base font-bold text-[#2D2D2D]">{t('teacher.rating')}</h3>
 
       <div className="flex items-center justify-between gap-6">
@@ -70,7 +70,7 @@ function SummaryCard({ summary, t }) {
 
 function ReviewCard({ review }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-[0px_1px_5px_rgba(0,0,0,0.1)]">
+    <div className="rounded-2xl border border-line/60 p-4">
       <div className="flex flex-col items-start gap-1.5">
         <div className="flex items-center gap-2">
           <Avatar name={review.studentName} src={review.studentAvatar} size="sm" />
@@ -89,7 +89,7 @@ function ReviewCard({ review }) {
 
 const REVIEWS_PAGE_SIZE = 3;
 
-export function RatingReviews({ summary, reviews, isLoading, isError, refetch }) {
+export function RatingReviews({ summary, reviews, isLoading, isError, refetch, addReviewCta }) {
   const t = useT();
   const [visibleCount, setVisibleCount] = useState(REVIEWS_PAGE_SIZE);
 
@@ -112,14 +112,15 @@ export function RatingReviews({ summary, reviews, isLoading, isError, refetch })
   }
 
   return (
-    <div className="mt-8 flex flex-col gap-4 lg:flex-row">
+    <div className="mt-8 flex flex-col gap-4 border-t border-line/60 pt-6 lg:flex-row">
       {/* Summary — right in RTL */}
       <SummaryCard summary={summary} t={t} />
 
       {/* Review cards — left in RTL */}
       <div className="flex flex-1 flex-col gap-2.5">
+        {addReviewCta}
         {reviews.length === 0 ? (
-          <div className="flex h-44 items-center justify-center rounded-2xl bg-white text-sm text-ink-soft shadow-[0px_1px_5px_rgba(0,0,0,0.1)]">
+          <div className="flex h-44 items-center justify-center rounded-2xl border border-line/60 text-sm text-ink-soft">
             {t('teacher.reviewsEmpty')}
           </div>
         ) : (

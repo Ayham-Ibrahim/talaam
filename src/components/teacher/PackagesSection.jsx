@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Ban, BookOpen, CalendarDays, Check, CheckCircle2, Clock, CreditCard, Gift, GraduationCap, Hourglass, Layers, Loader2, MessageCircle, Search, SlidersHorizontal, Sparkles, Users } from 'lucide-react';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
@@ -15,7 +15,7 @@ import { timeLeft } from '@/lib/pendingActions';
 const CURRENCY_SYMBOL = { USD: '$', EUR: '€', GBP: '£', AED: 'د.إ' };
 
 /** Rotating gradient palette — assigned by card position, so it's varied per card but stable across re-renders */
-const CARD_GRADIENTS = [
+export const CARD_GRADIENTS = [
   'linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)',
   'linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)',
   'linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)',
@@ -25,18 +25,42 @@ const CARD_GRADIENTS = [
 ];
 
 /** الجلسة التعريفية المجانية لها هويتها الخاصة — خارج تدوير الألوان كي لا تشبه أي باقة مدفوعة */
-const TRIAL_GRADIENT = 'linear-gradient(135deg, #10B981 0%, #047857 100%)';
+export const TRIAL_GRADIENT = 'linear-gradient(135deg, #10B981 0%, #047857 100%)';
 
 /** الباقة الحرة (الطالب يختار عدد جلساته) — هوية خاصة خارج تدوير الألوان كالمجانية */
-const FLEXIBLE_GRADIENT = 'linear-gradient(135deg, #0EA5E9 0%, #6D28D9 100%)';
+export const FLEXIBLE_GRADIENT = 'linear-gradient(135deg, #0EA5E9 0%, #6D28D9 100%)';
 
 /** باقة الحملة المخفضة — تظهر لحسابات الحملة فقط، بهوية "عرض خاص" مميزة */
-const CAMPAIGN_GRADIENT = 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)';
+export const CAMPAIGN_GRADIENT = 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)';
 
 /** "50 $" — number then symbol, matching the design */
-function priceLabel(amountUSD, code) {
+export function priceLabel(amountUSD, code) {
   const value = convertPrice(amountUSD ?? 0, code).toLocaleString('en-US');
   return `${value} ${CURRENCY_SYMBOL[code] ?? code}`;
+}
+
+/** نفس منطق اختيار لون/تدرّج البطاقة المستخدَم بكل مكان تُعرض فيه باقة (القسم الكامل والسكرول المصغّر) */
+export function gradientForPackage(pkg, index) {
+  if (pkg.isTrial) return TRIAL_GRADIENT;
+  if (pkg.isCampaign) return CAMPAIGN_GRADIENT;
+  if (pkg.isFlexible) return FLEXIBLE_GRADIENT;
+  return CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length];
+}
+
+/** ألوان هويّتنا الأصلية بصيغة صلبة (مش غراديانت) — تنفع كنص/حدود/خلفية زر */
+const BRAND_SOLID_PALETTE = ['#3B5998', '#C2185B', '#7E57C2', '#2FA8CC'];
+
+/**
+ * لون صلب ثابت لكل باقة (بالاعتماد على id الباقة، مش ترتيبها)، مستخدَم بأي
+ * مكان يحتاج نفس الباقة نفس اللون بالضبط (سكرول الباقات المصغّر، وبطاقة
+ * "الباقة المختارة" بدرج الحجز) — بخلاف gradientForPackage يلي بيتغيّر حسب
+ * ترتيب الباقة بقائمتها.
+ */
+export function solidColorForPackage(pkg, index) {
+  const key = String(pkg?.id ?? index);
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return BRAND_SOLID_PALETTE[hash % BRAND_SOLID_PALETTE.length];
 }
 
 /** الحرة: "من 2 إلى 10 جلسة"، والثابتة عدد جلساتها */
@@ -232,13 +256,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
   const reservedPct = capacity > 0 ? Math.round((enrolled / capacity) * 100) : 0;
   const isCampaign = pkg.isCampaign;
   const isFlexible = !isTrial && pkg.isFlexible;
-  const gradient = isTrial
-    ? TRIAL_GRADIENT
-    : isCampaign
-      ? CAMPAIGN_GRADIENT
-      : isFlexible
-        ? FLEXIBLE_GRADIENT
-        : CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length];
+  const gradient = gradientForPackage(pkg, index);
 
   return (
     <div
@@ -443,7 +461,7 @@ function PackageCard({ pkg, index, selected, onSelect, onDetails }) {
               className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {selected && <Check size={15} strokeWidth={3} />}
-              {isGroup ? t('teacher.bookSeat') : isTrial ? t('teacher.trialCta') : t('teacher.choosePackage')}
+              {isGroup ? t('teacher.bookSeat') : isTrial ? t('teacher.trialCta') : t('teacher.bookPackage')}
             </button>
           )}
           <button
@@ -475,7 +493,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails }) {
   return (
     <div
       style={{ background: TRIAL_GRADIENT }}
-      className={`relative flex flex-col items-stretch gap-5 overflow-hidden rounded-2xl p-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] sm:flex-row sm:items-center sm:justify-between ${
+      className={`relative flex flex-col items-stretch gap-5 overflow-hidden rounded-2xl px-4 py-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] sm:flex-row sm:items-center sm:justify-between ${
         selected ? 'ring-4 ring-white/80' : 'ring-2 ring-[#FCD34D] shadow-[0_8px_28px_rgba(16,185,129,0.45)]'
       }`}
     >
@@ -609,7 +627,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
   return (
     <div
       style={{ background: FLEXIBLE_GRADIENT }}
-      className={`relative flex flex-col gap-5 overflow-hidden rounded-2xl p-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] ${
+      className={`relative flex flex-col gap-5 overflow-hidden rounded-2xl px-4 py-6 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] ${
         selected ? 'ring-4 ring-white/80' : 'ring-2 ring-[#C4B5FD] shadow-[0_8px_28px_rgba(109,40,217,0.4)]'
       }`}
     >
@@ -695,7 +713,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-sm font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90"
               >
                 {selected && <Check size={15} strokeWidth={3} />}
-                {t('teacher.choosePackage')}
+                {t('teacher.bookPackage')}
               </button>
             )}
             <button
@@ -741,6 +759,71 @@ function collectFilterTags(packages) {
 
 const PACKAGES_PAGE_SIZE = 6;
 
+/**
+ * سلايدر أفقي بالسحب + نقاط ترقيم أسفله — يُستخدم لعرض باقات النوع الواحد
+ * (مجانية أو حرة) كشرائح. يتدهور بسلاسة لعنصر واحد بعرض كامل بلا نقاط
+ * إن وُجد عنصر واحد فقط، فلا حاجة لمنطق سلايدر إضافي بالحالة الشائعة.
+ */
+function PackageSlider({ items, renderItem }) {
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  // items مصفوفة جديدة بكل رندر (filter/slice) — الاعتماد عليها مباشرة بالـ effect كان يعيد ضبط
+  // activeIndex لـ0 ويبني Observer جديد بكل تحديث (حتى الناتج عن سحب المستخدم نفسه)، فتتجمد النقاط
+  const itemsKey = items.map((it) => it.id).join(',');
+
+  useEffect(() => {
+    setActiveIndex(0);
+    const root = scrollRef.current;
+    if (!root || items.length <= 1) return undefined;
+    const children = Array.from(root.children);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+            const idx = children.indexOf(entry.target);
+            if (idx !== -1) setActiveIndex(idx);
+          }
+        });
+      },
+      { root, threshold: [0.6] },
+    );
+    children.forEach((child) => observer.observe(child));
+    return () => observer.disconnect();
+  }, [itemsKey]);
+
+  if (items.length === 0) return null;
+
+  const scrollToIndex = (idx) => {
+    scrollRef.current?.children[idx]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div ref={scrollRef} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+        {items.map((item, i) => (
+          <div key={item.id} className="grid w-[92%] shrink-0 snap-start sm:w-full">
+            {renderItem(item, i)}
+          </div>
+        ))}
+      </div>
+
+      {items.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5">
+          {items.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={String(i + 1)}
+              onClick={() => scrollToIndex(i)}
+              className={`h-2 rounded-full transition-all ${i === activeIndex ? 'w-5 bg-primary' : 'w-2 bg-line/70'}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ───────────────────────────── Section ───────────────────────────── */
 
 /** teacherId: slug المعلم لروابط صفحاته، chatTeacherId: معرّفه الرقمي لبدء محادثة معه */
@@ -751,10 +834,17 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState(null);
   const [expanded, setExpanded] = useState(false);
+  const [freeFlexTab, setFreeFlexTab] = useState('trial');
+  const regularScrollRef = useRef(null);
+  const [regularActiveIndex, setRegularActiveIndex] = useState(0);
 
   const trialPackages = (packages ?? []).filter((p) => p.isTrial);
   // الحرة بانر عريض بعد المجانية — خارج شبكة الباقات العادية وبحثها
   const flexiblePackages = (packages ?? []).filter((p) => !p.isTrial && p.isFlexible);
+  const hasTrial = trialPackages.length > 0;
+  const hasFlexible = flexiblePackages.length > 0;
+  const showFreeFlexTabs = hasTrial && hasFlexible;
+  const activeFreeFlexTab = showFreeFlexTabs ? freeFlexTab : hasTrial ? 'trial' : 'flexible';
   const regularPackages = (packages ?? []).filter((p) => !p.isTrial && !p.isFlexible);
 
   // عروض الحملة أولاً — بلا أثر على ترتيب الباقات العادية بينها
@@ -783,6 +873,30 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
     setExpanded(false);
   };
 
+  // نقاط ترقيم السحب الأفقي بالموبايل فقط (sm+ شبكة أعمدة لا سلايدر) — تتبع البطاقة الظاهرة فعلياً.
+  // visiblePackages مصفوفة جديدة بكل رندر (slice) — اعتماد الـ effect عليها مباشرة كان يعيد ضبط
+  // المؤشر لـ0 ويبني Observer جديد بكل تحديث (حتى الناتج عن سحب المستخدم نفسه)، فتتجمد النقاط.
+  const visiblePackagesKey = visiblePackages.map((p) => p.id).join(',');
+  useEffect(() => {
+    setRegularActiveIndex(0);
+    const root = regularScrollRef.current;
+    if (!root || visiblePackages.length <= 1) return undefined;
+    const children = Array.from(root.children);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+            const idx = children.indexOf(entry.target);
+            if (idx !== -1) setRegularActiveIndex(idx);
+          }
+        });
+      },
+      { root, threshold: [0.6] },
+    );
+    children.forEach((child) => observer.observe(child));
+    return () => observer.disconnect();
+  }, [visiblePackagesKey]);
+
   if (!isLoading && !isError && packages.length === 0) return null;
 
   return (
@@ -802,26 +916,54 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          {trialPackages.map((pkg) => (
-            <TrialBanner
-              key={pkg.id}
-              pkg={pkg}
-              selected={pkg.id === selectedPackageId}
-              onSelect={onSelect}
-              onDetails={setDetailsPkg}
-            />
-          ))}
+          {(hasTrial || hasFlexible) && (
+            <div className="flex flex-col gap-4">
+              {showFreeFlexTabs && (
+                <div className="mx-auto flex w-fit items-center gap-1 rounded-pill bg-canvas p-1">
+                  <button
+                    type="button"
+                    onClick={() => setFreeFlexTab('trial')}
+                    className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
+                      activeFreeFlexTab === 'trial' ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'
+                    }`}
+                  >
+                    {t('teacher.freePackagesTab')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFreeFlexTab('flexible')}
+                    className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
+                      activeFreeFlexTab === 'flexible' ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'
+                    }`}
+                  >
+                    {t('teacher.flexiblePackagesTab')}
+                  </button>
+                </div>
+              )}
 
-          {flexiblePackages.map((pkg) => (
-            <FlexibleBanner
-              key={pkg.id}
-              pkg={pkg}
-              chatTeacherId={chatTeacherId}
-              selected={pkg.id === selectedPackageId}
-              onSelect={onSelect}
-              onDetails={setDetailsPkg}
-            />
-          ))}
+              {activeFreeFlexTab === 'trial' ? (
+                <PackageSlider
+                  items={trialPackages}
+                  renderItem={(pkg) => (
+                    <TrialBanner pkg={pkg} selected={pkg.id === selectedPackageId} onSelect={onSelect} onDetails={setDetailsPkg} />
+                  )}
+                />
+              ) : (
+                <PackageSlider
+                  items={flexiblePackages}
+                  renderItem={(pkg) => (
+                    <FlexibleBanner
+                      pkg={pkg}
+                      chatTeacherId={chatTeacherId}
+                      selected={pkg.id === selectedPackageId}
+                      onSelect={onSelect}
+                      onDetails={setDetailsPkg}
+                    />
+                  )}
+                />
+              )}
+            </div>
+          )}
 
           {regularPackages.length > 0 && (
             <>
@@ -874,18 +1016,38 @@ export function PackagesSection({ packages, isLoading, isError, refetch, selecte
                 <EmptyState title={t('teacher.packagesNoMatch')} />
               ) : (
                 <>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div
+                    ref={regularScrollRef}
+                    className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-3"
+                  >
                     {visiblePackages.map((pkg, i) => (
-                      <PackageCard
-                        key={pkg.id}
-                        pkg={pkg}
-                        index={i}
-                        selected={pkg.id === selectedPackageId}
-                        onSelect={onSelect}
-                        onDetails={setDetailsPkg}
-                      />
+                      <div key={pkg.id} className="grid w-[90%] shrink-0 snap-start sm:w-auto">
+                        <PackageCard
+                          pkg={pkg}
+                          index={i}
+                          selected={pkg.id === selectedPackageId}
+                          onSelect={onSelect}
+                          onDetails={setDetailsPkg}
+                        />
+                      </div>
                     ))}
                   </div>
+
+                  {visiblePackages.length > 1 && (
+                    <div className="flex items-center justify-center gap-1.5 sm:hidden">
+                      {visiblePackages.map((pkg, i) => (
+                        <button
+                          key={pkg.id}
+                          type="button"
+                          aria-label={String(i + 1)}
+                          onClick={() =>
+                            regularScrollRef.current?.children[i]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+                          }
+                          className={`h-2 rounded-full transition-all ${i === regularActiveIndex ? 'w-5 bg-primary' : 'w-2 bg-line/70'}`}
+                        />
+                      ))}
+                    </div>
+                  )}
 
                   {!showAll && !expanded && filteredPackages.length > PACKAGES_PAGE_SIZE && (
                     <button
