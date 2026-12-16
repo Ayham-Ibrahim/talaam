@@ -30,7 +30,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload) => profileService.updateProfile(payload),
     onSuccess: (data) =>
-      updateUser({ name: data.name, phone: data.phone, timezone: data.timezone, timezone_auto: data.timezone_auto }),
+      updateUser({ name: data.name, phone: data.phone, email: data.email, timezone: data.timezone, timezone_auto: data.timezone_auto }),
   });
 }
 

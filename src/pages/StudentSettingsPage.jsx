@@ -5,6 +5,8 @@ import { Camera, GraduationCap, KeyRound, UserRound, Trash2, Eye, EyeOff } from 
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { SiblingsSection } from '@/components/dashboard/SiblingsSection';
 import { PhoneChangeField } from '@/components/dashboard/PhoneChangeField';
+import { OptionalEmailField } from '@/components/auth/OptionalEmailField';
+import { validateEmail } from '@/lib/accountFormValidation';
 import {
   StudentAcademicProfileFields,
   STUDENT_ACADEMIC_INITIAL,
@@ -21,7 +23,7 @@ import { useCompleteStudentProfile, useMyStudentProfile } from '@/hooks/useStude
 import { queryKeys } from '@/api/queryKeys';
 import { useT } from '@/hooks/useT';
 
-const PROFILE_FIELD_LABELS = { name: 'الاسم', phone: 'رقم الهاتف', whatsapp: 'واتساب', gender: 'الجنس' };
+const PROFILE_FIELD_LABELS = { name: 'الاسم', phone: 'رقم الهاتف', email: 'البريد الإلكتروني', gender: 'الجنس' };
 const profileErrorLabel = (path) => PROFILE_FIELD_LABELS[path] ?? path;
 
 /** أرقام فقط مع بادئة + اختيارية واحدة — يطابق قاعدة UpdateMyProfileRequest في الباك اند. */
@@ -85,7 +87,9 @@ export function StudentSettingsPage() {
   // متى فُعّل الدخول بالهاتف صار الرقم وسيلة دخول — يتغير برمز واتساب فقط (PhoneChangeField)
   const phoneLocked = useLoginOptions().data?.phone_login === true;
 
-  const [basicForm, setBasicForm] = useState({ name: '', phone: '', whatsapp: '', gender: '', timezone: '', timezoneAuto: true });
+  // حقل واتساب مخفي — الإشعارات تذهب لرقم الهاتف (User::routeNotificationForWhatsApp)، ومكانه
+  // بريد تواصل اختياري يضيفه أو يعدّله من يدخل برقمه (UpdateMyProfileRequest)؛ حساب الأخ يستعمل بريد الأساسي
+  const [basicForm, setBasicForm] = useState({ name: '', phone: '', email: '', gender: '', timezone: '', timezoneAuto: true });
   const [academicForm, setAcademicForm] = useState(STUDENT_ACADEMIC_INITIAL);
   const [academicTouched, setAcademicTouched] = useState(false);
   const [academicHydrated, setAcademicHydrated] = useState(false);
@@ -94,19 +98,19 @@ export function StudentSettingsPage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [basicBlurred, setBasicBlurred] = useState({ phone: false, whatsapp: false });
+  const [basicBlurred, setBasicBlurred] = useState({ phone: false });
   const [basicHydrated, setBasicHydrated] = useState(false);
 
   // نملأ النموذج مرّة واحدة بعد توفّر user واكتمال تحميل ملف الطالب (مصدر
-  // whatsapp/gender). سابقاً كان يُعاد ملؤه عند كل تغيّر في user — وبعد الحفظ
-  // يتغيّر user (updateUser) فيُعاد ضبط whatsapp/gender من نسخة profile
-  // المخزَّنة القديمة (لم تُبطَّل)، فتُمسح القيمتان اللتان أدخلهما المستخدم للتوّ.
+  // gender). سابقاً كان يُعاد ملؤه عند كل تغيّر في user — وبعد الحفظ
+  // يتغيّر user (updateUser) فيُعاد ضبط gender من نسخة profile
+  // المخزَّنة القديمة (لم تُبطَّل)، فتُمسح القيمة التي أدخلها المستخدم للتوّ.
   useEffect(() => {
     if (basicHydrated || !user || profileLoading) return;
     setBasicForm({
       name: user.name ?? '',
       phone: user.phone ?? '',
-      whatsapp: profile?.whatsapp ?? '',
+      email: user.email ?? '',
       gender: profile?.gender ?? '',
       timezone: user.timezone ?? '',
       timezoneAuto: user.timezone_auto ?? true,
@@ -123,7 +127,8 @@ export function StudentSettingsPage() {
         education_type: profile.education_type ?? '',
         curriculum_id: profile.curriculum_id ?? '',
         stage_id: profile.stage_id ?? '',
-        grade: profile.grade ?? '',
+        // الباك يُعيد الصف رقماً وخيارات القائمة نصوص ('1'..'12') — SmoothSelect يقارن بـ ===
+        grade: profile.grade != null ? String(profile.grade) : '',
         university_id: profile.university_id ?? '',
         major_id: profile.major_id ?? '',
         academic_level: profile.academic_level ?? '',
@@ -145,25 +150,28 @@ export function StudentSettingsPage() {
   };
 
   const phoneError = phoneLocked ? null : phoneFieldError(basicForm.phone.trim(), t('studentSettings.phoneInvalid'));
-  const whatsappError = phoneFieldError(basicForm.whatsapp.trim(), t('studentSettings.whatsappInvalid'));
   const showPhoneError = basicBlurred.phone && Boolean(phoneError);
-  const showWhatsappError = basicBlurred.whatsapp && Boolean(whatsappError);
+  const emailEditable = phoneLocked && !user.is_sibling_account;
+  const emailValue = basicForm.email.trim();
+  const emailError = emailEditable && emailValue !== '' ? validateEmail(emailValue) : null;
+  // الفراغ لا يمسح البريد القائم في الباك، فلا يُرسل إلا بريد صالح تغيّر فعلاً
+  const emailChanged = emailEditable && emailValue !== '' && !emailError && emailValue !== (user.email ?? '');
 
   const handleSaveBasic = () => {
-    setBasicBlurred({ phone: true, whatsapp: true });
-    if (phoneError || whatsappError) return;
+    setBasicBlurred({ phone: true });
+    if (phoneError || emailError) return;
     updateProfile.mutate(
       {
         name: basicForm.name.trim(),
         ...(phoneLocked ? {} : { phone: basicForm.phone.trim() || null }),
-        whatsapp: basicForm.whatsapp.trim() || null,
+        ...(emailChanged ? { email: emailValue } : {}),
         gender: basicForm.gender || null,
         timezone: basicForm.timezone || null,
         timezone_auto: basicForm.timezoneAuto,
       },
       {
-        // whatsapp/gender يُحفظان على users لكن UserResource (رد التحديث) لا
-        // يُعيدهما، فذاكرة ملف الطالب تبقى قديمة — نُبطلها كي يجلبها أي إعادة
+        // gender يُحفظ على users لكن UserResource (رد التحديث) لا
+        // يُعيده، فذاكرة ملف الطالب تبقى قديمة — نُبطلها كي يجلبها أي إعادة
         // تحميل/دخول لاحق من الخادم بقيمها المحفوظة فعلاً.
         onSuccess: () =>
           queryClient.invalidateQueries({ queryKey: queryKeys.students.myProfile(studentId) }),
@@ -267,29 +275,25 @@ export function StudentSettingsPage() {
                   )}
                 </label>
               )}
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t('studentSettings.whatsappLabel')}</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  dir="ltr"
-                  maxLength={25}
-                  value={basicForm.whatsapp}
-                  onChange={(e) => setBasicForm((prev) => ({ ...prev, whatsapp: sanitizePhoneInput(e.target.value) }))}
-                  onBlur={() => setBasicBlurred((prev) => ({ ...prev, whatsapp: true }))}
-                  aria-invalid={showWhatsappError}
-                  className={`w-full rounded-btn border bg-white p-3 text-sm text-ink focus:outline-none focus:ring-2 ${
-                    showWhatsappError
-                      ? 'border-accent-pink focus:border-accent-pink focus:ring-accent-pink/20'
-                      : 'border-line focus:border-primary focus:ring-primary/20'
-                  }`}
+              {emailEditable ? (
+                <OptionalEmailField
+                  value={basicForm.email}
+                  onChange={(v) => setBasicForm((prev) => ({ ...prev, email: v }))}
+                  error={emailError}
                 />
-                {showWhatsappError ? (
-                  <span className="text-xs text-accent-pink">{whatsappError}</span>
-                ) : (
-                  <span className="text-xs text-ink-soft">{t('studentSettings.phoneHint')}</span>
-                )}
-              </label>
+              ) : user.email ? (
+                // حساب الأخ أو الدخول بالبريد: لا يتغير من هنا (UpdateMyProfileRequest) — يُعرض للقراءة فقط
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-ink">{t('completeProfile.emailLabel')}</span>
+                  <input
+                    type="email"
+                    dir="ltr"
+                    value={user.email}
+                    disabled
+                    className="w-full rounded-btn border border-line bg-line/30 p-3 text-sm text-ink-soft"
+                  />
+                </label>
+              ) : null}
               <SmoothSelect
                 label={t('studentSettings.genderLabel')}
                 value={basicForm.gender}
@@ -314,7 +318,7 @@ export function StudentSettingsPage() {
 
             <button
               type="button"
-              disabled={updateProfile.isPending || basicForm.name.trim() === '' || showPhoneError || showWhatsappError}
+              disabled={updateProfile.isPending || basicForm.name.trim() === '' || showPhoneError || Boolean(emailError)}
               onClick={handleSaveBasic}
               className="w-fit rounded-xl bg-primary px-6 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
@@ -348,8 +352,9 @@ export function StudentSettingsPage() {
         {/* إخوتي — للحساب الأساسي فقط؛ حساب الأخ لا يضيف إخوة */}
         {!user.is_sibling_account && <SiblingsSection />}
 
-        {/* Password — حساب الأخ بلا كلمة مرور أصلاً (يُفتح بالتبديل من الحساب الأساسي) */}
-        {!user.is_sibling_account && (
+        {/* Password — حساب الأخ بلا كلمة مرور أصلاً (يُفتح بالتبديل من الحساب الأساسي)، ومتى فُعّل
+            الدخول بالهاتف صار الدخول برمز واتساب فلا معنى لتغيير كلمة المرور */}
+        {!user.is_sibling_account && !phoneLocked && (
         <SectionCard icon={KeyRound} title={t('studentSettings.passwordTitle')} hint={t('studentSettings.passwordHint')}>
           <div className="flex flex-col gap-4">
             {updatePassword.isError && <ApiErrorList error={updatePassword.error} labelFor={passwordErrorLabel} />}
