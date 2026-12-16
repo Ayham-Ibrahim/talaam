@@ -58,7 +58,7 @@ export function AdminStudentProfileEditor({ studentId, student }) {
         education_type: student.education_type ?? '',
         curriculum_id: student.curriculum_id ?? '',
         stage_id: student.stage_id ?? '',
-        grade: student.grade ?? '',
+        grade: student.grade != null ? String(student.grade) : '', // خيارات الصف نصوص — راجع StudentSettingsPage
         university_id: student.university_id ?? '',
         major_id: student.major_id ?? '',
         academic_level: student.academic_level ?? '',
