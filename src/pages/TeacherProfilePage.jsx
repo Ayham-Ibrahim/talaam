@@ -16,7 +16,6 @@ import { SupportPackageFullDetailsDrawer } from '@/components/academicSupporter/
 import { Star } from 'lucide-react';
 import { RatingReviews } from '@/components/teacher/RatingReviews';
 import { TeacherFAQSection } from '@/components/teacher/TeacherFAQSection';
-import { TeacherClosingSections } from '@/components/teacher/TeacherClosingSections';
 import { BookingWidget } from '@/components/teacher/BookingWidget';
 import { CourseEnrollWidget } from '@/components/teacher/CourseEnrollWidget';
 import { ReviewFormModal } from '@/components/dashboard/ReviewFormModal';
@@ -334,8 +333,6 @@ export function TeacherProfilePage() {
 
         <TeacherFAQSection teacher={teacher} />
       </div>
-
-        <TeacherClosingSections teacher={teacher} />
       </div>
 
       {/* Booking / enrollment drawer — opens when a package or course is picked above. */}

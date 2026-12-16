@@ -647,13 +647,9 @@
     "rateCtaSubtitle": "قيّم المعلم في أي وقت تشاء",
     "rateModalTitle": "تقييم المعلم",
     "watchIntro": "شاهد الفيديو التعريفي",
-    "philosophyTitle": "فلسفتي في التدريس",
     "faqBadge": "الأسئلة الشائعة",
     "faqTitle": "الأسئلة الشائعة",
     "faqSubtitle": "إجابات سريعة عن أهم الأسئلة التي يطرحها الطلاب عادةً قبل حجز حصتهم الأولى.",
-    "thankYouTitle": "شكراً لزيارتك",
-    "defaultThankYouLine1": "شكراً لزيارتك ملفي الشخصي.",
-    "defaultThankYouLine2": "أدعوك لخوض حصتنا الأولى معاً لنتعرّف أكثر على احتياجاتك ونجهّز خطة دراسية تناسبك تماماً، لنحقّق التميز سويّاً.",
     "stats": {
       "satisfaction": "نسبة الرضا",
       "retention": "معدل الطلاب الدائمين",
@@ -975,12 +971,9 @@
     "rateCtaTitle": "شاركنا رأيك بهذا المركز",
     "rateCtaSubtitle": "قيّم المركز في أي وقت تشاء",
     "rateModalTitle": "تقييم المركز",
-    "philosophyTitle": "رؤيتنا في التدريب",
     "subjects": "المجالات التي نقدّمها",
     "teachingMethods": "أسلوب التدريب",
     "faqSubtitle": "إجابات سريعة عن أهم الأسئلة التي يطرحها المتدربون عادةً قبل التسجيل في دوراتنا.",
-    "defaultThankYouLine1": "شكراً لزيارتك صفحة مركزنا.",
-    "defaultThankYouLine2": "ندعوك للانضمام إلى إحدى دوراتنا التدريبية لتطوير مهاراتك وتحقيق أهدافك المهنية معنا.",
     "stats": {
       "teachingType": "نوع التدريب"
     }
@@ -1205,17 +1198,7 @@
     "expPeriodPlaceholder": "الفترة — 2019 - 2022",
     "addExperience": "إضافة",
     "avatarTitle": "الصورة الشخصية",
-    "avatarHint": "تظهر هذه الصورة للطلاب في ملفك العام",
-    "philosophyQuotePlaceholder": "مثال: التعليم الجيد لا يقاس بكمية المعلومات، بل بقدرة الطالب على استخدامها.",
-    "philosophyTextPlaceholder": "اشرح بإيجاز نهجك في التدريس وما يميزه...",
-    "philosophyGroupTitle": "فلسفتي في التدريس",
-    "philosophyGroupTitleCenter": "رؤيتنا في التدريب",
-    "philosophyGroupHint": "تظهر في بطاقة واحدة في بروفايلك: العبارة المميزة بخط بارز، ثم الشرح تحتها.",
-    "philosophyQuoteLabel": "العبارة المميزة (جملة قصيرة)",
-    "philosophyTextLabel": "الشرح",
-    "philosophyQuotePlaceholderCenter": "مثال: التدريب الحقيقي يُقاس بما يطبّقه المتدرب في عمله.",
-    "philosophyTextPlaceholderCenter": "اشرح بإيجاز رؤية المركز في التدريب وما يميّز برامجه...",
-    "thankYouHint": "إن تُركت فارغة، سيظهر نص افتراضي جاهز في نهاية ملفك الشخصي."
+    "avatarHint": "تظهر هذه الصورة للطلاب في ملفك العام"
   },
   "siblings": {
     "title": "إخوتي",
@@ -2753,9 +2736,6 @@
         "typeChangeWarning": "لقد بدّلت نوع المعلم — يلزم تعبئة الحقول التالية الخاصة بالنوع الجديد قبل الحفظ: {fields}. أي بيانات خاصة بالنوع القديم لم تعد ذات صلة (كالمناهج أو التخصصات) ستُمسح تلقائياً عند الحفظ.",
         "newFieldBadge": "حقل جديد، قم بتعبئته",
         "bioLabel": "نبذة عن المعلم",
-        "philosophyQuoteLabel": "فلسفته في التدريس — العبارة المميزة (جملة قصيرة)",
-        "philosophyTextLabel": "فلسفته في التدريس — الشرح",
-        "thankYouMessageLabel": "رسالة الشكر في نهاية الملف الشخصي",
         "qualificationLabel": "المؤهل العلمي",
         "experienceLabel": "سنوات الخبرة",
         "cityLabel": "الموقع",

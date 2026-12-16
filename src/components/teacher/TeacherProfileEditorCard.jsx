@@ -43,9 +43,6 @@ const FIELD_LABELS = {
   name: 'الاسم',
   phone: 'رقم الهاتف',
   bio: 'نبذة عني',
-  teaching_philosophy_quote: 'العبارة المميزة',
-  teaching_philosophy_text: 'شرح الفلسفة',
-  thank_you_message: 'رسالة الشكر في نهاية الملف الشخصي',
   qualification: 'المؤهل العلمي',
   experience_years: 'سنوات الخبرة',
   country_id: 'الدولة',
@@ -98,9 +95,6 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         name: teacher.user?.name ?? '',
         phone: teacher.user?.phone ?? '',
         bio: teacher.bio ?? '',
-        teaching_philosophy_quote: teacher.teaching_philosophy_quote ?? '',
-        teaching_philosophy_text: teacher.teaching_philosophy_text ?? '',
-        thank_you_message: teacher.thank_you_message ?? '',
         qualification: teacher.qualification ?? '',
         experience_years: teacher.experience_years ?? '',
         country_id: teacher.country_id ?? '',
@@ -123,9 +117,6 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
       name: teacher.user?.name ?? '',
       phone: teacher.user?.phone ?? '',
       bio: teacher.bio ?? '',
-      teaching_philosophy_quote: teacher.teaching_philosophy_quote ?? '',
-      teaching_philosophy_text: teacher.teaching_philosophy_text ?? '',
-      thank_you_message: teacher.thank_you_message ?? '',
       qualification: teacher.qualification ?? '',
       experience_years: teacher.experience_years ?? '',
       country_id: teacher.country_id ?? '',
@@ -154,14 +145,6 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         name: form.name.trim() || null,
         ...(phoneLocked ? {} : { phone: form.phone.trim() || null }),
         bio: form.bio || null,
-        // المدرس الجامعي بلا قسم "فلسفتي في التدريس" — لا يُرسَل (تبقى أي قيمة قديمة كما هي)
-        ...(isUniversity
-          ? {}
-          : {
-              teaching_philosophy_quote: form.teaching_philosophy_quote || null,
-              teaching_philosophy_text: form.teaching_philosophy_text || null,
-            }),
-        thank_you_message: form.thank_you_message || null,
         qualification: form.qualification || null,
         experience_years: form.experience_years || null,
         country_id: form.country_id || null,
@@ -229,54 +212,6 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
             className="w-full resize-none rounded-lg border border-[#E3E3E3] bg-white p-3 text-sm leading-7 text-ink focus:border-primary focus:outline-none"
           />
           <span className="text-left text-xs text-ink-soft/70">{form.bio.length}/500</span>
-        </label>
-
-        {/* حقلان لبطاقة واحدة في البروفايل: العبارة تظهر بخط بارز ثم الشرح تحتها — ليس للمدرس الجامعي */}
-        {!isUniversity && (
-        <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
-          <legend className="px-1 text-sm font-semibold text-primary">
-            {t(isTrainingCenter ? 'teacherSettings.philosophyGroupTitleCenter' : 'teacherSettings.philosophyGroupTitle')}
-          </legend>
-          <span className="text-xs text-ink-soft/70">{t('teacherSettings.philosophyGroupHint')}</span>
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-ink">{t('teacherSettings.philosophyQuoteLabel')}</span>
-          <input
-            type="text"
-            maxLength={200}
-            value={form.teaching_philosophy_quote}
-            placeholder={t(isTrainingCenter ? 'teacherSettings.philosophyQuotePlaceholderCenter' : 'teacherSettings.philosophyQuotePlaceholder')}
-            onChange={(e) => set('teaching_philosophy_quote')(e.target.value)}
-            className="w-full rounded-lg border border-[#E3E3E3] bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-ink">{t('teacherSettings.philosophyTextLabel')}</span>
-          <textarea
-            rows={3}
-            maxLength={600}
-            value={form.teaching_philosophy_text}
-            placeholder={t(isTrainingCenter ? 'teacherSettings.philosophyTextPlaceholderCenter' : 'teacherSettings.philosophyTextPlaceholder')}
-            onChange={(e) => set('teaching_philosophy_text')(e.target.value)}
-            className="w-full resize-none rounded-lg border border-[#E3E3E3] bg-white p-3 text-sm leading-7 text-ink focus:border-primary focus:outline-none"
-          />
-          <span className="text-left text-xs text-ink-soft/70">{form.teaching_philosophy_text.length}/600</span>
-        </label>
-        </fieldset>
-        )}
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-primary">{FIELD_LABELS.thank_you_message}</span>
-          <textarea
-            rows={3}
-            maxLength={600}
-            value={form.thank_you_message}
-            placeholder={`${t('teacher.defaultThankYouLine1')} ${t('teacher.defaultThankYouLine2')}`}
-            onChange={(e) => set('thank_you_message')(e.target.value)}
-            className="w-full resize-none rounded-lg border border-[#E3E3E3] bg-white p-3 text-sm leading-7 text-ink focus:border-primary focus:outline-none"
-          />
-          <span className="text-xs text-ink-soft/70">{t('teacherSettings.thankYouHint')}</span>
         </label>
 
         <div className={`grid grid-cols-1 gap-4 ${isTrainingCenter ? '' : 'sm:grid-cols-2'}`}>

@@ -650,13 +650,9 @@
     "rateCtaSubtitle": "Rate the teacher anytime you like",
     "rateModalTitle": "Rate the Teacher",
     "watchIntro": "Watch the intro video",
-    "philosophyTitle": "My Teaching Philosophy",
     "faqBadge": "Frequently asked questions",
     "faqTitle": "Frequently Asked Questions",
     "faqSubtitle": "Quick answers to the questions students usually ask before booking their first session.",
-    "thankYouTitle": "Thank You for Visiting",
-    "defaultThankYouLine1": "Thank you for visiting my profile.",
-    "defaultThankYouLine2": "I invite you to join our first session together so we can get to know your needs and prepare a study plan that truly fits you, so we can achieve excellence together.",
     "stats": {
       "satisfaction": "Satisfaction",
       "retention": "Returning students",
@@ -788,10 +784,7 @@
     "expPeriodPlaceholder": "Period — 2019 - 2022",
     "addExperience": "Add",
     "avatarTitle": "Profile photo",
-    "avatarHint": "This photo is shown to students on your public profile",
-    "philosophyQuotePlaceholder": "e.g. Great teaching isn't measured by how much you know, but by how well students can use it.",
-    "philosophyTextPlaceholder": "Briefly describe your teaching approach and what makes it stand out...",
-    "thankYouHint": "Leave blank to show a ready-made default message at the end of your profile."
+    "avatarHint": "This photo is shown to students on your public profile"
   },
   "studentSettings": {
     "phoneLockedHint": "Your phone number is how you log in — to change it, confirm the new number with a WhatsApp code",
@@ -995,12 +988,9 @@
     "rateCtaTitle": "Share your opinion of this center",
     "rateCtaSubtitle": "Rate the center any time",
     "rateModalTitle": "Rate the center",
-    "philosophyTitle": "Our training vision",
     "subjects": "Fields we offer",
     "teachingMethods": "Training style",
     "faqSubtitle": "Quick answers to the questions trainees usually ask before enrolling in our courses.",
-    "defaultThankYouLine1": "Thank you for visiting our center.",
-    "defaultThankYouLine2": "Join one of our training courses to build your skills and reach your career goals with us.",
     "stats": {
       "teachingType": "Training type"
     }

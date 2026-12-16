@@ -7,6 +7,8 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   CreditCard,
   Gift,
@@ -1030,6 +1032,85 @@ function PackageSlider({ items, renderItem }) {
   );
 }
 
+/**
+ * نسخة الشاشات المتوسطة/الكبيرة من قسم مجاني/حر: بطاقة وحيدة تاخد العرض كامل، بطاقتان
+ * جنب بعض بلا أسهم لما يكون العدد بالضبط اثنين، أو صفحات من بطاقتين بأسهم دائرية + نقاط
+ * لما يكون العدد أكتر من اثنين — بعكس PackageSlider (بطاقة واحدة بالسحب) المستخدَم للموبايل.
+ */
+const PAIR_GROUP_ACCENTS = {
+  green: "text-[#059669] enabled:hover:border-[#059669]/40 enabled:hover:text-[#059669]",
+  blue: "text-[#0EA5E9] enabled:hover:border-[#0EA5E9]/40 enabled:hover:text-[#0EA5E9]",
+};
+const PAIR_GROUP_DOT_ACCENTS = { green: "bg-[#059669]", blue: "bg-[#0EA5E9]" };
+
+function PackagePairGroup({ items, renderItem, accent = "green" }) {
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(items.length / 2));
+  const safePage = Math.min(page, pageCount - 1);
+  const visible = items.slice(safePage * 2, safePage * 2 + 2);
+  const showNav = items.length > 2;
+  const accentCls = PAIR_GROUP_ACCENTS[accent] ?? PAIR_GROUP_ACCENTS.green;
+  const dotAccentCls = PAIR_GROUP_DOT_ACCENTS[accent] ?? PAIR_GROUP_DOT_ACCENTS.green;
+
+  if (items.length === 0) return null;
+
+  if (items.length === 1) {
+    return <div className="grid">{renderItem(items[0])}</div>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className={`relative ${showNav ? "px-12" : ""}`}>
+        {showNav && (
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={safePage === 0}
+            aria-label="السابق"
+            className={`absolute start-0 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-line/60 bg-white shadow-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${accentCls}`}
+          >
+            <ChevronRight size={22} />
+          </button>
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          {visible.map((item) => (
+            <div key={item.id} className="grid">
+              {renderItem(item)}
+            </div>
+          ))}
+        </div>
+
+        {showNav && (
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+            disabled={safePage === pageCount - 1}
+            aria-label="التالي"
+            className={`absolute end-0 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-line/60 bg-white shadow-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${accentCls}`}
+          >
+            <ChevronLeft size={22} />
+          </button>
+        )}
+      </div>
+
+      {showNav && (
+        <div className="flex items-center justify-center gap-1.5">
+          {Array.from({ length: pageCount }).map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={String(i + 1)}
+              onClick={() => setPage(i)}
+              className={`h-2 rounded-full transition-all ${i === safePage ? `w-5 ${dotAccentCls}` : "w-2 bg-line/70"}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ───────────────────────────── Section ───────────────────────────── */
 
 /** teacherId: slug المعلم لروابط صفحاته، chatTeacherId: معرّفه الرقمي لبدء محادثة معه */
@@ -1148,61 +1229,105 @@ export function PackagesSection({
       ) : (
         <div className="flex flex-col gap-5">
           {(hasTrial || hasFlexible) && (
-            <div className="flex flex-col gap-4">
-              {showFreeFlexTabs && (
-                <div className="mx-auto flex w-fit items-center gap-1 rounded-pill bg-canvas p-1">
-                  <button
-                    type="button"
-                    onClick={() => setFreeFlexTab("trial")}
-                    className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
-                      activeFreeFlexTab === "trial"
-                        ? "bg-white text-ink shadow-sm"
-                        : "text-ink-soft"
-                    }`}
-                  >
-                    {t("teacher.freePackagesTab")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFreeFlexTab("flexible")}
-                    className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
-                      activeFreeFlexTab === "flexible"
-                        ? "bg-white text-ink shadow-sm"
-                        : "text-ink-soft"
-                    }`}
-                  >
-                    {t("teacher.flexiblePackagesTab")}
-                  </button>
-                </div>
-              )}
+            <>
+              {/* الموبايل والميني-آيباد: تابان + بطاقة واحدة بالسحب (بلا أسهم) */}
+              <div className="flex flex-col gap-4 md:hidden">
+                {showFreeFlexTabs && (
+                  <div className="mx-auto flex w-fit items-center gap-1 rounded-pill bg-canvas p-1">
+                    <button
+                      type="button"
+                      onClick={() => setFreeFlexTab("trial")}
+                      className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
+                        activeFreeFlexTab === "trial"
+                          ? "bg-white text-ink shadow-sm"
+                          : "text-ink-soft"
+                      }`}
+                    >
+                      {t("teacher.freePackagesTab")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFreeFlexTab("flexible")}
+                      className={`rounded-pill px-5 py-2 text-sm font-bold transition-colors ${
+                        activeFreeFlexTab === "flexible"
+                          ? "bg-white text-ink shadow-sm"
+                          : "text-ink-soft"
+                      }`}
+                    >
+                      {t("teacher.flexiblePackagesTab")}
+                    </button>
+                  </div>
+                )}
 
-              {activeFreeFlexTab === "trial" ? (
-                <PackageSlider
-                  items={trialPackages}
-                  renderItem={(pkg) => (
-                    <TrialBanner
-                      pkg={pkg}
-                      selected={pkg.id === selectedPackageId}
-                      onSelect={onSelect}
-                      onDetails={setDetailsPkg}
+                {activeFreeFlexTab === "trial" ? (
+                  <PackageSlider
+                    items={trialPackages}
+                    renderItem={(pkg) => (
+                      <TrialBanner
+                        pkg={pkg}
+                        selected={pkg.id === selectedPackageId}
+                        onSelect={onSelect}
+                        onDetails={setDetailsPkg}
+                      />
+                    )}
+                  />
+                ) : (
+                  <PackageSlider
+                    items={flexiblePackages}
+                    renderItem={(pkg) => (
+                      <FlexibleBanner
+                        pkg={pkg}
+                        chatTeacherId={chatTeacherId}
+                        selected={pkg.id === selectedPackageId}
+                        onSelect={onSelect}
+                        onDetails={setDetailsPkg}
+                      />
+                    )}
+                  />
+                )}
+              </div>
+
+              {/* الشاشات المتوسطة والكبيرة: قسمان متتاليان، كل قسم بطاقة واحدة كاملة العرض،
+                  أو بطاقتان جنب بعض بلا أسهم، أو صفحات من بطاقتين بأسهم ونقاط لما يزيد العدد */}
+              <div className="hidden flex-col gap-8 md:flex">
+                {hasTrial && (
+                  <div className="flex flex-col gap-4">
+                    <h3 className="text-lg font-bold text-ink">{t("teacher.freePackagesTab")}</h3>
+                    <PackagePairGroup
+                      items={trialPackages}
+                      accent="green"
+                      renderItem={(pkg) => (
+                        <TrialBanner
+                          pkg={pkg}
+                          selected={pkg.id === selectedPackageId}
+                          onSelect={onSelect}
+                          onDetails={setDetailsPkg}
+                        />
+                      )}
                     />
-                  )}
-                />
-              ) : (
-                <PackageSlider
-                  items={flexiblePackages}
-                  renderItem={(pkg) => (
-                    <FlexibleBanner
-                      pkg={pkg}
-                      chatTeacherId={chatTeacherId}
-                      selected={pkg.id === selectedPackageId}
-                      onSelect={onSelect}
-                      onDetails={setDetailsPkg}
+                  </div>
+                )}
+
+                {hasFlexible && (
+                  <div className="flex flex-col gap-4">
+                    <h3 className="text-lg font-bold text-ink">{t("teacher.flexiblePackagesTab")}</h3>
+                    <PackagePairGroup
+                      items={flexiblePackages}
+                      accent="blue"
+                      renderItem={(pkg) => (
+                        <FlexibleBanner
+                          pkg={pkg}
+                          chatTeacherId={chatTeacherId}
+                          selected={pkg.id === selectedPackageId}
+                          onSelect={onSelect}
+                          onDetails={setDetailsPkg}
+                        />
+                      )}
                     />
-                  )}
-                />
-              )}
-            </div>
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
           {regularPackages.length > 0 && (

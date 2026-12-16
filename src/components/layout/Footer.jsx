@@ -6,14 +6,7 @@ import { useContactInfo } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
 import { SplitWords } from "@/motion/scroll/SplitWords";
 import { LEGAL_PAGES } from "@/lib/legalPages";
-import {
-  PHONE_DISPLAY,
-  PHONE_DIGITS,
-  WHATSAPP_DISPLAY,
-  WHATSAPP_DIGITS,
-} from "@/lib/contactNumbers";
-
-// رقم الاتصال (tel:) ورقم الواتساب (wa.me) رقمان منفصلان.
+import { PHONE_DISPLAY, PHONE_DIGITS } from "@/lib/contactNumbers";
 
 // احتياط قبل اكتمال جلب الإعداد أو عند فشل الطلب — المصدر الحقيقي هو إعدادات الأدمن (contact_email)
 const EMAIL_FALLBACK = "taalam@t3allem.com";
@@ -148,42 +141,33 @@ export function Footer() {
             </SplitWords>
 
             <ul className="space-y-3 text-sm text-ink-soft">
-              {/* Phone: Calls + WhatsApp */}
+              {/* رقم واحد فقط — اتصال وواتساب معاً، كل وحدة بأيقونتها الخاصة */}
               <li className="flex items-center gap-2">
-                <Phone size={15} />
+                <span className="flex items-center gap-1">
+                  <a
+                    href={`tel:+${PHONE_DIGITS}`}
+                    aria-label="اتصال"
+                    className="hover:text-ink transition-colors"
+                  >
+                    <Phone size={15} />
+                  </a>
+                  <span className="text-ink-soft/50">/</span>
+                  <a
+                    href={`https://wa.me/${PHONE_DIGITS}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="واتساب"
+                    className="hover:text-ink transition-colors"
+                  >
+                    <WhatsAppIcon size={15} />
+                  </a>
+                </span>
                 <a
                   href={`tel:+${PHONE_DIGITS}`}
                   dir="ltr"
                   className="hover:text-ink transition-colors"
                 >
                   {PHONE_DISPLAY}
-                </a>
-              </li>
-
-              <li className="flex items-center gap-2">
-                <WhatsAppIcon size={15} />
-                <a
-                  href={`https://wa.me/${PHONE_DIGITS}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  dir="ltr"
-                  className="hover:text-ink transition-colors"
-                >
-                  {PHONE_DISPLAY}
-                </a>
-              </li>
-
-              {/* WhatsApp Only */}
-              <li className="flex items-center gap-2">
-                <WhatsAppIcon size={15} />
-                <a
-                  href={`https://wa.me/${WHATSAPP_DIGITS}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  dir="ltr"
-                  className="hover:text-ink transition-colors"
-                >
-                  {WHATSAPP_DISPLAY}
                 </a>
               </li>
 
