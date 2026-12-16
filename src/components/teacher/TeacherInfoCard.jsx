@@ -168,9 +168,9 @@ export function TeacherInfoCard({
     <>
       {teacher.bio && (
             <div className="mt-3">
-              <p className="text-base font-bold text-[#1E1E1E]">{tp("teacher.bioLabel")}</p>
+              <p className="text-[17px] font-bold text-[#1E1E1E]">{tp("teacher.bioLabel")}</p>
               <p
-                className={`mt-1 whitespace-pre-line text-sm text-ink-soft ${isBioExpanded ? "" : "line-clamp-3"}`}
+                className={`mt-1 whitespace-pre-line text-[15px] leading-6 text-gray-700 ${isBioExpanded ? "" : "line-clamp-3"}`}
               >
                 {teacher.bio}
               </p>
@@ -195,7 +195,7 @@ export function TeacherInfoCard({
               {teacher.subjects?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <BookOpen size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{t("teacher.subjects")}: </span>
                     {teacher.subjects.join("، ")}
                   </p>
@@ -204,7 +204,7 @@ export function TeacherInfoCard({
               {teacher.curricula?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <Layers size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{t("teacher.curricula")}: </span>
                     {teacher.curricula.join("، ")}
                   </p>
@@ -213,7 +213,7 @@ export function TeacherInfoCard({
               {teacher.languages?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <LanguagesIcon size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{t("teacher.languagesTaught")}: </span>
                     {teacher.languages.map((l) => l.label).join("، ")}
                   </p>
@@ -222,7 +222,7 @@ export function TeacherInfoCard({
               {teacher.qualifications?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <Medal size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{t("teacher.qualifications")}: </span>
                     {teacher.qualifications.join("، ")}
                   </p>
@@ -231,7 +231,7 @@ export function TeacherInfoCard({
               {teacher.stages?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <GraduationCap size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{t("teacher.stages")}: </span>
                     {teacher.stages.join("، ")}
                   </p>
@@ -240,7 +240,7 @@ export function TeacherInfoCard({
               {teacher.examPrep?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <Award size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{tp("teacher.examPrep")}: </span>
                     {teacher.examPrep.join("، ")}
                   </p>
@@ -249,7 +249,7 @@ export function TeacherInfoCard({
               {teacher.teachingMethods?.length > 0 && (
                 <div className="flex items-start gap-x-2">
                   <ClipboardList size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{tp("teacher.teachingMethods")}: </span>
                     {teacher.teachingMethods.join("، ")}
                   </p>
@@ -259,7 +259,7 @@ export function TeacherInfoCard({
           )}
 
           {statBullets.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line/60 pt-4 text-sm sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line/60 pt-4 text-[15px] sm:grid-cols-4">
               {statBullets.map(({ icon: Icon, label, value }, i) => (
                 <div key={i} className="flex items-center gap-2" style={{ justifyContent: "right" }}>
                   {Icon && (
@@ -269,7 +269,7 @@ export function TeacherInfoCard({
                   )}
                   <span className="flex flex-col text-right leading-tight">
                     <strong className="text-ink">{value}</strong>
-                    <span className="text-xs text-ink-soft">{label}</span>
+                    <span className="text-[13px] text-gray-700">{label}</span>
                   </span>
                 </div>
               ))}
@@ -316,7 +316,7 @@ export function TeacherInfoCard({
           <h1 className="truncate text-xl font-bold text-ink sm:text-2xl">{teacher.name}</h1>
 
           {hasInfoRow && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700">
               {teacher.typeLabel && (
                 <span className="flex items-center gap-1 font-semibold" style={{ color: "#3B5998" }}>
                   <GraduationCap size={14} /> {teacher.typeLabel}
@@ -326,7 +326,7 @@ export function TeacherInfoCard({
                 <span className="flex items-center gap-1">
                   <Star size={14} className="fill-amber-400 text-amber-400" />
                   <span className="font-bold text-ink">{String(teacher.rating).replace(".", ",")}</span>
-                  <span className="text-xs text-ink-soft">({formatNumber(teacher.reviewsCount)})</span>
+                  <span className="text-xs text-gray-700">({formatNumber(teacher.reviewsCount)})</span>
                 </span>
               )}
               {teacher.country && (
