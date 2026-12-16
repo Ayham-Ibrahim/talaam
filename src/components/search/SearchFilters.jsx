@@ -121,7 +121,7 @@ export function SearchFilters({ meta, value, onChange, onReset, onDone, resultsC
                 <Chip
                   key={type}
                   active={value.level === type}
-                  onClick={() => onChange('level', value.level === type ? null : type)}
+                  onClick={() => onChange('level', type)}
                   className="flex-col px-1 py-2 text-xs"
                 >
                   <Icon size={16} />

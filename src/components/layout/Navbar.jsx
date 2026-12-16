@@ -121,7 +121,7 @@ export function Navbar() {
             other way around. */}
         <div className="flex items-center gap-1 sm:gap-3">
           <button
-            className="lg:hidden w-11 h-11 flex items-center justify-center shrink-0 disabled:opacity-50"
+            className="xl:hidden w-11 h-11 flex items-center justify-center shrink-0 disabled:opacity-50"
             onClick={() => {
               if (open) setMenuAnimationComplete(false);
               setOpen((v) => !v);
@@ -138,7 +138,7 @@ export function Navbar() {
         </div>
 
         {/* Center: nav links */}
-        <nav className="hidden lg:flex items-center gap-8">
+        <nav className="hidden xl:flex items-center gap-8">
           {links.map((l) => (
             <NavLink
               key={l.to}
@@ -243,7 +243,7 @@ export function Navbar() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             onAnimationComplete={() => setMenuAnimationComplete(true)}
-            className="lg:hidden border-t border-line/50 bg-surface/95 backdrop-blur px-6 py-4 flex flex-col gap-3"
+            className="xl:hidden border-t border-line/50 bg-surface/95 backdrop-blur px-6 py-4 flex flex-col gap-3"
             style={{ overflow: menuAnimationComplete ? "visible" : "hidden" }}
           >
             {links.map((l, i) => (

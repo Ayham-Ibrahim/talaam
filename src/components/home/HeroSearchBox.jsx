@@ -142,7 +142,7 @@ function HeroSearchModal({ placeholder, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="إغلاق"
-          className="absolute -top-8 -left-8 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30"
+          className="absolute -top-10 left-0 sm:-top-8 sm:-left-8 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30"
         >
           <X size={22} />
         </button>

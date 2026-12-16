@@ -157,7 +157,7 @@
         "no": "04",
         "title": "Choose a Package and Your Times",
         "items": [
-          "Choose an individual or group package from the teacher's profile",
+          "Choose an individual or group package from the teacher's profile, try a free intro session, or pick a flexible package with an open session count if available",
           "For individual packages, pick a time for each session from the available times the teacher has set",
           "Enter a discount code if you have one before booking"
         ]
@@ -208,7 +208,7 @@
           "Add a clear bio about yourself",
           "Add a short intro video to help students and parents get to know you before booking",
           "Set your qualification, years of experience, and the subjects, curricula, and languages you teach",
-          "You can later, once verified, add a philosophy quote and describe your teaching method from your dashboard to enrich your public profile"
+          "You can later, once verified, add your teaching method, exam-prep approach, and teaching mode (online/in-person) from your dashboard to enrich your public profile"
         ]
       },
       {
@@ -244,6 +244,8 @@
         "items": [
           "Individual package: you set the days it's available within your general availability, and the student picks the day and time when booking",
           "Group package: you set the date and time of the first session and the allowed student capacity, and sessions repeat weekly automatically",
+    "Free intro session: a single zero-price session with no subject set, letting a student get to know you before booking a paid package",
+    "Flexible package: an open session count instead of a fixed number",
           "Set the subject, curriculum, grade, number of sessions, and price, and you can add a discount percentage",
           "Every package is sent for admin review before it becomes visible and bookable by students"
         ]

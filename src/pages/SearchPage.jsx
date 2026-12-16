@@ -211,13 +211,7 @@ export function SearchPage() {
 
   // شرائح الفلاتر النشطة فوق النتائج — كل شريحة تُزال بنقرة وتمرّ بنفس
   // handleChange فتمسح توابعها كذلك.
-  const typeLabels = t("search.categories");
   const activeChips = [
-    values.level && {
-      key: "level",
-      label:
-        typeLabels[["school", "university", "training"].indexOf(values.level)],
-    },
     values.stage && {
       key: "stage",
       label: optionLabel(meta?.stages, values.stage),

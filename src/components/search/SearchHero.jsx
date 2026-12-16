@@ -51,11 +51,11 @@ export function SearchHero({ activeType, onSelectType }) {
             return (
               <button
                 key={label}
-                onClick={() => onSelectType(active ? null : type)}
+                onClick={() => onSelectType(type)}
                 className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-white text-[#4B6898]"
-                    : "bg-[#FAFAFA]/95 text-[#626262] hover:bg-white"
+                    ? "bg-white text-[#4B6898] shadow-md ring-2 ring-white"
+                    : "bg-white/10 text-white ring-1 ring-inset ring-white/40 hover:bg-white/20"
                 }`}
               >
                 <Icon size={16} />

@@ -1230,8 +1230,8 @@ export function PackagesSection({
         <div className="flex flex-col gap-5">
           {(hasTrial || hasFlexible) && (
             <>
-              {/* الموبايل والميني-آيباد: تابان + بطاقة واحدة بالسحب (بلا أسهم) */}
-              <div className="flex flex-col gap-4 md:hidden">
+              {/* الموبايل والشاشات المتوسطة والميني-آيباد: تابان + بطاقة واحدة بالسحب (بلا أسهم) */}
+              <div className="flex flex-col gap-4 xl:hidden">
                 {showFreeFlexTabs && (
                   <div className="mx-auto flex w-fit items-center gap-1 rounded-pill bg-canvas p-1">
                     <button
@@ -1287,9 +1287,9 @@ export function PackagesSection({
                 )}
               </div>
 
-              {/* الشاشات المتوسطة والكبيرة: قسمان متتاليان، كل قسم بطاقة واحدة كاملة العرض،
+              {/* الشاشات الكبيرة فقط: قسمان متتاليان، كل قسم بطاقة واحدة كاملة العرض،
                   أو بطاقتان جنب بعض بلا أسهم، أو صفحات من بطاقتين بأسهم ونقاط لما يزيد العدد */}
-              <div className="hidden flex-col gap-8 md:flex">
+              <div className="hidden flex-col gap-8 xl:flex">
                 {hasTrial && (
                   <div className="flex flex-col gap-4">
                     <h3 className="text-lg font-bold text-ink">{t("teacher.freePackagesTab")}</h3>

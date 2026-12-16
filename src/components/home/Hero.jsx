@@ -527,7 +527,7 @@ export function Hero() {
         {/* اللوحة الملوَّنة (الصورة) — قصّ قطري بالأعلى فقط. order-first تجعلها
             أعلى لوحة النص على الشاشات الصغيرة (bellow lg) حيث العرض عمودي،
             وlg:order-none يُعيدها لترتيبها الأصلي بالـDOM على الشاشات الكبيرة */}
-        <div className="relative order-first min-h-[320px] overflow-hidden lg:order-none lg:w-[45%]">
+        <div className="relative order-first min-h-[320px] overflow-hidden sm:aspect-[6/5] sm:min-h-0 lg:order-none lg:aspect-auto lg:w-[45%]">
           <div className="absolute inset-0 lg:[clip-path:var(--hero-clip)]" style={{ "--hero-clip": DIAGONAL_CLIP }}>
             {/* خلفية الغراديانت — ألوانها مشتقة من الصورة الحالية، بحركة بطيئة
                 مستمرة وكروسفيد بين الشرائح عند التبديل. */}
@@ -567,7 +567,15 @@ export function Hero() {
                 نمط "عرض خاص" حالة خاصة: صورته الأساسية (path) هي ثمبنيل الباقة
                 داخل البطاقة بالأسفل، فخلفية اللوحة الكاملة هون تُؤخَذ من صورة
                 الخلفية المنفصلة (backgroundPath) إن رُفعت، وإلا يبقى الغراديانت
-                وحده بلا صورة كما كان الحال قبل إضافة هذا الحقل. */}
+                وحده بلا صورة كما كان الحال قبل إضافة هذا الحقل.
+                باقي الأنماط (عدا ما فيه بطاقة عائمة فوق الصورة — اختيار مادة/عرض
+                باقة/أفضل المعلمين) صورها ملصقات تسويقية كاملة (شعار + نص) لا
+                صور أجواء عادية — قصّها (object-cover) يقطع عناصر مهمة من حوافها،
+                فتظهر كاملة بلا قصّ (object-contain) والفراغ الجانبي يُملأ
+                بغراديان الألوان المستخرج من نفس الصورة وقت الرفع. الأنماط ذات
+                البطاقة العائمة (isPackageOffer/isFeaturedTeachers/isSubjectPicker)
+                صورها خلفية أجواء فقط خلف البطاقة، فتبقى object-cover كما كانت
+                (قصّها لا يفقد أي معلومة مهمة). */}
             {backgroundImageSrc && (
               <AnimatePresence initial={false}>
                 <motion.img
@@ -580,7 +588,11 @@ export function Hero() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.9, ease: "easeInOut" }}
-                  className="absolute inset-0 h-full w-full object-cover object-top lg:object-[center_20%]"
+                  className={`absolute inset-0 h-full w-full ${
+                    !(isPackageOffer || isFeaturedTeachers || isSubjectPicker)
+                      ? "object-cover object-top sm:object-contain lg:object-cover lg:object-top lg:object-[center_20%]"
+                      : "object-cover object-top lg:object-[center_20%]"
+                  }`}
                 />
               </AnimatePresence>
             )}
