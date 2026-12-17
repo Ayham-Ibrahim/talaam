@@ -462,6 +462,8 @@ const TEACHER_ICONS = [
   BadgeCheck,
   CalendarClock,
   ClipboardCheck,
+  Video,
+  Landmark,
 ];
 const CONNECTOR_PATTERNS = [
   {
@@ -681,7 +683,9 @@ export function HowItWorks() {
                 className={`relative flex-1 cursor-pointer select-none outline-none ${mirrored ? "-mr-8" : "-ml-8"}`}
               >
                 <NotchedCardShape mirrored={mirrored} />
-                <div className="relative z-10 flex min-h-24 flex-col items-center justify-center gap-2 px-8 py-5 font-cairo lg:min-h-28 sm:px-12">
+                {/* الشكل الأبيض يبدأ وينتهي بنسبة من ارتفاع البطاقة (≈4.4% أعلى و≈6% أسفل)
+                    فمع البطاقة المفتوحة الطويلة يكبر الفراغ — حشوة أكبر كي لا يخرج النص عنه */}
+                <div className={`relative z-10 flex min-h-24 flex-col items-center justify-center gap-2 px-8 font-cairo lg:min-h-28 sm:px-12 ${isOpen ? "pt-8 pb-10" : "py-5"}`}>
                   {title}
                   <AnimatePresence initial={false} mode="wait">
                     {isOpen ? (
@@ -732,14 +736,14 @@ export function HowItWorks() {
                     )}
                   </AnimatePresence>
                   <span
-                    className={`absolute top-1 h-[90%] w-[3%] bg-[linear-gradient(180deg,#6BCEEE_42%,#4B6898_42%)] ${
+                    className={`absolute top-[4.5%] h-[89.5%] w-[3%] bg-[linear-gradient(180deg,#6BCEEE_42%,#4B6898_42%)] ${
                       mirrored
                         ? "left-[0%] rounded-l-full"
                         : "right-[0%] rounded-r-full"
                     }`}
                   />
                   <span
-                    className={`absolute top-[47%] flex h-[18%] w-[8%] items-center justify-center bg-[#4B6898] font-cairo text-sm font-bold text-white ${
+                    className={`absolute top-1/2 flex h-5 w-[8%] -translate-y-1/2 items-center justify-center bg-[#4B6898] font-cairo text-sm font-bold text-white ${
                       mirrored
                         ? "left-[0%] rounded-r-full"
                         : "right-[0%] rounded-l-full"
