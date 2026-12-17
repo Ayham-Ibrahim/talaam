@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, animate } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -39,6 +39,8 @@ import {
   Share2,
   ArrowLeft,
   Zap,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -858,8 +860,9 @@ function studentMetaLabel(item) {
  */
 export function Testimonials() {
   const t = useT();
-  const [showAll, setShowAll] = useState(false);
   const { data: testimonials } = useFeaturedReviews();
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
 
   const gridRef = useStaggerReveal({
     selector: ".testimonial-card",
@@ -871,6 +874,34 @@ export function Testimonials() {
     duration: 0.7,
     ease: "power3.out",
   });
+
+  const updateScrollState = () => {
+    const el = gridRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const scrolled = Math.abs(el.scrollLeft);
+    setCanScrollPrev(scrolled > 4);
+    setCanScrollNext(scrolled < maxScroll - 4);
+  };
+
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return undefined;
+    updateScrollState();
+    el.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      el.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [testimonials]);
+
+  const scrollByCards = (direction) => {
+    const el = gridRef.current;
+    if (!el) return;
+    const amount = el.clientWidth * 0.9;
+    el.scrollBy({ left: direction * -amount, behavior: "smooth" });
+  };
 
   if (!testimonials?.length) return null;
 
@@ -888,13 +919,26 @@ export function Testimonials() {
         {t("home.testimonialsTitle")}
       </SplitWords>
 
-      <div ref={gridRef} className="flex flex-wrap justify-center gap-5 items-stretch">
-        {testimonials.map((item, i) => (
+      <div className="relative md:px-12">
+        {canScrollPrev && (
+          <button
+            type="button"
+            onClick={() => scrollByCards(-1)}
+            aria-label="السابق"
+            className="absolute start-0 top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-line/60 bg-white text-primary shadow-md transition-colors hover:border-primary/40 md:flex"
+          >
+            <ChevronRight size={28} strokeWidth={3} />
+          </button>
+        )}
+
+        <div
+          ref={gridRef}
+          className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2"
+        >
+          {testimonials.map((item) => (
           <motion.div
             key={item.id}
-            className={`testimonial-card h-full w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-13.333px)] ${
-              i >= 3 && !showAll ? "hidden sm:block" : ""
-            }`}
+            className="testimonial-card h-full w-[85vw] shrink-0 snap-start sm:w-[340px]"
             whileHover={{
               y: -6,
               transition: {
@@ -939,25 +983,20 @@ export function Testimonials() {
               )}
             </Card>
           </motion.div>
-        ))}
-      </div>
-
-      {/* Mobile: Load More */}
-      {testimonials.length > 3 && (
-        <div className="flex justify-center mt-8 sm:hidden">
-          {showAll ? (
-            <></>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowAll((prev) => !prev)}
-              className="px-8 py-3 rounded-xl bg-primary text-white font-semibold text-sm hover:opacity-90 transition-opacity"
-            >
-              المزيد من المراجعات
-            </button>
-          )}
+          ))}
         </div>
-      )}
+
+        {canScrollNext && (
+          <button
+            type="button"
+            onClick={() => scrollByCards(1)}
+            aria-label="التالي"
+            className="absolute end-0 top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-line/60 bg-white text-primary shadow-md transition-colors hover:border-primary/40 md:flex"
+          >
+            <ChevronLeft size={28} strokeWidth={3} />
+          </button>
+        )}
+      </div>
     </section>
   );
 }

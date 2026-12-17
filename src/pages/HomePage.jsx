@@ -7,7 +7,6 @@ import {
   FeaturedTeachers,
   StatsBand,
   WhyChooseUs,
-  HowItWorks,
   Testimonials,
   CTASection,
 } from "@/components/home/sections";
@@ -33,7 +32,6 @@ export function HomePage() {
 
       <EcosystemSection id="content">
         <WhyChooseUs />
-        <HowItWorks />
         <Testimonials />
         <CTASection />
       </EcosystemSection>
