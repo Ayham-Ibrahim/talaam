@@ -131,8 +131,9 @@
         "no": "01",
         "title": "Create Your Account",
         "items": [
-          "Register directly with your name, email, phone number, and password",
-          "Your account is created instantly and you're logged in automatically"
+          "Register with your name and phone number, and confirm it with a verification code sent via WhatsApp",
+          "Accept the student policy to complete registration",
+          "Your account is created instantly"
         ]
       },
       {
@@ -141,7 +142,8 @@
         "items": [
           "A required step before you can use your account: choose your education type (school, university, or training courses) and complete its details (curriculum and grade, or university and major, or course field)",
           "Set the country and region you live in",
-          "If you're a school student, add your guardian's details"
+          "If you're a school student, add your guardian's details",
+          "You can add your email from your profile (optional) to receive notifications there"
         ]
       },
       {
@@ -186,7 +188,7 @@
         "items": [
           "Track all your upcoming sessions from the calendar and the \"Sessions\" page",
           "You can join the session room up to five minutes before it starts",
-          "You get reminders ahead of every session"
+          "You get reminders ahead of every session in your platform notifications, and by email if you've added one"
         ]
       }
     ],
@@ -195,8 +197,8 @@
         "no": "01",
         "title": "Joining the Platform",
         "items": [
-          "Register directly through the teacher registration page with your name, email, phone number, account type (school, university, or training center), and password",
-          "Or wait for an invitation from the Ta'alam team after an initial contact and assessment, sent by email with an activation link or a temporary password",
+          "Register directly through the teacher registration page with your name, phone number, and account type (school, university, or training center), confirm it with a verification code sent via WhatsApp, and accept the teacher policy",
+          "Or the Ta'alam team creates your account after an initial contact and assessment, and you log in directly with your phone number and a WhatsApp verification code",
           "Either way, your account status is \"unverified\" until your profile and documents are complete"
         ]
       },
@@ -208,6 +210,7 @@
           "Add a clear bio about yourself",
           "Add a short intro video to help students and parents get to know you before booking",
           "Set your qualification, years of experience, and the subjects, curricula, and languages you teach",
+          "You can add your email from your profile (optional) to receive notifications there",
           "You can later, once verified, add your teaching method, exam-prep approach, and teaching mode (online/in-person) from your dashboard to enrich your public profile"
         ]
       },
@@ -226,7 +229,7 @@
         "items": [
           "The quality team reviews your profile and documents shortly after submission",
           "On approval your account becomes \"verified\", a verified badge appears on your public profile for students — and you're ready to actually start teaching",
-          "On rejection you get a message explaining exactly why, with the option to edit your details or re-upload the rejected documents"
+          "On rejection you get a notification on the platform, and by email if you've added one, explaining the reason, with the option to edit your details or re-upload the rejected documents"
         ]
       },
       {
@@ -234,7 +237,7 @@
         "title": "Setting Your Availability",
         "items": [
           "Set the days and hours you're available each week from the settings page",
-          "This availability is the basis your individual packages are built on later",
+          "You can apply your availability to all your individual packages at once instead of setting each package's times separately",
           "You can update your availability anytime without affecting bookings already confirmed"
         ]
       },
@@ -242,12 +245,30 @@
         "no": "06",
         "title": "Creating Lesson Packages",
         "items": [
-          "Individual package: you set the days it's available within your general availability, and the student picks the day and time when booking",
+          "Individual package: give it its own times (a time range or fixed hours) or days only within your general availability, and the student picks their times from them when booking",
           "Group package: you set the date and time of the first session and the allowed student capacity, and sessions repeat weekly automatically",
-    "Free intro session: a single zero-price session with no subject set, letting a student get to know you before booking a paid package",
-    "Flexible package: an open session count instead of a fixed number",
-          "Set the subject, curriculum, grade, number of sessions, and price, and you can add a discount percentage",
-          "Every package is sent for admin review before it becomes visible and bookable by students"
+          "Free intro session: a single zero-price session with no subject set, letting a student get to know you before booking a paid package",
+          "Flexible package: set a minimum and maximum number of sessions, and the student picks the count in between",
+          "Set the subject, curriculum, stage, grades, number of sessions, and price",
+          "Every package is sent for admin review before it becomes visible and bookable, and changing the price after approval needs admin approval again"
+        ]
+      },
+      {
+        "no": "07",
+        "title": "Receiving Bookings and Running Sessions",
+        "items": [
+          "You're notified as soon as a student's booking is confirmed after payment",
+          "Track your sessions from the calendar and the \"Sessions\" page, and join the session room up to five minutes before it starts",
+          "Your attendance is recorded automatically when you enter the session room",
+          "Handle reschedule requests, and you can create an extension of a student's package with extra sessions"
+        ]
+      },
+      {
+        "no": "08",
+        "title": "Earnings and Payouts",
+        "items": [
+          "Your earnings are calculated from completed sessions",
+          "Payout statements are issued periodically and transferred to you by the finance team"
         ]
       }
     ],
@@ -330,7 +351,7 @@
   "howItWorksPage": {
     "heroTitle": "How the Platform Works",
     "heroSubtitle": "Your complete step-by-step guide, whether you're a teacher or a student",
-    "heroDesc": "From creating your account and completing your profile, to sending or receiving booking requests, all the way to attending and tracking your sessions — every real step is detailed here",
+    "heroDesc": "From creating your account and completing your profile, to booking your lessons as a student or welcoming your students as a teacher, all the way to attending and tracking your sessions — every real step is detailed here",
     "toolsTitle": "All Your Learning Tools in One Place",
     "toolsDesc": "From booking and choosing the right package to live sessions, communicating with your teacher, and tracking your progress... all through a smart, easy-to-use dashboard",
     "tools": [
