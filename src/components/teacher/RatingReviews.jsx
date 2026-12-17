@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import { Avatar, ErrorState, Skeleton } from '@/components/ui';
 import { useT } from '@/hooks/useT';
@@ -41,12 +41,15 @@ function RatingBar({ star, percent }) {
   );
 }
 
-function SummaryCard({ summary, t }) {
+function SummaryCard({ summary, t, rootRef }) {
   const average = summary?.average ?? 0;
   const total = summary?.total ?? 0;
 
   return (
-    <div className="shrink-0 rounded-3xl border border-line/60 px-4 py-4 sm:px-8 lg:w-[42%]">
+    <div
+      ref={rootRef}
+      className="shrink-0 rounded-3xl border border-line/60 px-4 py-4 sm:px-8 lg:w-[42%] lg:self-start"
+    >
       <h3 className="mb-3 text-start text-base font-bold text-[#2D2D2D]">{t('teacher.rating')}</h3>
 
       <div className="flex items-center justify-between gap-6">
@@ -87,11 +90,32 @@ function ReviewCard({ review }) {
   );
 }
 
-const REVIEWS_PAGE_SIZE = 3;
-
 export function RatingReviews({ summary, reviews, isLoading, isError, refetch, addReviewCta }) {
   const t = useT();
-  const [visibleCount, setVisibleCount] = useState(REVIEWS_PAGE_SIZE);
+  const summaryRef = useRef(null);
+  const [matchHeight, setMatchHeight] = useState(null);
+
+  // الفليكس وحده ما بقدر يحدد ارتفاع قائمة التقييمات (يسار) بارتفاع بطاقة
+  // الملخص (يمين) تلقائياً بدون قيد خارجي — فبنقيس ارتفاع البطاقة فعلياً
+  // ونطبّقه كـ max-height على القائمة لتصير سكرولابل ضمنه، بس من lg فما فوق
+  // (تحت lg الأعمدة فوق بعض وما في داعي لتقييد الارتفاع)
+  useEffect(() => {
+    const el = summaryRef.current;
+    if (!el) return undefined;
+
+    const mql = window.matchMedia('(min-width: 1024px)');
+    const update = () => setMatchHeight(mql.matches ? el.getBoundingClientRect().height : null);
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    mql.addEventListener('change', update);
+
+    return () => {
+      ro.disconnect();
+      mql.removeEventListener('change', update);
+    };
+  }, [summary]);
 
   if (isError) {
     return (
@@ -114,30 +138,20 @@ export function RatingReviews({ summary, reviews, isLoading, isError, refetch, a
   return (
     <div className="mt-8 flex flex-col gap-4 border-t border-line/60 pt-6 lg:flex-row">
       {/* Summary — right in RTL */}
-      <SummaryCard summary={summary} t={t} />
+      <SummaryCard summary={summary} t={t} rootRef={summaryRef} />
 
       {/* Review cards — left in RTL */}
-      <div className="flex flex-1 flex-col gap-2.5">
+      <div
+        className="flex flex-1 flex-col gap-2.5 overflow-y-auto lg:pe-1"
+        style={matchHeight ? { maxHeight: matchHeight } : undefined}
+      >
         {addReviewCta}
         {reviews.length === 0 ? (
           <div className="flex h-44 items-center justify-center rounded-2xl border border-line/60 text-sm text-ink-soft">
             {t('teacher.reviewsEmpty')}
           </div>
         ) : (
-          <>
-            {reviews.slice(0, visibleCount).map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-            {visibleCount < reviews.length && (
-              <button
-                type="button"
-                onClick={() => setVisibleCount((c) => c + REVIEWS_PAGE_SIZE)}
-                className="mt-1 self-center rounded-pill border border-line bg-white px-5 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-canvas"
-              >
-                {t('teacher.showMore')}
-              </button>
-            )}
-          </>
+          reviews.map((review) => <ReviewCard key={review.id} review={review} />)
         )}
       </div>
     </div>

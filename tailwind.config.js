@@ -91,6 +91,15 @@ export default {
           "0%, 100%": { opacity: "0.55", transform: "scale(1)" },
           "50%": { opacity: "0.9", transform: "scale(1.12)" },
         },
+        "icon-pulse": {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.25)" },
+        },
+        "nudge-x": {
+          "0%, 100%": { transform: "translateY(-50%) translateX(0)" },
+          "25%": { transform: "translateY(-50%) translateX(-5px)" },
+          "75%": { transform: "translateY(-50%) translateX(5px)" },
+        },
       },
       "gradient-x": {
         "0%, 100%": { "background-position": "0% 50%" },
@@ -103,6 +112,8 @@ export default {
         "spin-slow": "spin-slow 7s linear infinite",
         "wave-move": "wave-move 14s linear infinite",
         "flare-pulse": "flare-pulse 5s ease-in-out infinite",
+        "icon-pulse": "icon-pulse 1.6s ease-in-out infinite",
+        "nudge-x": "nudge-x 1.6s ease-in-out infinite",
       },
     },
   },

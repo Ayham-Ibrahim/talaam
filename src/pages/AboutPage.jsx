@@ -16,7 +16,6 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { Card } from "@/components/ui";
 import { StatsBand } from "@/components/home/sections";
-import { SplitWords } from "@/motion/scroll/SplitWords";
 import { useT } from "@/hooks/useT";
 
 const VALUE_ICONS = {
@@ -124,30 +123,6 @@ export function AboutPage() {
         </motion.div>
       </section>
 
-      {/* Manifesto — بيان مباشر بعد القصة العاطفية */}
-      <section className="container-app mt-20">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          className="mx-auto max-w-3xl text-center"
-        >
-          <SplitWords
-            as="h2"
-            className="font-cairo text-3xl font-bold text-ink lg:text-5xl"
-            y={28}
-            stagger={0.04}
-            duration={0.7}
-          >
-            {t("about.manifestoTitle")}
-          </SplitWords>
-          <p className="mt-6 font-cairo text-lg leading-loose text-ink-soft">
-            {t("about.manifestoText")}
-          </p>
-        </motion.div>
-      </section>
-
       {/* الفرق الحقيقي — مقارنة مباشرة بدل شبكة "قيمنا" الأيقونية العامة */}
       <section className="container-app mt-20">
         <motion.div initial="hidden" whileInView="visible" viewport={viewportOnce} variants={fadeUp}>
@@ -236,20 +211,6 @@ export function AboutPage() {
 
       {/* أرقام لا وعود — بدل شبكة "لماذا منصة تعلم" الأيقونية (مكررة مع الصفحة الرئيسية) */}
       <section className="mt-20 bg-[#FBF9FB] py-14">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          className="container-app"
-        >
-          <h2 className="text-center font-cairo text-2xl font-bold text-ink lg:text-3xl">
-            {t("about.numbersTitle")}
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-center font-cairo text-sm text-ink-soft lg:text-base">
-            {t("about.numbersSubtitle")}
-          </p>
-        </motion.div>
         {/* StatsBand تضيف container-app/mt-14 الخاصين بها — لا تُلفّ بحاوية إضافية هنا */}
         <StatsBand />
       </section>

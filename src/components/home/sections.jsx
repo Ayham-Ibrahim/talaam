@@ -50,6 +50,7 @@ import { useFeaturedTeachers } from "@/hooks/useTeachers";
 import { useStats as useStatsHook, useFilters } from "@/hooks/useMeta";
 import { formatCompact } from "@/lib/formatters";
 import { useT } from "@/hooks/useT";
+import { useFeaturedReviews } from "@/hooks/useMeta";
 import { usePageContentText } from "@/hooks/useMeta";
 
 /* ---------- Education Types ---------- */
@@ -838,17 +839,23 @@ export function HowItWorks() {
 
 /* ---------- Testimonials ---------- */
 
+/** "طالب صف 12 — المنهج الوطني" أو ما توفّر منهما فقط — لا سطر إطلاقاً إن غاب الاثنان */
+function studentMetaLabel(item) {
+  const parts = [];
+  if (item.studentGrade) parts.push(`صف ${item.studentGrade}`);
+  if (item.curriculumName) parts.push(item.curriculumName);
+  return parts.length ? parts.join(" — ") : null;
+}
+
+/**
+ * تقييمات حقيقية يختارها الأدمن يدوياً من لوحة التحكم (FeaturedReviewsManager)
+ * — بديل التقييمات الوهمية الثابتة سابقاً. لا بيانات بديلة: القسم لا يظهر
+ * إطلاقاً ما لم يختر الأدمن تقييمات فعلية.
+ */
 export function Testimonials() {
   const t = useT();
   const [showAll, setShowAll] = useState(false);
-
-  const ratings = [4.8, 4.5, 5, 5, 4.5, 4.9];
-
-  const testimonials = t("home.testimonials").map((item, i) => ({
-    id: i,
-    rating: ratings[i] ?? 5,
-    ...item,
-  }));
+  const { data: testimonials } = useFeaturedReviews();
 
   const gridRef = useStaggerReveal({
     selector: ".testimonial-card",
@@ -860,6 +867,8 @@ export function Testimonials() {
     duration: 0.7,
     ease: "power3.out",
   });
+
+  if (!testimonials?.length) return null;
 
   return (
     <section className="container-app mt-20">
@@ -875,14 +884,11 @@ export function Testimonials() {
         {t("home.testimonialsTitle")}
       </SplitWords>
 
-      <div
-        ref={gridRef}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch"
-      >
+      <div ref={gridRef} className="flex flex-wrap justify-center gap-5 items-stretch">
         {testimonials.map((item, i) => (
           <motion.div
             key={item.id}
-            className={`testimonial-card h-full ${
+            className={`testimonial-card h-full w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-13.333px)] ${
               i >= 3 && !showAll ? "hidden sm:block" : ""
             }`}
             whileHover={{
@@ -894,27 +900,39 @@ export function Testimonials() {
               },
             }}
           >
-            <Card className="p-6 h-full flex flex-col">
+            <Card className="p-6 h-full min-h-[280px] flex flex-col">
               <div className="flex items-start justify-between mb-4">
                 <Quote className="text-primary/25" size={28} />
               </div>
 
-              <p className="text-sm text-ink-soft leading-relaxed mb-5 flex-1">
-                {item.text}
+              <p className="text-sm text-ink-soft leading-relaxed mb-5 flex-1 line-clamp-3">
+                {item.comment}
               </p>
 
-              <div className="flex items-center justify-between mt-auto pt-3">
+              <div className="flex items-center justify-between pt-3">
                 <StarRating value={item.rating} size={13} />
 
-                <div className="flex items-center gap-3">
-                  <div className="text-start">
-                    <div className="text-sm font-semibold text-ink">
-                      {item.name}
-                    </div>
-                    <div className="text-xs text-ink-soft">{item.role}</div>
+                <div className="text-start">
+                  <div className="text-sm font-semibold text-ink">{item.teacherName}</div>
+                  <div className="text-xs text-ink-soft">
+                    {item.studentName}
+                    {studentMetaLabel(item) ? ` — ${studentMetaLabel(item)}` : ""}
                   </div>
                 </div>
               </div>
+
+              {item.teacherSlug && (
+                <Link
+                  to={`/teacher/${item.teacherSlug}`}
+                  className="group/visit mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-primary/20 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/5"
+                >
+                  زيارة صفحة {item.teacherName}
+                  <ArrowLeft
+                    size={14}
+                    className="transition-transform duration-300 group-hover/visit:-translate-x-1"
+                  />
+                </Link>
+              )}
             </Card>
           </motion.div>
         ))}

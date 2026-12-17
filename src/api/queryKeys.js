@@ -16,7 +16,7 @@ export const queryKeys = {
     packages: (id) => ['teachers', id, 'packages'],
     courses: (id) => ['teachers', id, 'courses'],
     supportPackages: (id) => ['teachers', id, 'support-packages'],
-    reviews: (id) => ['teachers', id, 'reviews'],
+    reviews: (id, realOnly = false) => ['teachers', id, 'reviews', { realOnly }],
     availabilitySlots: (id) => ['teachers', id, 'availability-slots'],
     availabilityTimes: (id) => ['teachers', id, 'availability-times'],
     ratingSummary: (id) => ['teachers', id, 'rating-summary'],
@@ -41,6 +41,9 @@ export const queryKeys = {
   },
   heroImages: {
     all: () => ['hero-images'],
+  },
+  featuredReviews: {
+    all: () => ['featured-reviews'],
   },
   taxonomy: (type) => ['taxonomy', type],
   coupons: {

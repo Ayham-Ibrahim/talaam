@@ -327,12 +327,14 @@ export const availabilityService = {
 };
 
 export const reviewService = {
-  async getByTeacher(teacherId) {
+  async getByTeacher(teacherId, { realOnly = false } = {}) {
     if (config.useMocks) {
       await mockDelay();
       return mockReviews.filter((r) => r.teacherId === Number(teacherId));
     }
-    const { data } = await client.get(endpoints.teachers.reviews(teacherId));
+    const { data } = await client.get(endpoints.teachers.reviews(teacherId), {
+      params: realOnly ? { real_only: 1 } : undefined,
+    });
     return data.data.map((review) => ({
       id: review.id,
       // تقييمات مُستورَدة يدوياً من الأدمن (is_seeded) بلا طالب حقيقي —

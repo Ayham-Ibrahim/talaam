@@ -37,13 +37,18 @@ const CURRENCY_SYMBOL = { USD: "$", EUR: "€", GBP: "£", AED: "د.إ" };
 
 /** Rotating gradient palette — assigned by card position, so it's varied per card but stable across re-renders */
 export const CARD_GRADIENTS = [
-  "linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)",
-  "linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)",
-  "linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)",
-  "linear-gradient(135deg, #34C3B8 0%, #2E8FC0 100%)",
-  "linear-gradient(135deg, #E0607A 0%, #B33B63 100%)",
-  "linear-gradient(135deg, #6DC0E0 0%, #4A6FE0 100%)",
+  "linear-gradient(135deg, #6498F2E6 0%, #255CB6E6 100%)",
+  "linear-gradient(135deg, #C889F7E6 0%, #7B41B0E6 100%)",
+  "linear-gradient(135deg, #FEDE99E6 0%, #F37E24E6 100%)",
+  "linear-gradient(135deg, #70EADAE6 0%, #15879CE6 100%)",
+  "linear-gradient(135deg, #FDBCD6E6 0%, #D5438CE6 100%)",
+  "linear-gradient(135deg, #A0DDFDE6 0%, #2F88E3E6 100%)",
+  "linear-gradient(135deg, #EA8E9DE6 0%, #CC2A55E6 100%)",
 ];
+
+/** مساري الموجة الزخرفية بخلفية كل كارد باقة — من التصميم المرجعي بالضبط، بنفس viewBox 0 0 564 392 */
+const CARD_WAVE_PATH_1 = "M0 0H360 C326 38 286 78 245 119 C174 188 123 238 0 250Z";
+const CARD_WAVE_PATH_2 = "M0 278 C100 273 157 245 229 218 C332 179 421 195 564 244 V392H0Z";
 
 function buildSubjectGradientMap(packages = []) {
   const subjects = [
@@ -62,23 +67,25 @@ function buildSubjectGradientMap(packages = []) {
 
 /** ألوان الهوية البصرية للباقات */
 export const BRAND_SUBJECT_GRADIENTS = [
-  "linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)",
-  "linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)",
-  "linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)",
-  "linear-gradient(135deg, #34C3B8 0%, #2E8FC0 100%)",
-  "linear-gradient(135deg, #E0607A 0%, #B33B63 100%)",
-  "linear-gradient(135deg, #6DC0E0 0%, #4A6FE0 100%)",
+  "linear-gradient(135deg, #38BDF8E6 0%, #0284C7E6 100%)",
+  "linear-gradient(135deg, #8B7BEAE6 0%, #4E3FB0E6 100%)",
+  "linear-gradient(135deg, #34C3B8E6 0%, #2E8FC0E6 100%)",
+  "linear-gradient(135deg, #E0607AE6 0%, #B33B63E6 100%)",
+  "linear-gradient(135deg, #D9B44AE6 0%, #A67C1EE6 100%)",
+  "linear-gradient(135deg, #30779EE6 0%, #1A4156E6 100%)",
+  "linear-gradient(135deg, #9C27B0E6 0%, #551560E6 100%)",
+  "linear-gradient(135deg, #3F6FAEE6 0%, #254268E6 100%)",
 ];
 
 /** المجانية والحرة تحتفظان بألوانهما الخاصة */
 export const TRIAL_GRADIENT =
-  "linear-gradient(135deg, #10B981 0%, #047857 100%)";
+  "linear-gradient(135deg, #10B981E6 0%, #047857E6 100%)";
 
 export const FLEXIBLE_GRADIENT =
-  "linear-gradient(135deg, #0EA5E9 0%, #6D28D9 100%)";
+  "linear-gradient(135deg, #0EA5E9E6 0%, #6D28D9E6 100%)";
 
 export const CAMPAIGN_GRADIENT =
-  "linear-gradient(135deg, #F59E0B 0%, #B45309 100%)";
+  "linear-gradient(135deg, #F59E0BE6 0%, #B45309E6 100%)";
 
 /** استخراج لون ثابت للمادة */
 function getSubjectGradient(subject) {
@@ -390,7 +397,7 @@ function PackageCard({
   return (
     <div
       style={{ background: gradient }}
-      className={`relative flex min-h-[290px] flex-col overflow-hidden rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
+      className={`relative z-0 flex min-h-[290px] flex-col overflow-hidden rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
         selected
           ? "ring-4 ring-white/80"
           : isTrial
@@ -400,6 +407,18 @@ function PackageCard({
               : ""
       }`}
     >
+      {/* موجة زخرفية بخلفية الكارد — من التصميم المرجعي بالضبط، بلا أيقونات */}
+      <svg
+        viewBox="0 0 564 392"
+        preserveAspectRatio="none"
+        fill="none"
+        className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+        aria-hidden="true"
+      >
+        <path d={CARD_WAVE_PATH_1} fill="white" fillOpacity="0.16" />
+        <path d={CARD_WAVE_PATH_2} fill="white" fillOpacity="0.055" />
+      </svg>
+
       {isTrial && (
         <>
           {/* هدية كبيرة شفافة في الخلفية — هوية بصرية للجلسة المجانية */}
@@ -473,7 +492,7 @@ function PackageCard({
           {pkg.title}
         </h4>
         {pkg.subject && (
-          <p className="text-sm font-medium text-white/75">{pkg.subject}</p>
+          <p className="text-base font-medium text-white/75">{pkg.subject}</p>
         )}
         {isTrial && (
           <p className="mt-1 text-sm font-medium text-white/85">
@@ -499,7 +518,7 @@ function PackageCard({
       </div>
 
       {/* Sessions / duration line — replaces the reference's "N Files" row */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/90">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base font-medium text-white/90">
         {pkg.sessionsCount != null && (
           <span className="inline-flex items-center gap-1.5">
             <Layers size={15} />
@@ -516,7 +535,7 @@ function PackageCard({
 
       {/* المرحلة التدريسية والصفوف الموجّهة لها الباقة — تظهر على الكارت نفسه لا بالتفاصيل فقط */}
       {(pkg.stages?.length > 0 || pkg.grades?.length > 0) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-white/90">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base font-medium text-white/90">
           {pkg.stages?.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
               <GraduationCap size={15} />
@@ -553,7 +572,7 @@ function PackageCard({
           {pkg.curricula.map((c) => (
             <span
               key={c}
-              className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white/85"
+              className="rounded-full bg-white/15 px-2.5 py-1 text-sm font-medium text-white/85"
             >
               {c}
             </span>
@@ -1055,21 +1074,25 @@ function PackagePairGroup({ items, renderItem, accent = "green" }) {
   if (items.length === 0) return null;
 
   if (items.length === 1) {
-    return <div className="grid">{renderItem(items[0])}</div>;
+    return (
+      <div className="px-12">
+        <div className="grid">{renderItem(items[0])}</div>
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className={`relative ${showNav ? "px-12" : ""}`}>
+      <div className="relative px-12">
         {showNav && (
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={safePage === 0}
             aria-label="السابق"
-            className={`absolute start-0 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-line/60 bg-white shadow-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${accentCls}`}
+            className={`absolute start-0 top-1/2 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-line/60 bg-white shadow-md transition-colors enabled:animate-nudge-x disabled:cursor-not-allowed disabled:opacity-40 ${accentCls}`}
           >
-            <ChevronRight size={22} />
+            <ChevronRight size={30} strokeWidth={3} />
           </button>
         )}
 
@@ -1087,9 +1110,9 @@ function PackagePairGroup({ items, renderItem, accent = "green" }) {
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
             disabled={safePage === pageCount - 1}
             aria-label="التالي"
-            className={`absolute end-0 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-line/60 bg-white shadow-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${accentCls}`}
+            className={`absolute end-0 top-1/2 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-line/60 bg-white shadow-md transition-colors enabled:animate-nudge-x disabled:cursor-not-allowed disabled:opacity-40 ${accentCls}`}
           >
-            <ChevronLeft size={22} />
+            <ChevronLeft size={30} strokeWidth={3} />
           </button>
         )}
       </div>
@@ -1130,7 +1153,6 @@ export function PackagesSection({
   const [detailsPkg, setDetailsPkg] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTag, setActiveTag] = useState(null);
-  const [expanded, setExpanded] = useState(false);
   const [freeFlexTab, setFreeFlexTab] = useState("trial");
   const regularScrollRef = useRef(null);
   const [regularActiveIndex, setRegularActiveIndex] = useState(0);
@@ -1170,15 +1192,13 @@ export function PackagesSection({
       pkg.subject?.toLowerCase().includes(normalizedQuery);
     return matchesTag && matchesQuery;
   });
-  const visiblePackages =
-    showAll || expanded
-      ? filteredPackages
-      : filteredPackages.slice(0, PACKAGES_PAGE_SIZE);
+  const visiblePackages = showAll
+    ? filteredPackages
+    : filteredPackages.slice(0, PACKAGES_PAGE_SIZE);
   const showViewAllTag = !showAll && Boolean(teacherId);
 
   const selectTag = (tag) => {
     setActiveTag((prev) => (prev === tag ? null : tag));
-    setExpanded(false);
   };
 
   // نقاط ترقيم السحب الأفقي بالموبايل فقط (sm+ شبكة أعمدة لا سلايدر) — تتبع البطاقة الظاهرة فعلياً.
@@ -1341,10 +1361,7 @@ export function PackagesSection({
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setExpanded(false);
-                    }}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("teacher.packagesSearchPlaceholder")}
                     className="w-full rounded-btn border border-line bg-white py-2.5 pe-10 ps-4 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
@@ -1430,11 +1447,10 @@ export function PackagesSection({
                   )}
 
                   {!showAll &&
-                    !expanded &&
                     filteredPackages.length > PACKAGES_PAGE_SIZE && (
                       <button
                         type="button"
-                        onClick={() => setExpanded(true)}
+                        onClick={() => navigate(`/teacher/${teacherId}/packages`)}
                         className="mx-auto inline-flex items-center gap-2 rounded-2xl border border-line bg-white px-6 py-3 text-sm font-bold text-ink transition-colors hover:bg-canvas"
                       >
                         {t("teacher.packagesViewAll")}

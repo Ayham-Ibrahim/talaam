@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { HeroImagesManager } from "@/components/dashboard/admin/HeroImagesManager";
+import { FeaturedReviewsManager } from "@/components/dashboard/admin/FeaturedReviewsManager";
 import { FaqListEditor } from "@/components/dashboard/admin/FaqListEditor";
 import { ApiErrorList, ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
@@ -92,6 +93,7 @@ export function AdminPageContentEditorPage() {
         ) : (
           <div className="flex flex-col gap-4">
             {pageKey === "home" && <HeroImagesManager />}
+            {pageKey === "home" && <FeaturedReviewsManager />}
 
             {groups.map((group) => (
               <div key={group.group} className="rounded-2xl bg-white p-5 shadow-card">

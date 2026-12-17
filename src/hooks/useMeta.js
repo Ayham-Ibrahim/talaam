@@ -6,6 +6,7 @@ import { legalPageService } from '@/services/legalPageService';
 import { seoSettingService } from '@/services/seoSettingService';
 import { pageContentService } from '@/services/pageContentService';
 import { heroImageService } from '@/services/heroImageService';
+import { featuredReviewService } from '@/services/featuredReviewService';
 import { academicSupporterService } from '@/services/academicSupporterService';
 import { useAuthStore } from '@/store';
 
@@ -36,10 +37,10 @@ export function useTeacherSupportPackages(teacherId) {
   });
 }
 
-export function useReviews(teacherId) {
+export function useReviews(teacherId, { realOnly = false } = {}) {
   return useQuery({
-    queryKey: queryKeys.teachers.reviews(teacherId),
-    queryFn: () => reviewService.getByTeacher(teacherId),
+    queryKey: queryKeys.teachers.reviews(teacherId, realOnly),
+    queryFn: () => reviewService.getByTeacher(teacherId, { realOnly }),
     enabled: !!teacherId,
   });
 }
@@ -242,6 +243,15 @@ export function useHeroImages() {
   return useQuery({
     queryKey: queryKeys.heroImages.all(),
     queryFn: () => heroImageService.getAll(),
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+/** تقييمات مميزة يختارها الأدمن لقسم "ماذا يقول طلابنا" بالرئيسية — عامة بلا مصادقة، فاضية افتراضياً */
+export function useFeaturedReviews() {
+  return useQuery({
+    queryKey: queryKeys.featuredReviews.all(),
+    queryFn: () => featuredReviewService.getAll(),
     staleTime: 2 * 60 * 1000,
   });
 }

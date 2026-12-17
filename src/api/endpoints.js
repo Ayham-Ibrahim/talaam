@@ -326,6 +326,12 @@ export const endpoints = {
     delete: (id) => `/admin/hero-images/${id}`,
     reorder: (id) => `/admin/hero-images/${id}/reorder`,
   },
+  featuredReviews: {
+    index: '/featured-reviews',
+    create: '/admin/featured-reviews',
+    delete: (id) => `/admin/featured-reviews/${id}`,
+    reorder: (id) => `/admin/featured-reviews/${id}/reorder`,
+  },
   dashboard: {
     teacher: '/dashboard/teacher',
     teacherPackagesList: '/dashboard/teacher/packages',

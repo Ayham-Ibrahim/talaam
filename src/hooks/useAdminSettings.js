@@ -7,6 +7,7 @@ import { legalPageService } from '@/services/legalPageService';
 import { seoSettingService } from '@/services/seoSettingService';
 import { pageContentService } from '@/services/pageContentService';
 import { heroImageService } from '@/services/heroImageService';
+import { featuredReviewService } from '@/services/featuredReviewService';
 import { packageService } from '@/services';
 
 export function useAdminSettings() {
@@ -160,6 +161,31 @@ export function useReorderHeroImage() {
   return useMutation({
     mutationFn: ({ id, direction }) => heroImageService.reorder(id, direction),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.heroImages.all() }),
+  });
+}
+
+/** إدارة التقييمات المميزة بقسم "ماذا يقول طلابنا" — الأدمن يقرأ عبر useFeaturedReviews العامة نفسها */
+export function useAddFeaturedReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reviewId) => featuredReviewService.add(reviewId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.featuredReviews.all() }),
+  });
+}
+
+export function useDeleteFeaturedReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => featuredReviewService.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.featuredReviews.all() }),
+  });
+}
+
+export function useReorderFeaturedReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, direction }) => featuredReviewService.reorder(id, direction),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.featuredReviews.all() }),
   });
 }
 

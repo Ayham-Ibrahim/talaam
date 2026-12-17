@@ -23,13 +23,18 @@ import { formatDate, isPastDate } from "@/lib/formatters";
 
 /** نفس تدرّجات بطاقات الباقات في المنصة */
 const CARD_GRADIENTS = [
-  "linear-gradient(135deg, #5B8DEF 0%, #3D63C9 100%)",
-  "linear-gradient(135deg, #8B7BEA 0%, #4E3FB0 100%)",
-  "linear-gradient(135deg, #EA7BA0 0%, #F0A868 100%)",
-  "linear-gradient(135deg, #34C3B8 0%, #2E8FC0 100%)",
-  "linear-gradient(135deg, #E0607A 0%, #B33B63 100%)",
-  "linear-gradient(135deg, #6DC0E0 0%, #4A6FE0 100%)",
+  "linear-gradient(135deg, #6498F2E6 0%, #255CB6E6 100%)",
+  "linear-gradient(135deg, #C889F7E6 0%, #7B41B0E6 100%)",
+  "linear-gradient(135deg, #FEDE99E6 0%, #F37E24E6 100%)",
+  "linear-gradient(135deg, #70EADAE6 0%, #15879CE6 100%)",
+  "linear-gradient(135deg, #FDBCD6E6 0%, #D5438CE6 100%)",
+  "linear-gradient(135deg, #A0DDFDE6 0%, #2F88E3E6 100%)",
+  "linear-gradient(135deg, #EA8E9DE6 0%, #CC2A55E6 100%)",
 ];
+
+/** مساري الموجة الزخرفية بخلفية كل كارد — من التصميم المرجعي بالضبط، بنفس viewBox 0 0 564 392 */
+const CARD_WAVE_PATH_1 = "M0 0H360 C326 38 286 78 245 119 C174 188 123 238 0 250Z";
+const CARD_WAVE_PATH_2 = "M0 278 C100 273 157 245 229 218 C332 179 421 195 564 244 V392H0Z";
 
 /**
  * استخراج المواد من الدورة.
@@ -128,10 +133,22 @@ function CourseCard({
   return (
     <div
       style={{ background: gradient }}
-      className={`relative flex min-h-[290px] flex-col rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
+      className={`relative z-0 flex min-h-[290px] flex-col overflow-hidden rounded-2xl p-5 text-start shadow-[0_6px_20px_rgba(0,0,0,0.15)] transition ${
         isEnded && !enrollment ? "opacity-60 grayscale-[30%]" : ""
       } ${selected ? "ring-4 ring-white/80" : ""}`}
     >
+      {/* موجة زخرفية بخلفية الكارد — من التصميم المرجعي بالضبط، بلا أيقونات */}
+      <svg
+        viewBox="0 0 564 392"
+        preserveAspectRatio="none"
+        fill="none"
+        className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+        aria-hidden="true"
+      >
+        <path d={CARD_WAVE_PATH_1} fill="white" fillOpacity="0.16" />
+        <path d={CARD_WAVE_PATH_2} fill="white" fillOpacity="0.055" />
+      </svg>
+
       <div className="flex items-start justify-between gap-2">
         {enrollment ? (
           <span
