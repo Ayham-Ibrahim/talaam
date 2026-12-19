@@ -91,6 +91,20 @@ export function useExportStudentsReport() {
   });
 }
 
+export function useTeacherStudentsReport(filters = {}) {
+  return useQuery({
+    queryKey: queryKeys.admin.teacherStudentsReport(filters),
+    queryFn: () => reportsService.getTeacherStudentsReport(filters),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useExportTeacherStudentsReport() {
+  return useMutation({
+    mutationFn: (filters) => reportsService.exportTeacherStudentsReport(filters),
+  });
+}
+
 export function useStudentsLocationReport(filters = {}) {
   return useQuery({
     queryKey: queryKeys.admin.studentsLocationReport(filters),

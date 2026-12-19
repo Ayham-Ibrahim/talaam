@@ -149,6 +149,11 @@ const ADMIN_NAV_GROUPS = [
         path: "/dashboard/admin/students-report",
       },
       {
+        key: "teacherStudentsReport",
+        icon: GraduationCap,
+        path: "/dashboard/admin/teacher-students-report",
+      },
+      {
         key: "studentsLocationReport",
         icon: MapPinned,
         path: "/dashboard/admin/students-location-report",
