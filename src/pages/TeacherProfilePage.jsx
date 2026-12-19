@@ -246,7 +246,7 @@ export function TeacherProfilePage() {
       <div className="container-app mt-4 pb-16">
       <div className="rounded-[28px] bg-white p-5 pt-4 shadow-card sm:p-8 sm:pt-5">
         <TeacherVideosAndPackagesRow
-          videos={teacher.videos}
+          introYoutubeId={teacher.introYoutubeId}
           packages={!isCenter ? (packages ?? []) : []}
           onSelectPackage={(pkg) => setSelectedPackageId(pkg.id)}
         >
@@ -261,7 +261,7 @@ export function TeacherProfilePage() {
           />
         </TeacherVideosAndPackagesRow>
 
-        <TeacherOtherVideosSection videos={teacher.videos?.slice(1) ?? []} />
+        <TeacherOtherVideosSection videos={teacher.videos ?? []} />
 
         <TeacherCredentialsSection teacher={teacher} />
 
