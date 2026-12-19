@@ -16,7 +16,7 @@ import { priceLabel, solidColorForPackage } from "@/components/teacher/PackagesS
  * (ResizeObserver) ونثبّته على بطاقة الباقات — بس على شاشات lg+ حيث
  * العمودين جنب بعض؛ على الموبايل (مكدّسين) بتاخد الباقات ارتفاعها الطبيعي.
  */
-export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSelectPackage, children }) {
+export function TeacherVideosAndPackagesRow({ introYoutubeId, packages = [], onSelectPackage, children }) {
   const t = useT();
   const currency = useCurrencyStore((s) => s.currency);
   const [query, setQuery] = useState("");
@@ -25,6 +25,7 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
   const mainColumnRef = useRef(null);
   const [matchedHeight, setMatchedHeight] = useState(null);
   const [videoBoxWidth, setVideoBoxWidth] = useState(null);
+  const hasIntroVideo = Boolean(introYoutubeId);
 
   // تثبيت حجم iframe اليوتيوب بعرض فعلي مُقاس بالبكسل (بدل الاعتماد فقط على
   // CSS بالنِسَب)، ليُعاد تركيبه (remount) عند أي تغيّر حقيقي بالعرض — هذا
@@ -41,12 +42,12 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
     const resizeObserver = new ResizeObserver(update);
     resizeObserver.observe(el);
     return () => resizeObserver.disconnect();
-  }, [videos.length]);
+  }, [hasIntroVideo]);
 
   // بوجود فيديو تعريفي رئيسي: ارتفاع الباقات = ارتفاع صف الفيديو. بدونه:
   // ارتفاع الباقات = ارتفاع العمود الأيمن كاملاً (بطاقة معلومات المعلم).
   useLayoutEffect(() => {
-    const el = videos.length ? videoRowRef.current : mainColumnRef.current;
+    const el = hasIntroVideo ? videoRowRef.current : mainColumnRef.current;
     if (!el || !packages.length) return undefined;
 
     const update = () => setMatchedHeight(window.matchMedia("(min-width: 1024px)").matches ? el.offsetHeight : null);
@@ -59,7 +60,7 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
       resizeObserver.disconnect();
       window.removeEventListener("resize", update);
     };
-  }, [videos.length, packages.length]);
+  }, [hasIntroVideo, packages.length]);
 
   const filteredPackages = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -80,24 +81,22 @@ export function TeacherVideosAndPackagesRow({ videos = [], packages = [], onSele
     });
   }, [packages, query, t]);
 
-  if (!videos.length && !packages.length && !children) return null;
-
-  const mainVideo = videos[0];
+  if (!hasIntroVideo && !packages.length && !children) return null;
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
       <div ref={mainColumnRef} className="self-start lg:col-span-2">
-        {mainVideo && (
+        {hasIntroVideo && (
           <div ref={videoRowRef}>
             <p className="mb-2 text-start font-bold text-ink">{t("teacher.introVideoLabel")}</p>
 
             <div ref={videoBoxRef} className="overflow-hidden rounded-2xl bg-black shadow-card">
               <div className="aspect-video w-full">
                 <iframe
-                  key={`${mainVideo.youtubeId}-${videoBoxWidth ?? "init"}`}
+                  key={`${introYoutubeId}-${videoBoxWidth ?? "init"}`}
                   className="h-full w-full"
-                  src={`https://www.youtube.com/embed/${mainVideo.youtubeId}`}
-                  title={mainVideo.title || ""}
+                  src={`https://www.youtube.com/embed/${introYoutubeId}`}
+                  title={t("teacher.introVideoLabel")}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
