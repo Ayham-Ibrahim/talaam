@@ -58,51 +58,61 @@ function mapListing(raw, kind) {
   };
 }
 
-function applySearch(items, q) {
-  if (!q) return items;
-  const needle = q.trim().toLowerCase();
-  if (!needle) return items;
-  return items.filter((item) =>
-    [item.title, item.providerName, item.subjectName].some((v) => v?.toLowerCase().includes(needle))
-  );
+function pageResult(items, metas) {
+  return {
+    data: items,
+    total: metas.reduce((sum, meta) => sum + (meta?.total ?? 0), 0),
+    lastPage: Math.max(1, ...metas.map((meta) => meta?.last_page ?? 1)),
+  };
 }
 
 export const adminListingsService = {
-  async getListings(filters = {}) {
+  /**
+   * البحث والتقسيم على الباك (q/page) — لا على دفعة محمّلة مسبقاً، وإلا ضاعت
+   * كل باقة أقدم من أول دفعة (لا تظهر ولا يجدها البحث). عرض "الكل" يطلب نفس
+   * رقم الصفحة من الباقات والدورات معاً، وآخر صفحة = الأكبر بينهما.
+   */
+  async getListings(filters = {}, page = 1, perPage = 10) {
     if (config.useMocks) {
       await mockDelay(300);
-      const data = filterMockListings(filters);
-      return { data, total: data.length };
+      const all = filterMockListings(filters);
+      return {
+        data: all.slice((page - 1) * perPage, page * perPage),
+        total: all.length,
+        lastPage: Math.max(1, Math.ceil(all.length / perPage)),
+      };
     }
 
-    const params = { status: filters.status || undefined, per_page: 50 };
+    const params = {
+      status: filters.status || undefined,
+      q: filters.q?.trim() || undefined,
+      page,
+      per_page: perPage,
+    };
 
     // طلبات تغيير السعر للباقات وحدها — لا نظير لها في الدورات
     if (filters.pendingPriceChange) {
       const { data } = await client.get(endpoints.admin.packages, { params: { ...params, pending_price_change: 1 } });
-      const items = applySearch(data.data.map((raw) => mapListing(raw, 'package')), filters.q);
-      return { data: items, total: data.meta?.total ?? items.length };
+      return pageResult(data.data.map((raw) => mapListing(raw, 'package')), [data.meta]);
     }
 
     if (filters.kind === 'package' || filters.kind === 'course') {
       const endpoint = filters.kind === 'course' ? endpoints.admin.courses : endpoints.admin.packages;
       const { data } = await client.get(endpoint, { params });
-      const items = applySearch(data.data.map((raw) => mapListing(raw, filters.kind)), filters.q);
-      return { data: items, total: data.meta?.total ?? items.length };
+      return pageResult(data.data.map((raw) => mapListing(raw, filters.kind)), [data.meta]);
     }
 
     const [packagesRes, coursesRes] = await Promise.all([
       client.get(endpoints.admin.packages, { params }),
       client.get(endpoints.admin.courses, { params }),
     ]);
-    const items = applySearch(
+    return pageResult(
       [
         ...packagesRes.data.data.map((raw) => mapListing(raw, 'package')),
         ...coursesRes.data.data.map((raw) => mapListing(raw, 'course')),
       ],
-      filters.q
+      [packagesRes.data.meta, coursesRes.data.meta]
     );
-    return { data: items, total: items.length };
   },
 
   async getListingDetail(id, kind) {

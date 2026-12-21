@@ -157,6 +157,12 @@ function notificationContent(t, notification, role) {
         title: t('notifications.documentRejected'),
         body: `${DOCUMENT_TYPE_LABELS[data.type] ?? data.type}: ${data.reason}`,
       };
+    case 'PackageRejected':
+      return {
+        title: t('notifications.packageRejected').replace('{title}', data.title ?? ''),
+        body: data.reason,
+        link: '/dashboard/teacher/packages',
+      };
     default:
       return { title: type, body: null };
   }

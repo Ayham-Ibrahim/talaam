@@ -1,13 +1,14 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/queryKeys';
 import { adminListingsService } from '@/services/adminListingsService';
 import { bookingService, enrollmentService } from '@/services';
 
-export function useAdminListings(filters = {}) {
+export function useAdminListings(filters = {}, page = 1, perPage = 10) {
   return useQuery({
-    queryKey: queryKeys.admin.listings(filters),
-    queryFn: () => adminListingsService.getListings(filters),
-    keepPreviousData: true,
+    queryKey: queryKeys.admin.listings({ ...filters, page, perPage }),
+    queryFn: () => adminListingsService.getListings(filters, page, perPage),
+    // v5: تبقى الصفحة السابقة معروضة أثناء جلب التالية/نتيجة البحث بدل وميض الهيكل
+    placeholderData: keepPreviousData,
   });
 }
 

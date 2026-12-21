@@ -192,6 +192,14 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
         </div>
       ) : (
         <>
+          {/* سبب رفض الأدمن — يبقى ظاهراً بعد تعديل المرفوضة (تعود مسودة) حتى إعادة إرسالها */}
+          {existingPackage?.rejection_reason && ['rejected', 'draft'].includes(existingPackage.status) && (
+            <div className="mt-8 rounded-2xl border border-accent-pink/30 bg-accent-pink/10 p-4 text-right">
+              <div className="text-xs font-bold text-accent-pink">{t('dashboard.teacherPackages.rejectionReason')}</div>
+              <p className="mt-1 whitespace-pre-line text-sm text-ink">{existingPackage.rejection_reason}</p>
+            </div>
+          )}
+
           {!readOnly && <WizardStepIndicator steps={STEPS} currentStep={step} translationPrefix="dashboard.addPackage.steps" />}
 
           {step === 1 && (
@@ -201,8 +209,8 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
               onNext={() => setStep(2)}
               serverErrors={serverErrors}
               flexibleQuota={flexibleQuota}
-              // مسودة حرة أصلاً لا تستهلك من السقف (PackageService::applyFlexibleValues)
-              ownsFlexibleSlot={!!existingPackage?.is_flexible}
+              // مسودة حرة أصلاً لا تستهلك من السقف (PackageService::applyFlexibleValues) — المرفوضة خارجه فتستهلك
+              ownsFlexibleSlot={!!existingPackage?.is_flexible && existingPackage.status !== 'rejected'}
             />
           )}
           {step === 2 && (
