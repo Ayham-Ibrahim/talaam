@@ -6,7 +6,17 @@ import { Check, ChevronDown, Search, X } from 'lucide-react';
  * `max` mirrors the backend's array-count cap on the same field (e.g. curriculum_ids max:20) — once reached,
  * unselected options become unselectable instead of silently letting the user build a payload the API will reject.
  */
-export function MultiSelectChips({ label, values, onChange, options, placeholder, max, searchPlaceholder = 'بحث...' }) {
+export function MultiSelectChips({
+  label,
+  values,
+  onChange,
+  options,
+  placeholder,
+  max,
+  searchPlaceholder = 'بحث...',
+  disabled = false,
+  disabledHint = null,
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef(null);
@@ -34,6 +44,19 @@ export function MultiSelectChips({ label, values, onChange, options, placeholder
   const filteredOptions = query.trim()
     ? options.filter((o) => o.label?.toLowerCase().includes(query.trim().toLowerCase()))
     : options;
+
+  // معطّل مع تلميح (هرمية منهج ← مرحلة ← صف إجبارية) — بديل الصندوق التفاعلي
+  // بالكامل بدل ما نعرض قائمة فاضية بلا تفسير قبل ما يُختار الحقل الأب.
+  if (disabled) {
+    return (
+      <div className="flex flex-col items-start gap-1.5">
+        {label && <label className="text-sm font-semibold text-primary">{label}</label>}
+        <div className="w-full rounded-lg border border-dashed border-[#E3E3E3] bg-[#F7F8FA] px-3 py-3 text-xs text-ink-soft">
+          {disabledHint}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} className="flex flex-col items-start gap-1.5">

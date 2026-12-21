@@ -20,12 +20,13 @@ const TAXONOMY_FIELD_LABELS = {
 const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }));
 const taxonomyErrorLabel = (path) => TAXONOMY_FIELD_LABELS[path] ?? path;
 
-export function TaxonomyFormModal({ typeConfig, item, isPending, error, onSave, onClose }) {
+export function TaxonomyFormModal({ typeConfig, item, isPending, error, onSave, onClose, defaultEducationType = 'school' }) {
   const t = useT();
   const isEdit = !!item;
   const [code, setCode] = useState(item?.code ?? '');
   const [nameAr, setNameAr] = useState(item?.name_ar ?? '');
-  const [educationType, setEducationType] = useState(item?.education_type ?? 'school');
+  // إضافة مادة من داخل تاب فرعي (مدرسي/جامعي/تدريبي) بتحدّد نوع التعليم المبدئي تلقائياً — تعديل عنصر موجود يحتفظ بقيمته هو
+  const [educationType, setEducationType] = useState(item?.education_type ?? defaultEducationType);
   const [gradeFrom, setGradeFrom] = useState(item?.grade_from ?? '');
   const [gradeTo, setGradeTo] = useState(item?.grade_to ?? '');
   const [countryId, setCountryId] = useState(item?.country_id ?? '');

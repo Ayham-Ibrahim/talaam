@@ -159,12 +159,6 @@ const CURRICULUM_ICON_RULES = [
   { test: /جامع|university/i, emoji: "🏛️" },
   { test: /وزار|وطني|national/i, Flag: FlagJO },
 ];
-const STAGE_ICON_RULES = [
-  { test: /ابتدائ|primary/i, emoji: "🧒" },
-  { test: /اعدادي|إعدادي|preparatory/i, emoji: "📘" },
-  { test: /ثانوي|secondary/i, emoji: "🏫" },
-  { test: /عال|جامع|higher|university/i, emoji: "🎓" },
-];
 function resolveIcon(rules, name) {
   return rules?.find((r) => r.test.test(name)) ?? null;
 }
@@ -489,8 +483,7 @@ export function TeacherCard({ teacher, courseMode = false }) {
         ) : (
           (teacher.subjects?.length > 0 ||
             teacher.languages?.length > 0 ||
-            teacher.curricula?.length > 0 ||
-            teacher.stages?.length > 0) && (
+            teacher.curricula?.length > 0) && (
             <div className="mt-4 flex w-full flex-col gap-4">
               <SubjectsSection
                 title="المواد التي يدرسها"
@@ -510,13 +503,6 @@ export function TeacherCard({ teacher, courseMode = false }) {
                 items={teacher.curricula}
                 itemIcon={GraduationCap}
                 iconRules={CURRICULUM_ICON_RULES}
-              />
-              <PillSection
-                title="المراحل الدراسية"
-                titleIcon={GraduationCap}
-                items={teacher.stages}
-                itemIcon={GraduationCap}
-                iconRules={STAGE_ICON_RULES}
               />
             </div>
           )

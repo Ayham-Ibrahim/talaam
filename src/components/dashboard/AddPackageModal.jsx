@@ -7,6 +7,8 @@ import { PackageWizardPricing } from './PackageWizardPricing';
 import { PackageWizardReview } from './PackageWizardReview';
 import { Skeleton } from '@/components/ui';
 import { useCreateTeacherPackage, useFlexiblePackageQuota, useTeacherPackage, useUpdateTeacherPackage } from '@/hooks/useDashboard';
+import { useMyTeacher } from '@/hooks/useTeacherAccount';
+import { useAuth } from '@/hooks/useAuth';
 import { useT } from '@/hooks/useT';
 
 const INITIAL_DATA = {
@@ -94,6 +96,15 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
   const createPackage = useCreateTeacherPackage();
   const { data: flexibleQuota } = useFlexiblePackageQuota(!readOnly);
   const updatePackage = useUpdateTeacherPackage();
+
+  // المناهج والمواد المعروضة بالويزارد مقتصرة على يلي المعلم حدّدها فعلاً بملفه
+  // الشخصي (لا كل القوائم) كي يبقى ملفه وباقاته متسقين — البحث يقدّم من لديه
+  // باقة تحقق الفلاتر، ثم من يطابق ملفه (TeacherSearchController::packageFilter).
+  const { user } = useAuth();
+  const teacherId = user?.teacher?.id;
+  const { data: myTeacher } = useMyTeacher(teacherId);
+  const myCurricula = myTeacher?.curricula ?? [];
+  const mySubjects = myTeacher?.subjects ?? [];
 
   const [step, setStep] = useState(readOnly ? 4 : 1);
   const [data, setData] = useState(INITIAL_DATA);
@@ -211,6 +222,12 @@ export function AddPackageModal({ onClose, packageId, readOnly = false }) {
               flexibleQuota={flexibleQuota}
               // مسودة حرة أصلاً لا تستهلك من السقف (PackageService::applyFlexibleValues) — المرفوضة خارجه فتستهلك
               ownsFlexibleSlot={!!existingPackage?.is_flexible && existingPackage.status !== 'rejected'}
+              myCurricula={myCurricula}
+              mySubjects={mySubjects}
+              // لا isLoading: فشل الجلب ليس "ملفاً فارغاً"، ويجب ألا يُفرّغ مادة المسودة
+              isLoadingMyProfile={!myTeacher}
+              savedPackage={existingPackage ? mapPackageToWizardData(existingPackage) : null}
+              isUniversity={user?.teacherType === 'university'}
             />
           )}
           {step === 2 && (

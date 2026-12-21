@@ -104,10 +104,18 @@ const TYPE_SEO = {
 
 const RESULTS_PER_PAGE = 12;
 
+// الهرمية الإجبارية بفلتر صفحة مدرسي: المنهاج ← الصف ← المادة — تغيير أي حلقة
+// يمسح كل ما بعدها (نفس DEPENDENTS بـSearchPage.jsx تماماً). جامعي/دورات ما
+// إلهن منهاج/صف أصلاً (راجع isSchool بـTeachingTypeFilters) فهاي القيم بتضل
+// null دايماً بتلك الصفحات، لا تأثير.
+const DEPENDENTS = {
+  curriculum: ["grade", "subject"],
+  grade: ["subject"],
+};
+
 const DEFAULT_FILTERS = {
   grade: null,
   subject: null,
-  stage: null,
   curriculum: null,
   major: null,
   courseField: null, // Added courseField for training centers
@@ -135,7 +143,6 @@ export function TeachingTypePage() {
       type: SLUG_TO_TEACHER_TYPE[slug],
       grade: selected.grade ?? undefined,
       subject: selected.subject ?? undefined,
-      stage: selected.stage ?? undefined,
       curriculum: selected.curriculum ?? undefined,
       major: selected.major ?? undefined,
       courseField: selected.courseField ?? undefined, // Pass courseField to query
@@ -157,6 +164,9 @@ export function TeachingTypePage() {
   const teachers = data?.data ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.lastPage ?? 1;
+  // اسم خانة المادة (مثلاً "علوم متقدمة") لمزيج منهج+صف+مادة الفلتر الحالي —
+  // null لو الفلتر غير مكتمل (بلا منهج/صف/مادة معاً) أو المزيج بلا تصنيف
+  const subjectSlotLabel = data?.subjectSlotLabel;
 
   // تغيير أي فلتر يرجع للصفحة الأولى — الصفحة الحالية بفلتر سابق قد لا تكون
   // موجودة أصلاً بنتائج الفلتر الجديد
@@ -169,16 +179,13 @@ export function TeachingTypePage() {
     resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // تغيير المرحلة يمسح الصف المختار إلا لو بقي ضمن نطاق المرحلة الجديدة —
-  // نفس منطق SearchPage.jsx (handleChange) تماماً.
   const handleChange = (key, value) =>
     setSelected((prev) => {
       if (prev[key] === value) return prev;
       const next = { ...prev, [key]: value };
-      if (key === "stage") {
-        const stageGrades = value ? meta?.stageGrades?.[value] : null;
-        next.grade = !stageGrades || stageGrades.includes(String(prev.grade)) ? prev.grade : null;
-      }
+      (DEPENDENTS[key] ?? []).forEach((dep) => {
+        next[dep] = null;
+      });
       return next;
     });
   const handleReset = () => {
@@ -289,6 +296,9 @@ export function TeachingTypePage() {
             </div>
 
             <div ref={resultsRef} className="mt-6 lg:mt-0">
+              {!isLoading && !isError && subjectSlotLabel && (
+                <p className="mb-3 text-sm text-ink-soft">{subjectSlotLabel}</p>
+              )}
               {isError ? (
                 <ErrorState onRetry={refetch} />
               ) : (

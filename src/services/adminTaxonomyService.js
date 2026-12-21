@@ -46,4 +46,16 @@ export const adminTaxonomyService = {
     const { data } = await client.delete(endpoints.admin.taxonomyItem(type, id));
     return data.data;
   },
+
+  /** استيراد دفعي من إكسل — مواد جديدة لتاب "المواد" فقط حالياً
+   * @returns {Promise<{imported:number, skipped_existing:number, failed:number, errors:Array<{row:number, errors:object}>}>} */
+  async importSubjects(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await client.post(endpoints.admin.subjectsImport, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    return data.data;
+  },
 };
