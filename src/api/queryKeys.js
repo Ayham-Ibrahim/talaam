@@ -137,6 +137,7 @@ export const queryKeys = {
     growthReport: (filters) => ['admin', 'growth-report', filters],
     growthMonths: (filters) => ['admin', 'growth-months', filters],
     studentsReport: (filters) => ['admin', 'students-report', filters],
+    teacherStudentsReport: (filters) => ['admin', 'teacher-students-report', filters],
     studentsLocationReport: (filters) => ['admin', 'students-location-report', filters],
     studentsLocationStudents: (filters, page) => ['admin', 'students-location-students', filters, page],
     teachersLocationReport: (filters) => ['admin', 'teachers-location-report', filters],

@@ -29,7 +29,36 @@ function teachersLocationParams({ countryId, curriculumId, subjectId, teacherTyp
   };
 }
 
+/** فلاتر تقرير طلاب المعلمين (camelCase) → باراميترات الباك؛ الأشهر بصيغة YYYY-MM */
+function teacherStudentsParams({ from, to, teacherId } = {}) {
+  return { from: from || undefined, to: to || undefined, teacher_id: teacherId || undefined };
+}
+
 export const reportsService = {
+  /** طلاب كل معلم: من دفع اشتراكاً عنده خلال الفترة — صف لكل (معلم، طالب) وباقاته مجموعة */
+  async getTeacherStudentsReport(filters = {}) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return { rows: [], totals: { teachersCount: 0, studentsCount: 0, subscriptionsCount: 0, sessionsUsed: 0, amountPaid: 0 }, teacherOptions: [] };
+    }
+    const { data } = await client.get(endpoints.reports.teacherStudents, { params: teacherStudentsParams(filters) });
+    return data.data;
+  },
+
+  async exportTeacherStudentsReport(filters = {}) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return new Blob(['Demo mode — no real export available.'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+    const { data } = await client.get(endpoints.reports.exportTeacherStudents, {
+      params: teacherStudentsParams(filters),
+      responseType: 'blob',
+    });
+    return data;
+  },
+
   /** كل مدرس: الحصص التي استحق عنها، ومستحقه مطابقاً لكشوف المستحقات (مُدرَج/لم يُدرَج بعد)، وعائدها للمنصة */
   async getTeacherSessionsReport({ from, to, teacherId } = {}) {
     if (config.useMocks) {

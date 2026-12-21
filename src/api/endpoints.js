@@ -254,6 +254,8 @@ export const endpoints = {
     exportGrowthMonths: '/reports/growth/months/export',
     students: '/reports/students',
     exportStudents: '/reports/students/export',
+    teacherStudents: '/reports/teacher-students',
+    exportTeacherStudents: '/reports/teacher-students/export',
     // تقرير التسويق: الطلاب حسب الموقع × المنهج
     studentsLocation: '/reports/students-location',
     studentsLocationStudents: '/reports/students-location/students',
