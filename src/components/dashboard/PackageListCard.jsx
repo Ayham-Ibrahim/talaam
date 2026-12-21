@@ -6,6 +6,12 @@ export function PackageListCard({ pkg }) {
   const t = useT();
   const typeStyle = PACKAGE_TYPE_STYLES[pkg.type];
   const isCourse = pkg.type === "course";
+  // باقة جماعية انتهت كل مواعيدها المجدولة (لا موعد مستقبلي) — تبقى ظاهرة هون
+  // موسومة "انتهت" بدل اختفائها بصمت، بعكس بروفايل المعلم العام يلي بيخفيها كلياً
+  const isEnded =
+    pkg.type === "group" &&
+    pkg.schedules?.length > 0 &&
+    pkg.schedules.every((s) => s.date && new Date(s.date) < new Date());
 
   return (
     <Link
@@ -20,12 +26,19 @@ export function PackageListCard({ pkg }) {
             {pkg.teacherName} - {pkg.subject}
           </div>
         </div>
-        <span
-          className="rounded-pill px-3 py-1 text-xs font-bold"
-          style={{ backgroundColor: typeStyle.bg, color: typeStyle.color }}
-        >
-          {typeStyle.label}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <span
+            className="rounded-pill px-3 py-1 text-xs font-bold"
+            style={{ backgroundColor: typeStyle.bg, color: typeStyle.color }}
+          >
+            {typeStyle.label}
+          </span>
+          {isEnded && (
+            <span className="rounded-pill bg-[#F2F2F7] px-3 py-1 text-xs font-bold text-ink-soft">
+              {t("teacher.packageEnded")}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Curriculum tags */}

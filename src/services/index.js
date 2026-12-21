@@ -79,6 +79,8 @@ export function mapStudentPackage(raw) {
     price: raw.student_price,
     currency: raw.currency,
     discountPercent: raw.discount_percent,
+    // وسم بصري بحت يضعه الأدمن على باقة معتمدة أصلاً — بلا أي أثر على السعر
+    isFeatured: !!raw.is_featured,
     subject: raw.subject,
     curricula: (raw.curricula ?? []).map((c) => c.name_ar),
     // اسم خانة المادة (مثلاً "علوم متقدمة") بنفس ترتيب curricula أعلاه — عنصر

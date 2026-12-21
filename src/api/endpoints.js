@@ -371,6 +371,7 @@ export const endpoints = {
     rejectPackagePriceChange: (id) => `/packages/${id}/price-change/reject`,
     disablePackage: (id) => `/packages/${id}/disable`,
     enablePackage: (id) => `/packages/${id}/enable`,
+    toggleFeaturedPackage: (id) => `/packages/${id}/toggle-featured`,
     academicSupporters: '/academic-supporters',
     createAcademicSupporterAccount: '/academic-supporters/create-account',
     academicSupporterDetail: (id) => `/academic-supporters/${id}/admin-detail`,

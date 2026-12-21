@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useParams, useSearchParams, Link } from "react-router-dom";
+import { Navigate, useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { ArrowRight, UserPlus, Tag } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { ListingDetailsCard } from "@/components/dashboard/admin/ListingDetailsCard";
@@ -18,6 +18,7 @@ import {
   useEnableListing,
   useApprovePackagePriceChange,
   useRejectPackagePriceChange,
+  useToggleFeaturedPackage,
   useCreateManualBooking,
   useCreateManualEnrollment,
 } from "@/hooks/useAdminListings";
@@ -29,6 +30,7 @@ export function AdminListingDetailPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const kind = searchParams.get("kind");
+  const navigate = useNavigate();
   const {
     data: listing,
     isLoading,
@@ -46,6 +48,7 @@ export function AdminListingDetailPage() {
   const enableListing = useEnableListing(id, kind);
   const approvePriceChange = useApprovePackagePriceChange(id);
   const rejectPriceChange = useRejectPackagePriceChange(id);
+  const toggleFeatured = useToggleFeaturedPackage(id);
   const createManualBooking = useCreateManualBooking();
   const createManualEnrollment = useCreateManualEnrollment();
 
@@ -55,7 +58,8 @@ export function AdminListingDetailPage() {
     disableListing.isPending ||
     enableListing.isPending ||
     approvePriceChange.isPending ||
-    rejectPriceChange.isPending;
+    rejectPriceChange.isPending ||
+    toggleFeatured.isPending;
   const isBooking =
     createManualBooking.isPending || createManualEnrollment.isPending;
 
@@ -194,6 +198,9 @@ export function AdminListingDetailPage() {
               onReject: () => setModal("reject"),
               onDisable: () => setModal("disable"),
               onEnable: () => enableListing.mutate({ listingId: id }),
+              onToggleFeatured: () => toggleFeatured.mutate(id),
+              onEditDetails: () =>
+                navigate(`/dashboard/admin/listings/${id}/edit?kind=${kind}`),
             }}
           />
           {listing.pendingTeacherPrice != null && (

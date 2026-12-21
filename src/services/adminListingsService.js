@@ -28,6 +28,8 @@ function mapListing(raw, kind) {
     title: raw.title,
     description: raw.description,
     status: raw.status,
+    // وسم بصري بحت، للباقات المعتمدة فقط — لا وجود له على الدورات
+    isFeatured: kind === 'package' && !!raw.is_featured,
     providerName: raw.teacher?.name ?? null,
     providerType: raw.teacher?.teacher_type ?? null,
     subjectName: kind === 'course' ? (raw.course_field ?? null) : (raw.subject ?? null),
@@ -185,5 +187,16 @@ export const adminListingsService = {
     const url = kind === 'course' ? endpoints.admin.enableCourse(id) : endpoints.admin.enablePackage(id);
     const { data } = await client.post(url);
     return mapListing(data.data, kind);
+  },
+
+  /** وسم "مميزة" بصري بحت — باقات فقط (لا دورات) */
+  async toggleFeaturedPackage(id) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      const listing = findMockListing(id);
+      return updateMockListing(id, { isFeatured: !listing.isFeatured });
+    }
+    const { data } = await client.post(endpoints.admin.toggleFeaturedPackage(id));
+    return mapListing(data.data, 'package');
   },
 };

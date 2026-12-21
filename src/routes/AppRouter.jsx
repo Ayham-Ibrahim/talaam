@@ -38,6 +38,7 @@ const AdminAcademicSupporterDetailPage = lazyWithRetry(() => import("@/pages/Adm
 const AdminStudentDetailPage = lazyWithRetry(() => import("@/pages/AdminStudentDetailPage").then((m) => ({ default: m.AdminStudentDetailPage })));
 const AdminListingsPage = lazyWithRetry(() => import("@/pages/AdminListingsPage").then((m) => ({ default: m.AdminListingsPage })));
 const AdminListingDetailPage = lazyWithRetry(() => import("@/pages/AdminListingDetailPage").then((m) => ({ default: m.AdminListingDetailPage })));
+const AdminListingEditPage = lazyWithRetry(() => import("@/pages/AdminListingEditPage").then((m) => ({ default: m.AdminListingEditPage })));
 const AdminComplaintsPage = lazyWithRetry(() => import("@/pages/AdminComplaintsPage").then((m) => ({ default: m.AdminComplaintsPage })));
 const AdminTaxonomyPage = lazyWithRetry(() => import("@/pages/AdminTaxonomyPage").then((m) => ({ default: m.AdminTaxonomyPage })));
 const AdminPayoutsPage = lazyWithRetry(() => import("@/pages/AdminPayoutsPage").then((m) => ({ default: m.AdminPayoutsPage })));
@@ -263,6 +264,14 @@ export function AppRouter({ showWhatsAppWidget = false }) {
           element={
             <ProtectedRoute role="admin">
               <AdminListingDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/listings/:id/edit"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminListingEditPage />
             </ProtectedRoute>
           }
         />

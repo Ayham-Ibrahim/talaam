@@ -355,7 +355,7 @@ export function TeacherCard({ teacher, courseMode = false }) {
   ].filter(Boolean);
 
   return (
-    <div className="group relative flex h-[632px] flex-col overflow-hidden rounded-2xl bg-white text-start shadow-[0_1px_5px_rgba(0,0,0,0.1)] transition-shadow duration-200 hover:shadow-[0_6px_20px_rgba(17,24,39,0.14)]">
+    <div className="group relative flex h-[540px] flex-col overflow-hidden rounded-2xl bg-white text-start shadow-[0_1px_5px_rgba(0,0,0,0.1)] transition-shadow duration-200 hover:shadow-[0_6px_20px_rgba(17,24,39,0.14)]">
       <button
         type="button"
         onClick={handleToggleFavorite}
@@ -539,7 +539,7 @@ export function TeacherCard({ teacher, courseMode = false }) {
 
 export function TeacherCardSkeleton() {
   return (
-    <div className="flex h-[632px] flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-[0_1px_5px_rgba(0,0,0,0.1)]">
+    <div className="flex h-[540px] flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-[0_1px_5px_rgba(0,0,0,0.1)]">
       <div className="flex w-full flex-row-reverse items-start gap-3">
         <Skeleton className="h-16 w-16 shrink-0 rounded-full sm:h-[92px] sm:w-[92px]" />
         <div className="flex min-h-[120px] min-w-0 flex-1 flex-col items-start gap-1.5">
