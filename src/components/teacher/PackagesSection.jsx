@@ -17,7 +17,6 @@ import {
   Layers,
   Loader2,
   MessageCircle,
-  Redo2,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -392,7 +391,24 @@ function DetailRow({ icon: Icon, children }) {
 }
 
 /** نسخ رابط مباشر للباقة — فتحه من أي مكان آخر يفتح صفحة المعلم ودرّج هذه الباقة تلقائياً (راجع useEffect أدنى PackagesSection) */
-function ShareButton({ url }) {
+/** أيقونة سهم مشاركة/إعادة توجيه */
+function ShareArrowIcon({ size = 24, className = "", ...props }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 1024 1024"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M590.3872 924.16a61.44 61.44 0 0 1-61.44-61.44v-174.3872c-161.1776-1.3312-279.4496 62.6176-370.5344 199.3728a64.9216 64.9216 0 0 1-78.1824 25.088 64.9728 64.9728 0 0 1-42.1888-70.5024c25.9584-192.8704 100.7104-338.8928 222.1568-433.9712C351.6416 336.6912 452.5568 307.9168 528.896 296.96V145.6128a61.44 61.44 0 0 1 105.984-42.6496l335.0016 358.7584a61.44 61.44 0 0 1 0 85.0432l-334.4896 358.4a61.44 61.44 0 0 1-45.0048 18.9952z" />
+    </svg>
+  );
+}
+
+function ShareButton({ url, corner = "left-3 top-3" }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
 
@@ -408,18 +424,29 @@ function ShareButton({ url }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const Icon = copied ? Check : Redo2;
-
   return (
     <button
       type="button"
       onClick={copy}
       aria-label={copied ? t("teacher.sharePackageCopied") : t("teacher.sharePackage")}
       title={copied ? t("teacher.sharePackageCopied") : t("teacher.sharePackage")}
-      className="absolute left-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm transition-colors hover:bg-white/30"
+      className={`absolute z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm transition-colors hover:bg-white/30 ${corner}`}
     >
-      <Icon size={16} strokeWidth={2.75} />
+      {copied ? <Check size={16} strokeWidth={2.75} /> : <ShareArrowIcon size={15} />}
     </button>
+  );
+}
+
+/** شريط زاوية قطري — نفس مبدأ شرائط "تخفيض" الكلاسيكية، بس بلون ذهبي يطابق هوية الباقة المميزة */
+function FeaturedCornerRibbon() {
+  const t = useT();
+  return (
+    <div className="pointer-events-none absolute -right-14 top-6 z-30 w-[210px] rotate-45 border-y border-dashed border-white/50 bg-[#DC2626] py-2 text-center shadow-md">
+      <span className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-white">
+        <DiscountCircleIcon size={17} />
+        {t("teacher.featuredBadge")}
+      </span>
+    </div>
   );
 }
 
@@ -636,32 +663,17 @@ function PackageCard({
 
       {pkg.isFeatured && (
         <>
-          {/* نجوم كبيرة شفافة في الخلفية — نفس مبدأ أيقونة الهدية بالباقة المجانية */}
-          <SparkleBurstIcon
-            size={85}
-            className="pointer-events-none absolute bottom-16 right-8 -rotate-12 text-white/15"
-          />
-          <SparkleScatterIcon
-            size={60}
-            strokeWidth={1.5}
-            className="pointer-events-none absolute left-6 top-8 -rotate-6 text-white/30"
-          />
+          {/* وسم "مميزة" يضعه الأدمن — شريط زاوية قطري بلا أثر على السعر، بس يُظهر الباقة مختلفة بصرياً (لون الكارد نفسه صار ذهبياً، gradientForPackage) */}
+          <FeaturedCornerRibbon />
           <TagDiscountIcon
-            size={160}
-            className="pointer-events-none absolute bottom-16 -left-6 rotate-6 text-white/35"
+            size={120}
+            className="pointer-events-none absolute bottom-20 left-2 rotate-6 text-white/20"
           />
         </>
       )}
 
       {/* Session-type badge */}
-      <div className="flex flex-wrap gap-2">
-        {/* وسم "مميزة" يضعه الأدمن — بلا أثر على السعر، بس يُظهر الباقة مختلفة بصرياً (لون الكارد نفسه صار ذهبياً، gradientForPackage) */}
-        {pkg.isFeatured && (
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#D4A017] shadow-md">
-            <DiscountCircleIcon size={13} className="text-[#D4A017]" />
-            {t("teacher.featuredBadge")}
-          </span>
-        )}
+      <div className={`flex flex-wrap gap-2 ${pkg.isFeatured ? "mr-24" : ""}`}>
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm">
           {isGroup ? <Users size={13} /> : <BookOpen size={13} />}
           {t(`teacher.packageBadge.${isGroup ? "group" : "individual"}`)}
@@ -690,7 +702,9 @@ function PackageCard({
 
       {/* Title + subject — no attendee avatars, just the package's own data */}
       <div className="mt-4">
-        <h4 className="text-lg font-bold leading-snug text-white">
+        <h4
+          className={`text-lg font-bold leading-snug text-white ${pkg.isFeatured ? "mr-10" : ""}`}
+        >
           {pkg.title}
         </h4>
         {pkg.subject && (
