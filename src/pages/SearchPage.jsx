@@ -18,6 +18,7 @@ import { Button, EmptyState, ErrorState } from "@/components/ui";
 import { useTeachers } from "@/hooks/useTeachers";
 import { useFilters, usePageContentText } from "@/hooks/useMeta";
 import { useT } from "@/hooks/useT";
+import { gradeNumberById, gradePrefixById } from "@/lib/curriculumGradeConvert";
 
 const RESULTS_PER_PAGE = 12;
 
@@ -48,7 +49,6 @@ function parseIdParam(raw) {
 
 const DEFAULT_FILTERS = {
   level: "school",
-  stage: null,
   grade: null,
   major: null,
   courseField: null,
@@ -63,9 +63,13 @@ const DEFAULT_FILTERS = {
 
 // تغيير حقل أب يمسح الحقول التابعة له — كي لا تبقى مثلاً "الصف 11" مختارة بعد
 // التحويل لـ"جامعي"، أو مادة مدرسية بعد التحويل لـ"دورات" (قوائمها تتغير مع النوع).
+// الهرمية الإجبارية بالفلتر المدرسي: المنهاج ← الصف ← المادة — تغيير أي حلقة
+// يمسح كل ما بعدها (راجع التعليق بـSearchFilters.jsx) كي لا يبقى اختيار غير
+// متوافق مع الحلقة الجديدة (مادة تخص منهج/صف لم يعودا مختارين مثلاً).
 const DEPENDENTS = {
-  level: ["stage", "grade", "major", "courseField", "subject", "curriculum"],
-  stage: ["grade"],
+  level: ["grade", "major", "courseField", "subject", "curriculum"],
+  curriculum: ["grade", "subject"],
+  grade: ["subject"],
 };
 
 const SORT_KEYS = [
@@ -120,13 +124,12 @@ export function SearchPage() {
   const minPrice = useDebouncedValue(values.minPrice, PRICE_DEBOUNCE_MS);
   const maxPrice = useDebouncedValue(values.maxPrice, PRICE_DEBOUNCE_MS);
 
-  // المواد/المراحل تُجلَب حسب نوع التعليم المختار كي لا تُعرض مواد جامعية
-  // ضمن "مدرسي" مثلاً. "الصف" مدرسي حصراً ويظهر حتى بلا نوع مختار صراحة
-  // (انظر showGrade بـ SearchFilters، وgrades بالباك اند توجد فقط لـschool/null) —
-  // فإن اختير صف بلا نوع نفترض "مدرسي" ضمنياً عند جلب meta، وإلا بقيت قائمة
-  // المواد تشمل الجامعي والدورات رغم اختيار صف مدرسي (الفلتر لازم يكون
-  // تراكمياً لا مستقلاً). المرحلة (stage) لا تُستخدَم بهذا الاستنتاج لأنها
-  // تخص مدرسي وجامعي معاً (عمود education_type خاصها)، فلا نفترض نوعاً منها.
+  // المواد تُجلَب حسب نوع التعليم المختار كي لا تُعرض مواد جامعية ضمن "مدرسي"
+  // مثلاً. "الصف" مدرسي حصراً ويظهر حتى بلا نوع مختار صراحة (انظر showGrade
+  // بـ SearchFilters، وgrades بالباك اند توجد فقط لـschool/null) — فإن اختير
+  // صف بلا نوع نفترض "مدرسي" ضمنياً عند جلب meta، وإلا بقيت قائمة المواد
+  // تشمل الجامعي والدورات رغم اختيار صف مدرسي (الفلتر لازم يكون تراكمياً لا
+  // مستقلاً).
   const effectiveLevel = values.level ?? (values.grade ? "school" : undefined);
   const { data: meta } = useFilters(effectiveLevel);
 
@@ -135,7 +138,6 @@ export function SearchPage() {
       type: values.level ?? undefined,
       subject: values.subject ?? undefined,
       curriculum: values.curriculum ?? undefined,
-      stage: values.stage ?? undefined,
       grade: values.grade ?? undefined,
       language: values.language ?? undefined,
       major: values.major ?? undefined,
@@ -151,7 +153,6 @@ export function SearchPage() {
       values.level,
       values.subject,
       values.curriculum,
-      values.stage,
       values.grade,
       values.major,
       values.courseField,
@@ -172,6 +173,9 @@ export function SearchPage() {
   const teachers = data?.data ?? [];
   const total = data?.total;
   const totalPages = data?.lastPage ?? 1;
+  // اسم خانة المادة (مثلاً "علوم متقدمة") لمزيج منهج+صف+مادة الفلتر الحالي —
+  // null لو الفلتر غير مكتمل (بلا منهج/صف/مادة معاً) أو المزيج بلا تصنيف
+  const subjectSlotLabel = data?.subjectSlotLabel;
 
   // تغيير أي فلتر (أو البحث النصي) يرجع للصفحة الأولى — الصفحة الحالية
   // بفلتر سابق قد لا تكون موجودة أصلاً بنتائج الفلتر الجديد
@@ -196,12 +200,6 @@ export function SearchPage() {
       (DEPENDENTS[key] ?? []).forEach((dep) => {
         next[dep] = null;
       });
-      // الصف قد يُختار قبل المرحلة — نُبقيه إن كان ضمن نطاق المرحلة الجديدة
-      if (key === "stage" && prev.grade) {
-        const stageGrades = value ? meta?.stageGrades?.[value] : null;
-        if (!stageGrades || stageGrades.includes(String(prev.grade)))
-          next.grade = prev.grade;
-      }
       return next;
     });
   const handleReset = () => {
@@ -212,13 +210,11 @@ export function SearchPage() {
   // شرائح الفلاتر النشطة فوق النتائج — كل شريحة تُزال بنقرة وتمرّ بنفس
   // handleChange فتمسح توابعها كذلك.
   const activeChips = [
-    values.stage && {
-      key: "stage",
-      label: optionLabel(meta?.stages, values.stage),
-    },
     values.grade && {
       key: "grade",
-      label: optionLabel(meta?.grades, values.grade),
+      label: values.curriculum
+        ? `${gradePrefixById(values.curriculum, t("search.grade"))} ${gradeNumberById(values.curriculum, Number(values.grade))}`
+        : optionLabel(meta?.grades, values.grade),
     },
     values.major && {
       key: "major",
@@ -374,6 +370,9 @@ export function SearchPage() {
                   <span className="text-sm text-ink-soft">
                     <span className="font-bold text-ink">{total}</span>{" "}
                     {t("search.resultsCount")}
+                    {subjectSlotLabel && (
+                      <span className="text-ink-soft"> — {subjectSlotLabel}</span>
+                    )}
                   </span>
                 )}
                 <span className="text-sm font-bold text-primary">

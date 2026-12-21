@@ -113,6 +113,8 @@ function mapPublicProfile(raw) {
     languages: (raw.languages ?? []).map((l) => ({ code: l.code, label: l.name_ar })),
     // مُشتقّة من باقاته الفعلية القابلة للحجز (PublicTeacherResource) — ليست حقلاً في ملفه الشخصي مباشرة
     stages: (raw.stages ?? []).map((s) => s.name_ar),
+    // كل منهج مع مراحله الخاصة فيه تحديداً (لا مراحل كل مناهجه مجمَّعة سوا متل stages أعلاه)
+    curriculumStages: (raw.curriculum_stages ?? []).map((c) => ({ name: c.name_ar, stages: c.stages })),
     grades: raw.grades ?? [],
     teachingMethods: raw.teaching_methods ?? [],
     teachingMode: raw.teaching_mode ?? DEFAULT_TEACHING_MODE,
@@ -186,6 +188,9 @@ export const teacherService = {
       total: data.meta?.total ?? data.data.length,
       currentPage: data.meta?.current_page ?? 1,
       lastPage: data.meta?.last_page ?? 1,
+      // اسم خانة المادة (مثلاً "علوم متقدمة") لمزيج منهج+صف+مادة المختار بالفلتر
+      // الحالي بالضبط — null لو الفلتر غير مكتمل أو المزيج بلا تصنيف/خانة
+      subjectSlotLabel: data.additional_data?.filter_subject_slot_label_ar ?? null,
     };
   },
 

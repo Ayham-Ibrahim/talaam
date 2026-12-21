@@ -38,3 +38,12 @@ export function useDeleteTaxonomyItem(type) {
     onSuccess: invalidate,
   });
 }
+
+/** استيراد دفعي من إكسل — مواد جديدة فقط (تاب "المواد") */
+export function useImportSubjects() {
+  const invalidate = useInvalidateTaxonomy('subjects');
+  return useMutation({
+    mutationFn: (file) => adminTaxonomyService.importSubjects(file),
+    onSuccess: invalidate,
+  });
+}

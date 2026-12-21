@@ -15,6 +15,8 @@ export const TAXONOMY_TYPES = [
   // موقع الطالب مستويان: دولة ← ولاية — يغذي تقارير التسويق (توزيع الطلاب حسب الموقع × المنهاج)
   { key: 'countries', label: 'الدول', hasCode: true, hasEducationType: false },
   { key: 'regions', label: 'الولايات', hasCode: true, hasEducationType: false, hasCountry: true },
+  // شكل خاص (مش جدول CRUD عام) — AdminTaxonomyPage يعرض CurriculumSubjectManager بدلاً من TaxonomyTable/TaxonomyFormModal لهاد المفتاح
+  { key: 'curriculum_subjects', label: 'تصنيف المناهج', isCustom: true },
 ];
 
 export const EDUCATION_TYPE_LABELS = {

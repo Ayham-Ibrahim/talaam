@@ -2,7 +2,6 @@ import {
   Bookmark,
   BookOpen,
   Briefcase,
-  Layers,
   GraduationCap,
   Globe,
   Star,
@@ -12,6 +11,8 @@ import {
 import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
 import { PriceRangeInputs } from "@/components/search/PriceRangeInputs";
 import { useT } from "@/hooks/useT";
+import { useCurriculumSubjects } from "@/hooks/useCurriculumSubjects";
+import { gradeNumberById, gradePrefixById } from "@/lib/curriculumGradeConvert";
 
 // كل درجات التقييم الممكنة كحدّ أدنى — نفس شبكة SearchFilters.jsx (5 تعني 5 تماماً لذا تُعرض بلا "+")
 const RATING_VALUES = [5, 4, 3, 2, 1];
@@ -39,6 +40,10 @@ function Chip({ active, onClick, children, className = "" }) {
   );
 }
 
+function DisabledHint({ children }) {
+  return <div className="rounded-xl border border-dashed border-line bg-canvas px-3 py-2.5 text-xs text-ink-soft">{children}</div>;
+}
+
 function Group({ title, children }) {
   return (
     <section className="space-y-4">
@@ -51,32 +56,68 @@ function Group({ title, children }) {
 /**
  * فلاتر صفحة نوع التعليم — نفس الهوية البصرية لفلاتر شريط بحث السوق
  * (SearchFilters.jsx: FieldLabel/Chip/Group) بلا حقل "المستوى" لأن الصفحة نفسها
- * تحدّده. ترتيب الحقول [المرحلة، الصف، التخصص، المادة، المنهج] ثابت للصفحتين
- * معاً — إخفاء كل حقل بلا خيارات (options.length>0) هو يلي يحدد الظاهر فعلياً:
- * مدرسي يعرض [المرحلة، الصف، المادة، المنهج]، وجامعي يعرض [التخصص، المادة] فقط
- * (المنهج يُستثنى صراحة لغير مدرسي بـisSchool لأنه بلا عمود education_type
- * بالباك اند فلا يفرغ تلقائياً، بعكس التخصص/المرحلة/الصف المقيَّدة أصلاً هناك
- * بـeduType).
+ * تحدّده. لصفحة "مدرسي" فقط: نفس الهرمية الإجبارية لـSearchFilters.jsx تماماً —
+ * المنهاج ← الصف ← المادة (كل حقل معطَّل بتلميح حتى يُختار أبوه، ومسح التوابع
+ * عند تغيير أب يعيش بـTeachingTypePage.handleChange لا هنا).
+ * جامعي/دورات ما إلهن هرمية (المنهاج يُستثنى صراحة بـisSchool أصلاً، والتخصص
+ * major مستقل تماماً بلا أي أب).
  */
 export function TeachingTypeFilters({ meta, value, onChange, onReset, hideHeading = false }) {
   const t = useT();
   const allOption = { value: "", label: t("teachingType.select") };
   const isSchool = meta?.educationType === "school" || meta?.educationType == null;
 
-  // بلا مرحلة مختارة: كل الصفوف. مع مرحلة: صفوف نطاقها فقط (ابتدائية حتى 6،
-  // إعدادية 7-9، ثانوية 10-12) — نفس منطق SearchFilters.jsx تماماً.
-  const stageGrades = value.stage ? meta?.stageGrades?.[value.stage] : null;
-  const gradeOptions = stageGrades
-    ? (meta?.grades ?? []).filter((g) => stageGrades.includes(String(g.value)))
-    : meta?.grades ?? [];
+  // "المرحلة" انشالت من هالفلتر (كانت بس وسيطة لتضييق "الصف" — تصنيفها غير
+  // متطابق دائماً بين المناهج) — نفس SearchFilters.jsx تماماً. الهرمية هلأ:
+  // المنهج ← الصف ← المادة.
+  const rawGradeOptions = meta?.grades ?? [];
 
-  const selects = [
-    { key: "stage", icon: Layers, label: t("search.stage"), options: meta?.stages ?? [] },
-    { key: "grade", icon: Bookmark, label: t("search.grade"), options: gradeOptions },
-    { key: "major", icon: Briefcase, label: t("teachingType.major"), options: meta?.majors ?? [] },
-    { key: "subject", icon: BookOpen, label: t("search.subject"), options: meta?.subjects ?? [] },
-    { key: "curriculum", icon: GraduationCap, label: t("teachingType.specialization"), options: isSchool ? (meta?.curricula ?? []) : [] },
-  ].filter((s) => s.options.length > 0);
+  // ليبل الصف يتبدّل حسب مصطلح المنهج المختار (Year بريطاني، Grade أمريكي) —
+  // نفس SearchFilters.jsx/فورم إنشاء الباقة تماماً.
+  const defaultGradePrefix = t("search.grade");
+  const gradeOptions = rawGradeOptions.map((g) => ({
+    value: g.value,
+    label: value.curriculum
+      ? `${gradePrefixById(value.curriculum, defaultGradePrefix)} ${gradeNumberById(value.curriculum, Number(g.value))}`
+      : g.label,
+  }));
+
+  // المادة مقتصرة على خانات المنهج+الصف المُعرَّفة بالأدمن، وإلا كل المواد
+  // (fallback) كي لا يُحظر البحث بسبب نقص بيانات التصنيف — نفس SearchFilters.jsx.
+  const { data: filteredSlots } = useCurriculumSubjects(value.curriculum, value.grade);
+  const hasFilteredSubjects = isSchool && Array.isArray(filteredSlots) && filteredSlots.length > 0;
+  const subjectOptions = hasFilteredSubjects
+    ? filteredSlots.flatMap((slot) =>
+        slot.options.map((o) => ({
+          value: o.subject_id,
+          label: slot.slot_label_ar ? `${o.name_ar} — ${slot.slot_label_ar}` : o.name_ar,
+        })),
+      )
+    : meta?.subjects ?? [];
+
+  const selects = isSchool
+    ? [
+        { key: "curriculum", icon: GraduationCap, label: t("teachingType.specialization"), options: meta?.curricula ?? [] },
+        {
+          key: "grade",
+          icon: Bookmark,
+          label: t("search.grade"),
+          options: gradeOptions,
+          disabledHint: !value.curriculum ? t("search.pickCurriculumFirst") : null,
+        },
+        {
+          key: "subject",
+          icon: BookOpen,
+          label: t("search.subject"),
+          options: subjectOptions,
+          disabledHint: !value.grade ? t("search.pickGradeFirst") : null,
+        },
+      ]
+    : [
+        { key: "major", icon: Briefcase, label: t("teachingType.major"), options: meta?.majors ?? [] },
+        { key: "subject", icon: BookOpen, label: t("search.subject"), options: meta?.subjects ?? [] },
+      ];
+  const visibleSelects = selects.filter((s) => s.disabledHint || s.options.length > 0);
 
   const hasActiveFilter = Object.values(value).some((v) => v != null);
 
@@ -101,15 +142,19 @@ export function TeachingTypeFilters({ meta, value, onChange, onReset, hideHeadin
 
       <div className="space-y-6">
         <div className="space-y-4">
-          {selects.map(({ key, icon, label, options }) => (
+          {visibleSelects.map(({ key, icon, label, options, disabledHint }) => (
             <div key={key}>
               <FieldLabel icon={icon}>{label}</FieldLabel>
-              <SmoothSelect
-                value={value[key] ?? ""}
-                onChange={(v) => onChange(key, v || null)}
-                placeholder={t("teachingType.select")}
-                options={[allOption, ...options]}
-              />
+              {disabledHint ? (
+                <DisabledHint>{disabledHint}</DisabledHint>
+              ) : (
+                <SmoothSelect
+                  value={value[key] ?? ""}
+                  onChange={(v) => onChange(key, v || null)}
+                  placeholder={t("teachingType.select")}
+                  options={[allOption, ...options]}
+                />
+              )}
             </div>
           ))}
         </div>

@@ -32,6 +32,58 @@ import { useCurrencyStore } from "@/store";
 import { convertPrice } from "@/lib/currency";
 import { formatDate, formatDateTime } from "@/lib/formatters";
 import { timeLeft } from "@/lib/pendingActions";
+import { gradeNumberByName, gradePrefixByName } from "@/lib/curriculumGradeConvert";
+
+function formatGradesForCurriculum(curriculumName, grades, defaultPrefix) {
+  const prefix = gradePrefixByName(curriculumName, defaultPrefix);
+  const numbers = grades.map((g) => gradeNumberByName(curriculumName, g));
+  return `${prefix} ${numbers.join("، ")}`;
+}
+
+/**
+ * الصف المخزَّن بالباقة كانوني موحَّد دائماً — بس عرضه هون يتبدّل حسب مصطلح
+ * كل منهج مرتبط فيها. منهج واحد أو بلا منهج: سطر واحد متل اليوم بالضبط.
+ * أكتر من منهج بنفس الباقة (حالة حقيقية موجودة): سطر منفصل لكل منهج بمصطلحه
+ * الخاص — نفس الصف الكانوني ممكن يتسمّى مختلف كلياً حسب المنهج (Year 10
+ * بريطاني = Grade 9 أمريكي)، فعرضه مرة وحدة بس كان رح يضلّل نص الطلاب.
+ */
+function gradesDisplay(pkg, defaultPrefix) {
+  if (!pkg.grades?.length) return null;
+  const grades = [...pkg.grades].map(Number).sort((a, b) => a - b);
+  const curricula = pkg.curricula ?? [];
+  if (curricula.length <= 1) {
+    return formatGradesForCurriculum(curricula[0], grades, defaultPrefix);
+  }
+  return curricula.map((name) => `${name}: ${formatGradesForCurriculum(name, grades, defaultPrefix)}`).join("   —   ");
+}
+
+/**
+ * شريحة واحدة لكل منهج فيها اسمه وصفوفه سوا — بدل ما يظهر اسم المنهج مرتين
+ * (مرة بسطر "الوزاري: الصف..." ومرة تانية ببطاقة منفصلة تحته بنفس الاسم).
+ */
+function curriculumChips(pkg, defaultPrefix) {
+  const curricula = pkg.curricula ?? [];
+  if (!curricula.length) return [];
+  const grades = pkg.grades?.length ? [...pkg.grades].map(Number).sort((a, b) => a - b) : null;
+  return curricula.map((name) => ({
+    name,
+    gradesText: grades ? formatGradesForCurriculum(name, grades, defaultPrefix) : null,
+  }));
+}
+
+/**
+ * ملاحظة اسم خانة المادة (مثلاً "علوم متقدمة"، "أمريكي - عالمي") — تظهر بس
+ * للمناهج يلي فعلاً إلها خانة مصنَّفة لهاد المزيج (subject_id + grades)، منهج
+ * واحد أو أكتر بنفس الباقة ممكن يختلفوا (واحد إله خانة والتاني لأ).
+ */
+function subjectSlotNote(pkg) {
+  const curricula = pkg.curricula ?? [];
+  const labels = pkg.subjectSlotLabels ?? [];
+  const parts = curricula
+    .map((name, i) => (labels[i] ? `${name}: ${labels[i]}` : null))
+    .filter(Boolean);
+  return parts.length ? `(${parts.join("، ")})` : null;
+}
 
 const CURRENCY_SYMBOL = { USD: "$", EUR: "€", GBP: "£", AED: "د.إ" };
 
@@ -262,6 +314,7 @@ function PackageDetailsDrawer({ pkg, onClose }) {
           {pkg.subject && (
             <p className="-mt-2 text-sm font-medium text-ink-soft">
               {pkg.subject}
+              {subjectSlotNote(pkg) && ` ${subjectSlotNote(pkg)}`}
             </p>
           )}
 
@@ -311,15 +364,9 @@ function PackageDetailsDrawer({ pkg, onClose }) {
                 {t("teacher.seatsReservedSuffix")}
               </DetailRow>
             )}
-            {pkg.stages?.map((s) => (
-              <DetailRow key={s} icon={GraduationCap}>
-                {s}
-              </DetailRow>
-            ))}
             {pkg.grades?.length > 0 && (
               <DetailRow icon={GraduationCap}>
-                {t("teacher.gradePrefix")}{" "}
-                {[...pkg.grades].sort((a, b) => a - b).join("، ")}
+                {gradesDisplay(pkg, t("teacher.gradePrefix"))}
               </DetailRow>
             )}
           </div>
@@ -492,7 +539,10 @@ function PackageCard({
           {pkg.title}
         </h4>
         {pkg.subject && (
-          <p className="text-base font-medium text-white/75">{pkg.subject}</p>
+          <p className="text-base font-medium text-white/75">
+            {pkg.subject}
+            {subjectSlotNote(pkg) && ` ${subjectSlotNote(pkg)}`}
+          </p>
         )}
         {isTrial && (
           <p className="mt-1 text-sm font-medium text-white/85">
@@ -533,24 +583,6 @@ function PackageCard({
         )}
       </div>
 
-      {/* المرحلة التدريسية والصفوف الموجّهة لها الباقة — تظهر على الكارت نفسه لا بالتفاصيل فقط */}
-      {(pkg.stages?.length > 0 || pkg.grades?.length > 0) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base font-medium text-white/90">
-          {pkg.stages?.length > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              <GraduationCap size={15} />
-              {pkg.stages.join("، ")}
-            </span>
-          )}
-          {pkg.grades?.length > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              {t("teacher.gradePrefix")}{" "}
-              {[...pkg.grades].sort((a, b) => a - b).join("، ")}
-            </span>
-          )}
-        </div>
-      )}
-
       {/* Group seats — replaces the reference's "Teacher: Name" line with real, varying data */}
       {isGroup && capacity > 0 && (
         <div className="mt-3">
@@ -568,13 +600,12 @@ function PackageCard({
       )}
 
       {pkg.curricula?.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {pkg.curricula.map((c) => (
-            <span
-              key={c}
-              className="rounded-full bg-white/15 px-2.5 py-1 text-sm font-medium text-white/85"
-            >
-              {c}
+        <div className="mt-3 flex flex-col gap-1.5">
+          {curriculumChips(pkg, t("teacher.gradePrefix")).map(({ name, gradesText }) => (
+            <span key={name} className="inline-flex flex-wrap items-center gap-1.5 text-base font-medium text-white/90">
+              <GraduationCap size={15} />
+              {name}
+              {gradesText && <span className="text-sm font-medium text-white/70">{gradesText}</span>}
             </span>
           ))}
         </div>
@@ -866,6 +897,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
           {pkg.subject && (
             <p className="-mt-1 text-sm font-medium text-white/75">
               {pkg.subject}
+              {subjectSlotNote(pkg) && ` ${subjectSlotNote(pkg)}`}
             </p>
           )}
           <p className="text-sm font-medium text-white/85">
@@ -876,17 +908,8 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId }) {
               <Layers size={15} />
               {sessionsLabel(pkg, t)}
             </span>
-            {pkg.stages?.length > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <GraduationCap size={15} />
-                {pkg.stages.join("، ")}
-              </span>
-            )}
             {pkg.grades?.length > 0 && (
-              <span>
-                {t("teacher.gradePrefix")}{" "}
-                {[...pkg.grades].sort((a, b) => a - b).join("، ")}
-              </span>
+              <span>{gradesDisplay(pkg, t("teacher.gradePrefix"))}</span>
             )}
           </div>
           {detail && (

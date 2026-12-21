@@ -6,6 +6,7 @@ import { SmoothSelect } from './SmoothSelect';
 import { MultiSelectChips } from './MultiSelectChips';
 import { useTeacherPackage, useUpdateApprovedTeacherPackage } from '@/hooks/useDashboard';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
+import { useStagesForSelection } from '@/hooks/useCurriculumStageGrades';
 import { useT } from '@/hooks/useT';
 
 /** نفس المجموعة بغض النظر عن الترتيب — لإرسال المناهج/المراحل/الصفوف فقط إن تغيّرت */
@@ -30,7 +31,9 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
   const [touched, setTouched] = useState(false);
   const { data: subjects = [] } = useTaxonomyList('subjects');
   const { data: curricula = [] } = useTaxonomyList('curricula');
-  const { data: stages = [] } = useTaxonomyList('stages');
+  const { data: stages = [], isLoading: isLoadingStages } = useTaxonomyList('stages');
+  // المرحلة ما عادت حقلاً يدوياً هون — بتتعيّن تلقائياً من الصفوف المختارة (راجع stageIds تحت)
+  const { stageIds: derivedStageIds, isLoading: isLoadingOverrides } = useStagesForSelection(stages, form?.curriculum_ids ?? [], form?.grades ?? []);
 
   // نفس قراءة AddPackageModal: الباقة قد تحمل *_ids مباشرة أو العلاقات كاملة
   const initialCurriculumIds = pkg ? (Array.isArray(pkg.curriculum_ids) ? pkg.curriculum_ids : (pkg.curricula ?? []).map((c) => c.id)) : [];
@@ -44,7 +47,6 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
         description: pkg.description ?? '',
         subject_id: pkg.subject_id ?? '',
         curriculum_ids: initialCurriculumIds,
-        stage_ids: initialStageIds,
         grades: initialGrades,
         // طلب سعر معلّق يظهر في الحقل كي يعدّله المعلم أو يعيده للسعر الحالي فيُلغى الطلب
         teacher_price: String(pkg.pending_teacher_price ?? pkg.teacher_price ?? ''),
@@ -56,6 +58,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
   }, [pkg, form]);
 
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+
   const k = 'dashboard.teacherPackages.editApproved';
 
   if (isLoading || !form) {
@@ -66,6 +69,13 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
       </div>
     );
   }
+
+  // المراحل المحفوظة تبقى كما هي ما لم يغيّر المعلم الصفوف/المناهج فعلاً وبقيت صفوف
+  // تُشتق منها — وإلا كان تعديل العنوان وحده يمسح مراحل باقة بلا صفوف
+  const gradesOrCurriculaChanged = !sameIds(form.grades, initialGrades) || !sameIds(form.curriculum_ids, initialCurriculumIds);
+  const needsStages = gradesOrCurriculaChanged && form.grades.length > 0;
+  const stageIds = needsStages ? derivedStageIds : initialStageIds;
+  const stagesPending = needsStages && (isLoadingStages || isLoadingOverrides);
 
   const isTrial = !!pkg.is_trial;
   const isGroup = pkg.session_format === 'group';
@@ -98,7 +108,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
 
   const handleSave = () => {
     setTouched(true);
-    if (!isValid) return;
+    if (!isValid || stagesPending) return;
 
     const payload = {};
     if (form.title.trim() !== pkg.title) payload.title = form.title.trim();
@@ -106,7 +116,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
     if (!isTrial) {
       if (Number(form.subject_id) !== pkg.subject_id) payload.subject_id = Number(form.subject_id);
       if (!sameIds(form.curriculum_ids, initialCurriculumIds)) payload.curriculum_ids = form.curriculum_ids;
-      if (!sameIds(form.stage_ids, initialStageIds)) payload.stage_ids = form.stage_ids;
+      if (stageIds.length > 0 && !sameIds(stageIds, initialStageIds)) payload.stage_ids = stageIds;
       if (!sameIds(form.grades, initialGrades)) payload.grades = form.grades;
     }
     if (priceChanged) payload.teacher_price = Number(form.teacher_price);
@@ -193,14 +203,6 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
               />
             </div>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <MultiSelectChips
-                label={t('dashboard.addPackage.stageLabel')}
-                values={form.stage_ids}
-                onChange={(v) => set({ stage_ids: v })}
-                options={stages.map((s) => ({ value: s.id, label: s.name_ar }))}
-                placeholder={t('dashboard.addPackage.selectPlaceholder')}
-                max={20}
-              />
               <MultiSelectChips
                 label={t('dashboard.addPackage.gradeLabel')}
                 values={form.grades}
@@ -296,7 +298,7 @@ export function EditApprovedPackageModal({ packageId, onClose }) {
         </button>
         <button
           type="button"
-          disabled={update.isPending}
+          disabled={update.isPending || stagesPending}
           onClick={handleSave}
           className="rounded-xl border-2 border-primary bg-primary px-8 py-3 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60"
         >

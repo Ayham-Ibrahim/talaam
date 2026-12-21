@@ -3,6 +3,8 @@ import { Button } from '@/components/ui';
 import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
 import { PriceRangeInputs } from '@/components/search/PriceRangeInputs';
 import { useT } from '@/hooks/useT';
+import { useCurriculumSubjects } from '@/hooks/useCurriculumSubjects';
+import { gradeNumberById, gradePrefixById } from '@/lib/curriculumGradeConvert';
 
 const EDUCATION_TYPES = [
   { value: 'school', icon: School },
@@ -64,11 +66,11 @@ function Group({ title, children }) {
 }
 
 /**
- * الفلاتر مرتّبة هرمياً: نوع التعليم ← المرحلة ← الصف، والمادة/المرحلة/المنهاج
- * تابعة للنوع (meta تُجلَب بـ education_type المختار من SearchPage). أي حقل
- * يعتمد على حقل قبله يظهر معطَّلاً مع تلميح حتى يُختار الأب، والحقول التي لا
- * معنى لها بنوع معيّن (الصف بغير المدرسي، المنهاج بالدورات) تُخفى.
- * مسح الحقول التابعة عند تغيير الأب يعيش بـ SearchPage (handleChange) لا هنا.
+ * الفلاتر مرتّبة هرمياً إجبارياً: المنهاج ← المرحلة ← الصف ← المادة — كل حقل
+ * معطَّل مع تلميح حتى يُختار أبوه (راجع disabledHint بكل FilterSelect). مادة
+ * التعليم غير المدرسي (المنهاج/المرحلة/الصف لا معنى لها بجامعي أو دورات) ليست
+ * جزءاً من هاد التسلسل، تضل بسلوكها القديم. مسح الحقول التابعة عند تغيير
+ * الأب يعيش بـ SearchPage (handleChange) لا هنا.
  *
  * التغييرات تُطبَّق فوراً — لا زر "تطبيق". `onDone` (الموبايل فقط) يغلق
  * الدرج ليعرض النتائج.
@@ -81,15 +83,37 @@ export function SearchFilters({ meta, value, onChange, onReset, onDone, resultsC
   // والمناهج كلها مدرسية: وطني/بريطاني/أمريكي/IGCSE/A-Level) — تظهر أيضاً قبل
   // اختيار أي نوع لأن معظم البحث مدرسي، لكن تختفي صراحة مع جامعي أو دورات.
   const showGrade = !value.level || value.level === 'school';
-  const showStage = !value.level || value.level === 'school';
   const showCurriculum = !value.level || value.level === 'school';
 
-  // بلا مرحلة مختارة: كل الصفوف. مع مرحلة: صفوف نطاقها فقط — وإن لم يكن لها
-  // نطاق بـ stageGrades (مرحلة بلا grade_from/grade_to، أو mocks) نعرض الكل.
-  const stageGrades = value.stage ? meta?.stageGrades?.[value.stage] : null;
-  const gradeOptions = stageGrades
-    ? (meta?.grades ?? []).filter((g) => stageGrades.includes(String(g.value)))
-    : meta?.grades ?? [];
+  // "المرحلة" انشالت من هالفلتر (كانت بس وسيطة لتضييق "الصف" — تصنيفها غير
+  // متطابق دائماً بين المناهج، وبتربك أكتر مما تفيد مقارنة بالصف المباشر).
+  // الهرمية هلأ: المنهج ← الصف ← المادة.
+  const rawGradeOptions = meta?.grades ?? [];
+
+  // ليبل الصف يتبدّل حسب مصطلح المنهج المختار (Year بريطاني، Grade أمريكي)
+  // تماماً متل فورم إنشاء الباقة — القيمة المرسَلة بالفلتر تبقى الصف الكانوني
+  // بغض النظر عن الليبل المعروض.
+  const defaultGradePrefix = t('search.grade');
+  const gradeOptions = rawGradeOptions.map((g) => ({
+    value: g.value,
+    label: value.curriculum
+      ? `${gradePrefixById(value.curriculum, defaultGradePrefix)} ${gradeNumberById(value.curriculum, Number(g.value))}`
+      : g.label,
+  }));
+
+  // المادة مقتصرة على خانات المنهج+الصف المُعرَّفة بالأدمن (نفس منطق فورم
+  // إنشاء الباقة) — وإن لم تكن معرَّفة بعد لهاد المزيج، تُعرض كل المواد
+  // (fallback) كي لا يُحظر البحث بسبب نقص بيانات التصنيف.
+  const { data: filteredSlots } = useCurriculumSubjects(value.curriculum, value.grade);
+  const hasFilteredSubjects = showCurriculum && Array.isArray(filteredSlots) && filteredSlots.length > 0;
+  const subjectOptions = hasFilteredSubjects
+    ? filteredSlots.flatMap((slot) =>
+        slot.options.map((o) => ({
+          value: o.subject_id,
+          label: slot.slot_label_ar ? `${o.name_ar} — ${slot.slot_label_ar}` : o.name_ar,
+        })),
+      )
+    : meta?.subjects ?? [];
 
   const hasActiveFilter = Object.values(value).some((v) => v != null);
 
@@ -131,15 +155,14 @@ export function SearchFilters({ meta, value, onChange, onReset, onDone, resultsC
             </div>
           </div>
 
-          {showStage && (
+          {showCurriculum && (
             <FilterSelect
-              icon={GraduationCap}
-              label={t('search.stage')}
+              icon={Library}
+              label={t('search.curriculum')}
               placeholder={t('search.all')}
-              options={meta?.stages}
-              value={value.stage}
-              onChange={(v) => onChange('stage', v)}
-              disabledHint={!value.level ? t('search.pickTypeFirst') : null}
+              options={meta?.curricula}
+              value={value.curriculum}
+              onChange={(v) => onChange('curriculum', v)}
             />
           )}
 
@@ -151,7 +174,13 @@ export function SearchFilters({ meta, value, onChange, onReset, onDone, resultsC
               options={gradeOptions}
               value={value.grade}
               onChange={(v) => onChange('grade', v)}
-              disabledHint={gradeOptions.length === 0 ? t('search.noGradesForStage') : null}
+              disabledHint={
+                !value.level
+                  ? t('search.pickTypeFirst')
+                  : showCurriculum && !value.curriculum
+                    ? t('search.pickCurriculumFirst')
+                    : null
+              }
             />
           )}
 
@@ -183,20 +212,10 @@ export function SearchFilters({ meta, value, onChange, onReset, onDone, resultsC
               icon={BookOpen}
               label={t('search.subject')}
               placeholder={t('search.all')}
-              options={meta?.subjects}
+              options={subjectOptions}
               value={value.subject}
               onChange={(v) => onChange('subject', v)}
-            />
-          )}
-
-          {showCurriculum && (
-            <FilterSelect
-              icon={Library}
-              label={t('search.curriculum')}
-              placeholder={t('search.all')}
-              options={meta?.curricula}
-              value={value.curriculum}
-              onChange={(v) => onChange('curriculum', v)}
+              disabledHint={showCurriculum && !value.grade ? t('search.pickGradeFirst') : null}
             />
           )}
         </Group>

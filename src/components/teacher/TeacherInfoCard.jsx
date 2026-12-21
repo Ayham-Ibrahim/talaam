@@ -188,7 +188,7 @@ export function TeacherInfoCard({
             teacher.curricula?.length > 0 ||
             teacher.languages?.length > 0 ||
             teacher.qualifications?.length > 0 ||
-            teacher.stages?.length > 0 ||
+            teacher.curriculumStages?.length > 0 ||
             teacher.examPrep?.length > 0 ||
             teacher.teachingMethods?.length > 0) && (
             <div className="mt-4 flex flex-col gap-2 text-start">
@@ -225,15 +225,6 @@ export function TeacherInfoCard({
                   <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
                     <span className="font-bold text-[#1E1E1E]">{t("teacher.qualifications")}: </span>
                     {teacher.qualifications.join("، ")}
-                  </p>
-                </div>
-              )}
-              {teacher.stages?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <GraduationCap size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{t("teacher.stages")}: </span>
-                    {teacher.stages.join("، ")}
                   </p>
                 </div>
               )}

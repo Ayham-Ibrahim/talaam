@@ -46,6 +46,8 @@ export const queryKeys = {
     all: () => ['featured-reviews'],
   },
   taxonomy: (type) => ['taxonomy', type],
+  curriculumSubjects: (curriculumId, grade) => ['curriculum-subjects', curriculumId, grade],
+  curriculumStageGrades: (curriculumId) => ['curriculum-stage-grades', curriculumId],
   coupons: {
     list: (packageId) => ['coupons', 'list', packageId],
     supportPackageList: (supportPackageId) => ['coupons', 'support-package-list', supportPackageId],
@@ -112,6 +114,7 @@ export const queryKeys = {
     // تحت نفس البادئة عمداً — useInvalidateReschedule يُحدّثها بعد القبول/الرفض
     rescheduleRequestDetail: (id) => ['admin', 'reschedule-requests', 'detail', id],
     taxonomy: (type) => ['admin', 'taxonomy', type],
+    curriculumSubjects: (curriculumId, grade) => ['admin', 'curriculum-subjects', curriculumId, grade],
     payouts: (filters) => ['admin', 'payouts', filters],
     payoutDetails: (id) => ['admin', 'payouts', 'details', id],
     supporterPayouts: (filters) => ['admin', 'supporter-payouts', filters],

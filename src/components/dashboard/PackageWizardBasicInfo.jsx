@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Users, User, Gift, Wallet, Check, SlidersHorizontal } from "lucide-react";
+import { Link } from "react-router-dom";
 import { SmoothSelect } from "./SmoothSelect";
 import { MultiSelectChips } from "./MultiSelectChips";
 import { ApiErrorList } from "@/components/ui";
 import { packageErrorLabel, PACKAGE_FIELDS_WITH_INLINE_ERRORS, isScheduleErrorKey } from "@/lib/packageErrorLabel";
 import { useTaxonomyList } from "@/hooks/useTaxonomy";
+import { useCurriculumSubjectsForSelection } from "@/hooks/useCurriculumSubjects";
+import { useGradeOptions } from "@/hooks/useGradeOptions";
+import { useStagesForSelection } from "@/hooks/useCurriculumStageGrades";
 import { useT } from "@/hooks/useT";
+
+/** نفس المجموعة بغض النظر عن الترتيب */
+const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
 
 /** ما تبقّى من أخطاء الباك اند بعد استبعاد ما يُعرض أصلاً كإطار أحمر تحت حقله مباشرة (curriculum_ids, stage_ids, discount_percent, description...) */
 function remainingErrors(serverErrors) {
@@ -31,29 +38,184 @@ const SESSION_TYPES = [
   { key: "group", icon: Users, bg: "#FEEDEA", color: "#F74E28" },
 ];
 
-export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors, flexibleQuota, ownsFlexibleSlot = false }) {
+export function PackageWizardBasicInfo({
+  data,
+  onChange,
+  onNext,
+  serverErrors,
+  flexibleQuota,
+  ownsFlexibleSlot = false,
+  myCurricula = [],
+  mySubjects = [],
+  isLoadingMyProfile = false,
+  isUniversity = false,
+  savedPackage = null,
+}) {
   const t = useT();
   const [touched, setTouched] = useState(false);
 
-  const { data: subjects = [] } = useTaxonomyList("subjects");
-  const { data: curricula = [] } = useTaxonomyList("curricula");
   const { data: stages = [] } = useTaxonomyList("stages");
+  const { data: allSubjects = [] } = useTaxonomyList("subjects");
 
-  const subjectOptions = subjects.map((s) => ({
-    value: s.id,
-    label: s.name_ar,
-  }));
-  const curriculumOptions = curricula.map((c) => ({
+  /**
+   * المناهج والمواد المعروضة هون مقتصرة على يلي المعلم حدّدها فعلاً بملفه
+   * الشخصي — لا كل قوائم النظام، كي يبقى ملفه وباقاته متسقين. البحث يقدّم من
+   * لديه باقة واحدة تحقق كل الفلاتر، ثم من يطابق ملفه (مادة/منهج) بلا باقة.
+   */
+  const curriculumOptions = myCurricula.map((c) => ({
     value: c.id,
     label: c.name_ar,
   }));
-  const stageOptions = stages.map((s) => ({ value: s.id, label: s.name_ar }));
-  // لا جدول تصنيف للصفوف (بعكس المراحل) — أرقام صِرفة 1-12 ذاتية الوضوح، تماماً
-  // مثل حقل الصف عند تسجيل الطالب (Meta::filters().grades على نفس النمط).
-  const gradeOptions = Array.from({ length: 12 }, (_, i) => ({
-    value: i + 1,
-    label: `${t("dashboard.addPackage.gradeOptionLabel")} ${i + 1}`,
-  }));
+  /**
+   * تجاوز منهج الباقة لحدود المرحلة الموحّدة لو لزم (مثلاً الأمريكي: الصف 9 =
+   * أول سنة ثانوية، مش آخر سنة إعدادي — راجع useCurriculumStageGrades.js)،
+   * عبر كل المناهج المختارة معاً. "المرحلة" ما عادت حقلاً يدوياً — بتتعيّن تلقائياً
+   * تحت (useEffect) من الصفوف المختارة مباشرة، بدل ما يدخلها المعلم.
+   */
+  const { stageIds: derivedStageIds, isLoading: isLoadingStageGrades } = useStagesForSelection(stages, data.curriculum_ids, data.grades);
+  // الصف المخزَّن (value) كانوني موحَّد 1-12 دائماً بغض النظر عن المنهج — بس
+  // تسميته المعروضة تتبدّل حسب مصطلح كل منهج مختار (Year للبريطاني، Grade
+  // للأمريكي) تماشياً مع جدول معادلة الصفوف الرسمي. باقة بعدة مناهج مع بعض
+  // (حالة حقيقية موجودة) بتعرض تسمية كل منهج مربوط فيها سوا — عرض فقط بلا أي
+  // تأثير على القيمة المحفوظة.
+  const gradeOptions = useGradeOptions(data.curriculum_ids);
+
+  /**
+   * خانات المواد الصحيحة لكل تركيبة (منهج × صف) مختارة سوا — باقة بمنهجين
+   * (أمريكي + بريطاني مثلاً) لازم تشوف خانات الاتنين، لا أول منهج بالمصفوفة
+   * بس (كانت هيك سابقاً فعلياً، ومنهج/صف تاني بالباقة كان يُتجاهل كلياً).
+   * لو ما في منهج/صف مختار بعد، أو ما في خانات مُعرَّفة لأي تركيبة من هاي، نرجع
+   * لعرض مواد المعلم المعلَنة بملفه الشخصي كلها (fallback إجباري — المعلم ما
+   * بينحظر أبداً بسبب نقص تصنيف الأدمن). لمّا في خانات مُعرَّفة، نقتصر إضافياً
+   * على تقاطعها مع مواد المعلم المعلَنة — مادة ما ضافها لبروفايله ما بتظهر
+   * حتى لو كانت ضمن خانة صحيحة منطقياً لهاد المنهج/الصف.
+   */
+  const { data: filteredSlots, entries: curriculumSubjectEntries } = useCurriculumSubjectsForSelection(data.curriculum_ids, data.grades);
+  const hasFilteredOptions = !isUniversity && filteredSlots.length > 0;
+  // مادة المسودة المحفوظة تبقى متاحة ولو لم تكن (أو لم تعد) ضمن ملف المعلم
+  const draftSubject = allSubjects.find((s) => s.id === savedPackage?.subject_id);
+  const allowedSubjects = draftSubject && !mySubjects.some((s) => s.id === draftSubject.id) ? [draftSubject, ...mySubjects] : mySubjects;
+  const allowedSubjectIds = new Set(allowedSubjects.map((s) => s.id));
+  // ما لم يغيّر المعلم منهج/صفوف المسودة، مادتها تبقى حتى لو خارج خانات التصنيف
+  const draftSelectionUnchanged =
+    !!savedPackage && sameIds(data.curriculum_ids, savedPackage.curriculum_ids) && sameIds(data.grades, savedPackage.grades);
+  const keepDraftSubject = !!draftSubject && draftSelectionUnchanged;
+
+  /**
+   * الجامعي بلا هرمية منهج ← صف ← مادة (الصفوف 1-12 والخانات مدرسية حصراً):
+   * مواد ملفه، أو كل المواد الجامعية إن كان ملفه بلا مواد. المادة المحفوظة
+   * مسبقاً تبقى ضمن الخيارات دائماً كي لا تختفي من مسودة قديمة.
+   */
+  const universitySubjects = mySubjects.length > 0 ? mySubjects : allSubjects.filter((s) => s.education_type === "university");
+  const savedSubject = allSubjects.find((s) => s.id === data.subject_id);
+  const universityOptions = (
+    savedSubject && !universitySubjects.some((s) => s.id === savedSubject.id) ? [savedSubject, ...universitySubjects] : universitySubjects
+  ).map((s) => ({ value: s.id, label: s.name_ar }));
+
+  // نفس المادة ممكن تطلع ضمن أكتر من تركيبة منهج+صف (لمّا الباقة بعدة مناهج) —
+  // أول ظهور لها بيحدد التسمية المعروضة، والبقية تُتجاهل بدل تكرار الخيار بالقائمة
+  const schoolOptions = hasFilteredOptions
+    ? Array.from(
+        filteredSlots
+          .flatMap((slot) =>
+            slot.options
+              .filter((o) => allowedSubjectIds.has(o.subject_id))
+              .map((o) => ({
+                value: o.subject_id,
+                label: slot.slot_label_ar ? `${o.name_ar} — ${slot.slot_label_ar}` : o.name_ar,
+              })),
+          )
+          .reduce((map, opt) => (map.has(opt.value) ? map : map.set(opt.value, opt)), new Map())
+          .values(),
+      )
+    : allowedSubjects.map((s) => ({ value: s.id, label: s.name_ar }));
+  if (keepDraftSubject && !schoolOptions.some((o) => o.value === draftSubject.id)) {
+    schoolOptions.unshift({ value: draftSubject.id, label: draftSubject.name_ar });
+  }
+  const subjectOptions = isUniversity ? universityOptions : schoolOptions;
+
+  /**
+   * تنبيه (غير مانع): المادة المختارة مصنَّفة رسمياً لبعض المناهج المختارة
+   * بس مش لكلها — رغم إنو عنا تصنيف فعلي لهاد المنهج الناقص تحديداً (لا نقص
+   * بيانات بس). نحسب لكل منهج مختار مجموعة المواد المصنَّفة له عبر كل صفوفه
+   * المختارة سوا، ونقارن المادة الحالية فيها — لتفادي إنذار كاذب لمنهج ما في
+   * له ولا خانة بعد (الأدمن لسا ما صنّفه).
+   */
+  const subjectIdsByCurriculum = new Map();
+  curriculumSubjectEntries.forEach(({ curriculumId, slots }) => {
+    const set = subjectIdsByCurriculum.get(curriculumId) ?? new Set();
+    slots.forEach((slot) => slot.options.forEach((o) => set.add(o.subject_id)));
+    subjectIdsByCurriculum.set(curriculumId, set);
+  });
+  const curriculumIdsWithData = data.curriculum_ids.filter((id) => (subjectIdsByCurriculum.get(id)?.size ?? 0) > 0);
+  const matchingCurriculumIds = curriculumIdsWithData.filter((id) => subjectIdsByCurriculum.get(id).has(data.subject_id));
+  const subjectCurriculumMismatch =
+    !isUniversity && data.subject_id !== "" && curriculumIdsWithData.length > 1 && matchingCurriculumIds.length > 0 && matchingCurriculumIds.length < curriculumIdsWithData.length;
+  const mismatchSubjectName = subjectCurriculumMismatch ? (allSubjects.find((s) => s.id === data.subject_id)?.name_ar ?? "") : "";
+  const mismatchCurriculumNames = subjectCurriculumMismatch
+    ? matchingCurriculumIds
+        .map((id) => myCurricula.find((c) => c.id === id)?.name_ar)
+        .filter(Boolean)
+        .join("، ")
+    : "";
+
+  // قبل وصول ملف المعلم وقائمة المواد الخيارات ناقصة — لا يُحكم على المادة بعدها
+  const subjectOptionsReady = !isLoadingMyProfile && allSubjects.length > 0;
+
+  /**
+   * تبديل المنهج/الصف ممكن يضيّق subjectOptions ويستبعد مادة كانت مختارة
+   * مسبقاً — بدون هاد التصحيح كانت القيمة تضل محفوظة بـdata.subject_id
+   * "بالخفاء" بينما الحقل بيظهر فاضي بصرياً (SmoothSelect ما بيلاقي قيمتها
+   * بالخيارات الجديدة)، فتنحفظ الباقة بمادة ما عاد ظاهرة للمعلم أصلاً.
+   */
+  useEffect(() => {
+    if (isUniversity || !subjectOptionsReady || data.subject_id === "") return;
+    const stillValid = subjectOptions.some((o) => o.value === data.subject_id);
+    if (!stillValid) onChange({ subject_id: "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subjectOptionsReady, keepDraftSubject, hasFilteredOptions, filteredSlots]);
+
+  /**
+   * المرحلة (stage_ids) ما عادت حقلاً يدوياً — بتتعيّن تلقائياً من الصفوف
+   * المختارة فعلياً (نفس منطق إخفاء المراحل الفارغة بفلتر البحث، بس بالاتجاه
+   * المعاكس: صفوف ← مراحل). لسا لازم تنحفظ على الباقة لمستهلكين تانيين
+   * (تقارير الأدمن، صفوف المعلم المشتقة بـPublicTeacherResource...).
+   */
+  useEffect(() => {
+    if (isUniversity) {
+      // بلا صفوف تُشتق منها — المرحلة الجامعية تلقائياً، دون المساس بمراحل محفوظة أصلاً
+      const universityStageIds = stages.filter((s) => s.education_type === "university").map((s) => s.id);
+      if (data.stage_ids.length === 0 && universityStageIds.length > 0) onChange({ stage_ids: universityStageIds });
+      return;
+    }
+    // بلا صفوف لا شيء يُشتق — لا نمسح مراحل مسودة محفوظة
+    if (data.grades.length === 0 || isLoadingStageGrades) return;
+    // مسودة لم تتغير صفوفها ولا مناهجها تحتفظ بمراحلها المحفوظة (نفس قاعدة الباك اند)
+    const computed = draftSelectionUnchanged ? savedPackage.stage_ids : derivedStageIds;
+    if (!sameIds(computed, data.stage_ids)) onChange({ stage_ids: computed });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.grades, stages, derivedStageIds.join(), isLoadingStageGrades, draftSelectionUnchanged]);
+
+  // المعلم يلي ملفه الشخصي فاضي من مناهج أو مواد ما بقدر ينشئ باقة مدفوعة
+  // أصلاً (كل مادة/منهج بالويزارد لازم يكون من يلي أعلنه بملفه) — لازم يكمل
+  // ملفه أولاً بدل ما يشوف قوائم فاضية بلا تفسير.
+  const profileIncomplete = !isUniversity && !isLoadingMyProfile && (myCurricula.length === 0 || mySubjects.length === 0);
+
+  // هرمية إجبارية بنفس منطق فلتر البحث: منهج ← صف ← مادة — كل حقل معطَّل مع
+  // تلميح لحد ما يُختار أبوه. المرحلة انحذفت كحقل يدوي (تتعيّن تلقائياً أعلاه).
+  // بما إنها حقول متعددة الاختيار (مش single-select متل الفلتر)، "تغيّر الأب"
+  // هون بيعني تحديداً تفريغه بالكامل (المعلم شال كل عناصره) — إضافة/حذف عنصر
+  // واحد وبقاء الباقي ما بيصفّر توابعه، لتفادي مسح اختيارات شرعية لمجرد تعديل
+  // بسيط (باقة بمنهجين مع بعض مثلاً).
+  const curriculumChosen = data.curriculum_ids.length > 0;
+  const gradeChosen = data.grades.length > 0;
+  // للجامعي: المنهج اختياري، والصف يظهر فقط لو مسودة قديمة محفوظة بصفوف (كي يقدر يزيلها)
+  const showCurriculum = !isUniversity || curriculumOptions.length > 0;
+  const showGrades = !isUniversity || gradeChosen;
+
+  const handleCurriculumChange = (v) =>
+    onChange(!isUniversity && v.length === 0 ? { curriculum_ids: v, grades: [], subject_id: "" } : { curriculum_ids: v });
+  const handleGradeChange = (v) => onChange(!isUniversity && v.length === 0 ? { grades: v, subject_id: "" } : { grades: v });
 
   const isTrial = !!data.is_trial;
   const isGroup = data.session_format === "group";
@@ -68,7 +230,7 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors, f
   // المجانية بلا مادة ولا عدد جلسات يحدده المعلم — قيمها ثابتة (جلسة فردية واحدة)
   const isValid =
     data.title.trim() !== "" &&
-    (isTrial || (data.subject_id !== "" && Number(data.sessions_count) > 0 && capacityValid && maxSessionsValid)) &&
+    (isTrial || (!profileIncomplete && data.subject_id !== "" && Number(data.sessions_count) > 0 && capacityValid && maxSessionsValid)) &&
     descriptionValid;
 
   // خطأ الباك اند (بعد محاولة حفظ فعلية) له الأولوية دوماً على فحص الفرونت
@@ -320,16 +482,61 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors, f
             </button>
           )}
 
+          {profileIncomplete && (
+            <div className="w-full rounded-2xl border border-dashed border-line p-5 text-center text-sm text-ink-soft">
+              {t("dashboard.addPackage.profileIncomplete")}{" "}
+              <Link to="/complete-profile" className="font-bold text-primary hover:underline">
+                {t("dashboard.addPackage.completeProfileCta")}
+              </Link>
+            </div>
+          )}
+
+          {(showCurriculum || showGrades) && (
+            <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+              {showCurriculum && (
+                <MultiSelectChips
+                  label={t("dashboard.addPackage.curriculumLabel")}
+                  values={data.curriculum_ids}
+                  onChange={handleCurriculumChange}
+                  options={curriculumOptions}
+                  placeholder={t("dashboard.addPackage.selectPlaceholder")}
+                  max={20}
+                />
+              )}
+              {showGrades && (
+                <MultiSelectChips
+                  label={t("dashboard.addPackage.gradeLabel")}
+                  values={data.grades}
+                  onChange={handleGradeChange}
+                  options={gradeOptions}
+                  placeholder={t("dashboard.addPackage.selectPlaceholder")}
+                  max={12}
+                  disabled={!isUniversity && !curriculumChosen}
+                  disabledHint={t("dashboard.addPackage.pickCurriculumFirst")}
+                />
+              )}
+            </div>
+          )}
+
           <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
-            <SmoothSelect
-              label={t("dashboard.addPackage.subjectLabel")}
-              value={data.subject_id}
-              onChange={(v) => onChange({ subject_id: v })}
-              options={subjectOptions}
-              placeholder={t("dashboard.addPackage.selectPlaceholder")}
-              error={!!subjectError}
-              errorMessage={subjectError}
-            />
+            {isUniversity || gradeChosen ? (
+              <SmoothSelect
+                label={t("dashboard.addPackage.subjectLabel")}
+                value={data.subject_id}
+                onChange={(v) => onChange({ subject_id: v })}
+                options={subjectOptions}
+                placeholder={t("dashboard.addPackage.selectPlaceholder")}
+                error={!!subjectError}
+                errorMessage={subjectError}
+              />
+            ) : (
+              <div className="flex flex-col items-start gap-1.5">
+                <label className="text-sm font-semibold text-primary">{t("dashboard.addPackage.subjectLabel")}</label>
+                <div className="w-full rounded-lg border border-dashed border-[#E3E3E3] bg-[#F7F8FA] px-3 py-3 text-xs text-ink-soft">
+                  {t("dashboard.addPackage.pickGradeFirst")}
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col items-start gap-1.5">
               <label className="text-sm font-semibold text-primary">
@@ -351,34 +558,13 @@ export function PackageWizardBasicInfo({ data, onChange, onNext, serverErrors, f
             </div>
           </div>
 
-          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
-            <MultiSelectChips
-              label={t("dashboard.addPackage.curriculumLabel")}
-              values={data.curriculum_ids}
-              onChange={(v) => onChange({ curriculum_ids: v })}
-              options={curriculumOptions}
-              placeholder={t("dashboard.addPackage.selectPlaceholder")}
-              max={20}
-            />
-            <MultiSelectChips
-              label={t("dashboard.addPackage.stageLabel")}
-              values={data.stage_ids}
-              onChange={(v) => onChange({ stage_ids: v })}
-              options={stageOptions}
-              placeholder={t("dashboard.addPackage.selectPlaceholder")}
-              max={20}
-            />
-          </div>
-          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
-            <MultiSelectChips
-              label={t("dashboard.addPackage.gradeLabel")}
-              values={data.grades}
-              onChange={(v) => onChange({ grades: v })}
-              options={gradeOptions}
-              placeholder={t("dashboard.addPackage.selectPlaceholder")}
-              max={12}
-            />
-          </div>
+          {subjectCurriculumMismatch && (
+            <div className="w-full rounded-2xl border border-[#FBE8B9] bg-[#FFF8E8] p-3 text-right text-xs text-[#8A6116]">
+              {t("dashboard.addPackage.subjectCurriculumMismatch")
+                .replace("{subject}", mismatchSubjectName)
+                .replace("{curricula}", mismatchCurriculumNames)}
+            </div>
+          )}
         </>
       )}
       <div className={`grid w-full grid-cols-1 gap-4 ${isTrial ? "" : "sm:grid-cols-2"}`}>

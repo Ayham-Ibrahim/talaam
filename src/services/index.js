@@ -81,6 +81,9 @@ export function mapStudentPackage(raw) {
     discountPercent: raw.discount_percent,
     subject: raw.subject,
     curricula: (raw.curricula ?? []).map((c) => c.name_ar),
+    // اسم خانة المادة (مثلاً "علوم متقدمة") بنفس ترتيب curricula أعلاه — عنصر
+    // null يعني هالمنهج بالذات ما إله خانة/تصنيف مطابق لمادة وصفوف الباقة
+    subjectSlotLabels: raw.subject_slot_labels ?? [],
     stages: (raw.stages ?? []).map((s) => s.name_ar),
     grades: raw.grades ?? [],
     schedules,
@@ -556,7 +559,7 @@ export const bookingService = {
       studentName: booking.student?.user?.name ?? null,
       studentAvatar: booking.student?.user?.avatar_path ?? null,
       packageTitle: booking.package?.title ?? null,
-      subject: booking.package?.subject?.name_ar ?? null,
+      subject: subjectName(booking.package),
       // موعد مستقل لكل جلسة — requested_slots هو مصدر الحقيقة؛ الحجوزات القديمة
       // (قبل دعم عدة مواعيد) ليس لها إلا موعداً واحداً محفوظاً في العمودين القديمين.
       requestedSlots: withSlotInstants(
@@ -1303,10 +1306,24 @@ function sessionTeacherAvatar(session) {
   return session.teacher?.user?.avatar_path ?? null;
 }
 
+/**
+ * الاسم المعروض لمادة باقة أو دورة — مجرّد نقطة مشتركة لسحب subject.name_ar
+ * بدل ما يتكرر نفس السطر بعشرات الأماكن (كروت الباقات، الفواتير، التقارير...)؛
+ * لو احتجنا لاحقاً تمييزاً إضافياً (مثلاً حسب منهج/صف) بيصير تعديل هون فقط.
+ */
+function subjectName(entity) {
+  return entity?.subject?.name_ar ?? null;
+}
+
+/** الدورة تُصنَّف بمجالها أولاً لا بمادتها (المادة اختيارية ونادراً ما تُحدَّد) */
+function courseSubjectLabel(course) {
+  return course?.course_field?.name_ar ?? subjectName(course);
+}
+
 function sessionSubject(session) {
   return (
-    session.booking?.package?.subject?.name_ar ??
-    session.course?.subject?.name_ar ??
+    subjectName(session.booking?.package) ??
+    subjectName(session.course) ??
     session.course?.course_field?.name_ar ??
     null
   );
@@ -1687,7 +1704,7 @@ function mapBookingToPackageCard(booking) {
     teacherName: booking.teacher?.user?.name ?? null,
     teacherAvatar: booking.teacher?.user?.avatar_path ?? null,
     teacherUserId: booking.teacher?.user?.id ?? null,
-    subject: pkg?.subject?.name_ar ?? null,
+    subject: subjectName(pkg),
     packageTitle: pkg?.title ?? null,
     description: pkg?.description ?? null,
     curriculum: joinCurricula(pkg?.curricula),
@@ -1836,8 +1853,7 @@ function mapEnrollmentToPackageCard(enrollment, courseSessions = []) {
     teacherName: enrollment.teacher?.user?.name ?? null,
     teacherAvatar: enrollment.teacher?.user?.avatar_path ?? null,
     teacherUserId: enrollment.teacher?.user?.id ?? null,
-    // الدورة تُصنَّف بمجالها لا بمادة (المادة اختيارية ونادراً ما تُحدَّد)
-    subject: course?.course_field?.name_ar ?? course?.subject?.name_ar ?? null,
+    subject: courseSubjectLabel(course),
     packageTitle: course?.title ?? null,
     description: course?.description ?? null,
     curriculum: joinCurricula(course?.curricula),
@@ -1877,7 +1893,7 @@ function mapBookingToInvoice(booking) {
     teacherName: booking.teacher?.user?.name ?? null,
     teacherAvatar: booking.teacher?.user?.avatar_path ?? null,
     teacherUserId: booking.teacher?.user?.id ?? null,
-    subject: pkg?.subject?.name_ar ?? null,
+    subject: subjectName(pkg),
     paymentMethod: booking.is_manual ? "يدوي" : "Stripe",
     amount: Number(booking.amount_paid ?? 0),
     price: Number(booking.amount_paid ?? 0),
@@ -1900,7 +1916,7 @@ function mapEnrollmentToInvoice(enrollment) {
     teacherName: enrollment.teacher?.user?.name ?? null,
     teacherAvatar: enrollment.teacher?.user?.avatar_path ?? null,
     teacherUserId: enrollment.teacher?.user?.id ?? null,
-    subject: course?.subject?.name_ar ?? null,
+    subject: subjectName(course),
     paymentMethod: enrollment.is_manual ? "يدوي" : "Stripe",
     amount: Number(enrollment.amount_paid ?? 0),
     price: Number(enrollment.amount_paid ?? 0),
@@ -1950,8 +1966,7 @@ function mapCurrentPackage(record, sessions) {
       isCourse: true,
       teacherName: record.teacher?.user?.name ?? null,
       teacherAvatar: record.teacher?.user?.avatar_path ?? null,
-      subject:
-        course?.course_field?.name_ar ?? course?.subject?.name_ar ?? null,
+      subject: courseSubjectLabel(course),
       packageTitle: course?.title ?? null,
       durationMinutes: course?.session_duration_min ?? null,
       usagePercent:
@@ -1966,7 +1981,7 @@ function mapCurrentPackage(record, sessions) {
     id: `booking-${record.id}`,
     teacherName: record.teacher?.user?.name ?? null,
     teacherAvatar: record.teacher?.user?.avatar_path ?? null,
-    subject: pkg?.subject?.name_ar ?? null,
+    subject: subjectName(pkg),
     packageTitle: pkg?.title ?? null,
     durationMinutes: ownSession?.duration_min ?? null,
     usagePercent: total > 0 ? Math.round((used / total) * 100) : 0,
@@ -2384,9 +2399,7 @@ export const dashboardService = {
         packageTitle: isCourse
           ? (record.course?.title ?? null)
           : (record.package?.title ?? null),
-        subject: isCourse
-          ? (record.course?.subject?.name_ar ?? null)
-          : (record.package?.subject?.name_ar ?? null),
+        subject: subjectName(isCourse ? record.course : record.package),
         type: isCourse ? "training" : (record.package?.session_format ?? null),
         nextSessionDay: nextScheduled
           ? new Intl.DateTimeFormat("ar", { weekday: "long" }).format(
@@ -2540,8 +2553,8 @@ export const dashboardService = {
       studentName: student.name,
       // المادة نفسها لا اسم الباقة — اسم الباقة احتياط فقط
       subject:
-        latest?.package?.subject?.name_ar ??
-        latest?.course?.subject?.name_ar ??
+        subjectName(latest?.package) ??
+        subjectName(latest?.course) ??
         latest?.course?.course_field?.name_ar ??
         (latest ? recordTitle(latest) : null),
       type: isCourse ? "training" : (latest?.package?.session_format ?? null),
