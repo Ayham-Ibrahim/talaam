@@ -430,9 +430,14 @@ function ShareButton({ url, corner = "left-3 top-3" }) {
       onClick={copy}
       aria-label={copied ? t("teacher.sharePackageCopied") : t("teacher.sharePackage")}
       title={copied ? t("teacher.sharePackageCopied") : t("teacher.sharePackage")}
-      className={`absolute z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm transition-colors hover:bg-white/30 ${corner}`}
+      className={`absolute z-20 flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm transition-colors hover:bg-white/30 ${corner}`}
     >
-      {copied ? <Check size={16} strokeWidth={2.75} /> : <ShareArrowIcon size={15} />}
+      {copied ? (
+        <Check size={14} strokeWidth={2.75} />
+      ) : (
+        <ShareArrowIcon size={13} />
+      )}
+      {copied ? t("teacher.sharePackageCopied") : t("teacher.shareLabel")}
     </button>
   );
 }
@@ -619,6 +624,7 @@ function PackageCard({
       {teacherId && (
         <ShareButton
           url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.id}#packages`}
+          corner="left-5 top-5"
         />
       )}
 

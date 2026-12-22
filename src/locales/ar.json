@@ -684,6 +684,7 @@
     "viewDetails": "عرض التفاصيل",
     "sharePackage": "نسخ رابط الباقة",
     "sharePackageCopied": "تم نسخ الرابط",
+    "shareLabel": "مشاركة",
     "seatsReservedSuffix": "مقاعد محجوزة",
     "packageBadge": {
       "individual": "فردية",
@@ -694,7 +695,7 @@
     "freePackagesTab": "الباقات المجانية",
     "flexiblePackagesTab": "الباقات الحرة",
     "trialBadge": "جلسة تعريفية",
-    "featuredBadge": "مميزة مخفضة",
+    "featuredBadge": "مخفضة",
     "trialRibbon": "مجاناً",
     "trialTagline": "تعرّف على المعلم قبل أن تشترك",
     "trialOneSession": "جلسة واحدة",
