@@ -11,6 +11,7 @@ import { ReasonModal } from "@/components/dashboard/admin/ReasonModal";
 import { AdminSessionsPanel } from "@/components/dashboard/admin/AdminSessionsPanel";
 import { TeacherAcademicSupportPanel } from "@/components/dashboard/admin/TeacherAcademicSupportPanel";
 import { TeacherCampaignPackagesPanel } from "@/components/dashboard/admin/TeacherCampaignPackagesPanel";
+import { TeacherFlexiblePackagesPanel } from "@/components/dashboard/admin/TeacherFlexiblePackagesPanel";
 import { ErrorState, Skeleton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -27,7 +28,7 @@ import {
 } from "@/hooks/useAdmin";
 import { useT } from "@/hooks/useT";
 
-const TABS = ["overview", "profile", "sessions", "academicSupport", "campaignPackages"];
+const TABS = ["overview", "profile", "sessions", "academicSupport", "flexiblePackages", "campaignPackages"];
 
 export function AdminTeacherDetailPage() {
   const t = useT();
@@ -215,6 +216,8 @@ export function AdminTeacherDetailPage() {
               teacherId={id}
               supporterId={data.teacher.academicSupporterId}
             />
+          ) : activeTab === "flexiblePackages" ? (
+            <TeacherFlexiblePackagesPanel teacherId={id} teacher={data.teacher} />
           ) : activeTab === "campaignPackages" ? (
             <TeacherCampaignPackagesPanel teacherId={id} teacher={data.teacher} />
           ) : (

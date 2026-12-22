@@ -49,7 +49,7 @@ export function useTeacherPackage(id) {
   });
 }
 
-/** الباك يرفض التعديل خارج حالة المسودة (PackageService::updateDraft) */
+/** الباك يرفض التعديل خارج المسودة والمرفوضة — تعديل المرفوضة يعيدها مسودة (PackageService::updateDraft) */
 export function useUpdateTeacherPackage() {
   const queryClient = useQueryClient();
   return useMutation({

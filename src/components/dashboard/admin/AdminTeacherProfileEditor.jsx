@@ -7,6 +7,9 @@ import { TagChipsInput } from '@/components/dashboard/TagChipsInput';
 import { TeacherVideosEditor } from '@/components/teacher/TeacherVideosEditor';
 import { TeacherFaqEditor } from '@/components/teacher/TeacherFaqEditor';
 import { TeacherExperienceEditor } from '@/components/teacher/TeacherExperienceEditor';
+import { TeacherAvailabilityEditor } from '@/components/teacher/TeacherAvailabilityEditor';
+import { useAvailabilityDays } from '@/hooks/useAvailability';
+import { useGradeOptions } from '@/hooks/useGradeOptions';
 import { ApiErrorList, Avatar } from '@/components/ui';
 import {
   useAdminUpdateTeacherProfile,
@@ -51,7 +54,7 @@ const TEACHER_TYPE_LABELS = {
 const TEACHER_TYPE_OPTIONS = Object.entries(TEACHER_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 // نفس الحقول التي يمسحها/يُلزمها الباك اند بحسب النوع — راجع TeacherService::updateProfile و UpdateTeacherProfileRequest
 const TYPE_SPECIFIC_FIELD_KEYS = {
-  school: ['curriculum_ids'],
+  school: ['curriculum_ids', 'grades'],
   university: ['major_ids'],
   training_center: ['display_name_en', 'commercial_register'],
 };
@@ -60,6 +63,7 @@ const TYPE_SPECIFIC_FIELD_KEYS = {
 // اند لها عند الحفظ في TeacherService::updateProfile).
 const TYPE_SPECIFIC_FIELD_DEFAULTS = {
   curriculum_ids: [],
+  grades: [],
   major_ids: [],
   display_name_en: '',
   commercial_register: '',
@@ -87,6 +91,7 @@ const PROFILE_FIELD_LABELS = {
   curriculum_ids: 'المناهج',
   language_ids: 'اللغات',
   major_ids: 'التخصصات',
+  grades: 'الصفوف التي يدرّسها',
   teaching_methods: 'طريقة التدريس',
   teaching_mode: 'نوع التدريس (اونلاين/حضوري)',
   exam_prep: 'التحضير للامتحانات',
@@ -169,6 +174,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
     curriculum_ids: [],
     language_ids: [],
     major_ids: [],
+    grades: [],
     teaching_methods: [],
     teaching_mode: '',
     exam_prep: [],
@@ -188,6 +194,10 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
   const { data: languages = [] } = useTaxonomyList('languages');
   const { data: majors = [] } = useTaxonomyList('majors');
   const { data: countries = [] } = useTaxonomyList('countries');
+  // تسمية الصف بمصطلح المناهج المختارة (Year/Grade) — القيمة تبقى الصف الكانوني 1-12
+  const gradeOptions = useGradeOptions(form.curriculum_ids);
+  // نفس استعلام TeacherAvailabilityEditor (مشترك بالكاش) — لشرط أيام العمل قبل الإرسال
+  const { data: availabilityDays } = useAvailabilityDays(teacher.type === 'training_center' ? undefined : teacherId);
 
   // مشتقة من النوع المختار بالنموذج (form.teacher_type) لا نوع المعلم المحفوظ فعلياً
   // (teacher.type) — كي تتغيّر الحقول الظاهرة فوراً لحظة تبديل الأدمن القيمة، قبل
@@ -221,6 +231,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         curriculum_ids: (teacher.curricula ?? []).map((c) => c.id),
         language_ids: (teacher.languages ?? []).map((l) => l.id),
         major_ids: (teacher.majors ?? []).map((m) => m.id),
+        grades: teacher.grades ?? [],
         teaching_methods: teacher.teachingMethods ?? [],
         teaching_mode: teacher.teachingMode ?? '',
         exam_prep: teacher.examPrep ?? [],
@@ -235,7 +246,27 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
 
   const uploadedTypes = new Set(documents.map((d) => d.type));
   const missingTypes = REQUIRED_DOCUMENT_TYPES.filter((type) => !uploadedTypes.has(type));
-  const canSubmit = form.bio.trim() !== '' && missingTypes.length === 0;
+  // نفس شروط TeacherService::missingForVerification — على البيانات المحفوظة ونوع المعلم
+  // المحفوظ (لا المكتوب بلا حفظ)، لأن الباك يفحص المحفوظ
+  const savedType = teacher.type;
+  const missingItems = [
+    !teacher.bio && PROFILE_FIELD_LABELS.bio,
+    savedType !== 'training_center' && !teacher.qualification && PROFILE_FIELD_LABELS.qualification,
+    !teacher.experienceYears && PROFILE_FIELD_LABELS.experience_years,
+    !(teacher.subjects ?? []).length && PROFILE_FIELD_LABELS.subject_ids,
+    !(teacher.languages ?? []).length && PROFILE_FIELD_LABELS.language_ids,
+    savedType === 'school' && !(teacher.curricula ?? []).length && PROFILE_FIELD_LABELS.curriculum_ids,
+    savedType === 'school' && !(teacher.grades ?? []).length && PROFILE_FIELD_LABELS.grades,
+    savedType === 'university' && !(teacher.majors ?? []).length && PROFILE_FIELD_LABELS.major_ids,
+    savedType !== 'training_center' && !(availabilityDays ?? []).length && t('dashboard.adminTeacherDetail.profileEditor.workDaysLabel'),
+    missingTypes.length > 0 && t('dashboard.adminTeacherDetail.profileEditor.requiredDocumentsLabel'),
+  ].filter(Boolean);
+  const canSubmit = missingItems.length === 0;
+  const required = (label) => (
+    <>
+      {label} <span className="text-accent-pink">*</span>
+    </>
+  );
   const phoneError = phoneFieldError(form.phone.trim(), t('dashboard.adminTeacherDetail.profileEditor.phoneInvalid'));
   const showPhoneError = phoneTouched && Boolean(phoneError);
 
@@ -289,7 +320,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         country_id: form.country_id || null,
         subject_ids: form.subject_ids,
         language_ids: form.language_ids,
-        ...(isSchool ? { curriculum_ids: form.curriculum_ids } : {}),
+        ...(isSchool ? { curriculum_ids: form.curriculum_ids, grades: form.grades } : {}),
         ...(isUniversity ? { major_ids: form.major_ids } : {}),
         teaching_methods: form.teaching_methods,
         teaching_mode: form.teaching_mode || null,
@@ -447,7 +478,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
             )}
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t('dashboard.adminTeacherDetail.profileEditor.bioLabel')}</span>
+              <span className="text-sm font-semibold text-ink">{required(t('dashboard.adminTeacherDetail.profileEditor.bioLabel'))}</span>
               <textarea
                 rows={4}
                 value={form.bio}
@@ -460,14 +491,18 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SmoothSelect
-                label={t('dashboard.adminTeacherDetail.profileEditor.qualificationLabel')}
+                label={
+                  isTrainingCenter
+                    ? t('dashboard.adminTeacherDetail.profileEditor.qualificationLabel')
+                    : required(t('dashboard.adminTeacherDetail.profileEditor.qualificationLabel'))
+                }
                 value={form.qualification}
                 onChange={(v) => setForm((prev) => ({ ...prev, qualification: v }))}
                 options={QUALIFICATION_OPTIONS}
                 placeholder="—"
               />
               <SmoothSelect
-                label={t('dashboard.adminTeacherDetail.profileEditor.experienceLabel')}
+                label={required(t('dashboard.adminTeacherDetail.profileEditor.experienceLabel'))}
                 value={form.experience_years}
                 onChange={(v) => setForm((prev) => ({ ...prev, experience_years: v }))}
                 options={EXPERIENCE_OPTIONS}
@@ -500,7 +535,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               <MultiSelectChips
                 label={
                   <span className="flex items-center gap-2">
-                    {t('dashboard.adminTeacherDetail.profileEditor.majorsLabel')}
+                    {required(t('dashboard.adminTeacherDetail.profileEditor.majorsLabel'))}
                     {isNewField('major_ids') && <NewFieldBadge t={t} />}
                   </span>
                 }
@@ -512,7 +547,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               />
             )}
             <MultiSelectChips
-              label={t('dashboard.adminTeacherDetail.profileEditor.subjectsLabel')}
+              label={required(t('dashboard.adminTeacherDetail.profileEditor.subjectsLabel'))}
               values={form.subject_ids}
               onChange={(v) => setForm((prev) => ({ ...prev, subject_ids: v }))}
               options={subjects.map((s) => ({ value: s.id, label: s.name_ar }))}
@@ -523,7 +558,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               <MultiSelectChips
                 label={
                   <span className="flex items-center gap-2">
-                    {t('dashboard.adminTeacherDetail.profileEditor.curriculumLabel')}
+                    {required(t('dashboard.adminTeacherDetail.profileEditor.curriculumLabel'))}
                     {isNewField('curriculum_ids') && <NewFieldBadge t={t} />}
                   </span>
                 }
@@ -534,8 +569,23 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
                 max={20}
               />
             )}
+            {isSchool && (
+              <MultiSelectChips
+                label={
+                  <span className="flex items-center gap-2">
+                    {required(PROFILE_FIELD_LABELS.grades)}
+                    {isNewField('grades') && <NewFieldBadge t={t} />}
+                  </span>
+                }
+                values={form.grades}
+                onChange={(v) => setForm((prev) => ({ ...prev, grades: v }))}
+                options={gradeOptions}
+                placeholder="—"
+                max={12}
+              />
+            )}
             <MultiSelectChips
-              label={t('dashboard.adminTeacherDetail.profileEditor.languagesLabel')}
+              label={required(t('dashboard.adminTeacherDetail.profileEditor.languagesLabel'))}
               values={form.language_ids}
               onChange={(v) => setForm((prev) => ({ ...prev, language_ids: v }))}
               options={languages.map((l) => ({ value: l.id, label: l.name_ar }))}
@@ -625,12 +675,21 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               {profileSuccessMessage}
             </div>
           )}
+
+          {/* أيام وساعات التوفّر — تُحفظ فوراً؛ المركز التدريبي بلا باقات فردية */}
+          {teacher.type !== 'training_center' && (
+            <TeacherAvailabilityEditor
+              teacherId={teacherId}
+              required={showSubmitButton}
+              className="mt-8 border-t border-line/60 pt-6 text-right"
+            />
+          )}
         </>
       )}
 
       {showDocumentUpload && (
         <div className={showProfileForm ? 'mt-8 border-t border-line/60 pt-6' : ''}>
-          <h4 className="text-right text-sm font-bold text-ink">{t('dashboard.adminTeacherDetail.profileEditor.documentsTitle')}</h4>
+          <h4 className="text-right text-sm font-bold text-ink">{required(t('dashboard.adminTeacherDetail.profileEditor.documentsTitle'))}</h4>
 
           <ul className="mt-3 flex flex-col gap-2">
             {REQUIRED_DOCUMENT_TYPES.map((type) => {
@@ -803,7 +862,15 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               : t('dashboard.adminTeacherDetail.profileEditor.submitForReview')}
           </button>
           {!canSubmit && (
-            <p className="mt-2 text-center text-xs text-ink-soft">{t('dashboard.adminTeacherDetail.profileEditor.submitHint')}</p>
+            <div className="mt-3 rounded-2xl bg-accent-pink/5 px-4 py-3 text-right text-xs text-ink">
+              <p className="font-bold text-accent-pink">{t('completeProfile.missingTitle')}</p>
+              <ul className="mt-1.5 list-inside list-disc space-y-0.5">
+                {missingItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p className="mt-2 text-ink-soft">{t('completeProfile.missingSaveHint')}</p>
+            </div>
           )}
         </>
       )}
