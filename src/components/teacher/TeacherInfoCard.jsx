@@ -12,6 +12,7 @@ import {
   Languages as LanguagesIcon,
   Award,
   ClipboardList,
+  CheckCircle2,
 } from "lucide-react";
 import { FavoriteButton } from "@/components/ui";
 import { useT } from "@/hooks/useT";
@@ -215,6 +216,7 @@ export function TeacherInfoCard({
                   icon={Award}
                   label={tp("teacher.examPrep")}
                   text={teacher.examPrep.join("، ")}
+                  items={teacher.examPrep}
                   isExpanded={isExamPrepExpanded}
                   onToggle={() => setIsExamPrepExpanded((v) => !v)}
                   t={t}
@@ -225,6 +227,7 @@ export function TeacherInfoCard({
                   icon={ClipboardList}
                   label={tp("teacher.teachingMethods")}
                   text={teacher.teachingMethods.join("، ")}
+                  items={teacher.teachingMethods}
                   isExpanded={isTeachingMethodsExpanded}
                   onToggle={() => setIsTeachingMethodsExpanded((v) => !v)}
                   t={t}
@@ -358,7 +361,33 @@ function FactChipsRow({ icon: Icon, label, items }) {
 /** حد تقريبي بطول النص — تحته النص بيضهر كامل بسطرين بلا داعي لزر "اقرأ المزيد" */
 const LONG_TEXT_CLAMP_THRESHOLD = 110;
 
-function LongTextRow({ icon: Icon, label, text, isExpanded, onToggle, t }) {
+function LongTextRow({ icon: Icon, label, text, items, isExpanded, onToggle, t }) {
+  // أكتر من عنصر وحد = فعلاً تعداد (بنود مستقلة لا جملة واحدة متّصلة) — يُعرض
+  // كقائمة بتصميم واضح بدل دمجهم بجملة نصية طويلة واحدة بفواصل
+  const isList = Array.isArray(items) && items.length > 1;
+
+  if (isList) {
+    return (
+      <div className="flex items-start gap-x-2">
+        <Icon size={18} className="mt-0.5 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-ink">{label}</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {items.map((item, i) => (
+              <li
+                key={i}
+                className="flex items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 text-[14px] leading-6 text-gray-700"
+              >
+                <CheckCircle2 size={16} className="shrink-0 text-primary" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
   const needsClamp = text.length > LONG_TEXT_CLAMP_THRESHOLD;
   return (
     <div className="flex items-start gap-x-2">

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import { Drawer } from "@/components/ui/Drawer";
+import { Pagination } from "@/components/dashboard/Pagination";
 import { useNow } from "@/hooks/useNow";
 import { useAuth } from "@/hooks/useAuth";
 import { useStartConversation } from "@/hooks/useChat";
@@ -1209,6 +1210,7 @@ function collectFilterTags(packages) {
 }
 
 const PACKAGES_PAGE_SIZE = 6;
+const ALL_PACKAGES_PAGE_SIZE = 12;
 
 /**
  * سلايدر أفقي بالسحب + نقاط ترقيم أسفله — يُستخدم لعرض باقات النوع الواحد
@@ -1390,6 +1392,7 @@ export function PackagesSection({
   const [freeFlexTab, setFreeFlexTab] = useState("trial");
   const regularScrollRef = useRef(null);
   const [regularActiveIndex, setRegularActiveIndex] = useState(0);
+  const [allPackagesPage, setAllPackagesPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
   const autoOpenedSharedPackage = useRef(false);
 
@@ -1442,13 +1445,21 @@ export function PackagesSection({
       pkg.subject?.toLowerCase().includes(normalizedQuery);
     return matchesTag && matchesQuery;
   });
+  const totalAllPackagesPages = showAll
+    ? Math.max(1, Math.ceil(filteredPackages.length / ALL_PACKAGES_PAGE_SIZE))
+    : 1;
+  const currentAllPackagesPage = Math.min(allPackagesPage, totalAllPackagesPages);
   const visiblePackages = showAll
-    ? filteredPackages
+    ? filteredPackages.slice(
+        (currentAllPackagesPage - 1) * ALL_PACKAGES_PAGE_SIZE,
+        currentAllPackagesPage * ALL_PACKAGES_PAGE_SIZE,
+      )
     : filteredPackages.slice(0, PACKAGES_PAGE_SIZE);
   const showViewAllTag = !showAll && Boolean(teacherId);
 
   const selectTag = (tag) => {
     setActiveTag((prev) => (prev === tag ? null : tag));
+    setAllPackagesPage(1);
   };
 
   // نقاط ترقيم السحب الأفقي بالموبايل فقط (sm+ شبكة أعمدة لا سلايدر) — تتبع البطاقة الظاهرة فعلياً.
@@ -1615,7 +1626,10 @@ export function PackagesSection({
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setAllPackagesPage(1);
+                    }}
                     placeholder={t("teacher.packagesSearchPlaceholder")}
                     className="w-full rounded-btn border border-line bg-white py-2.5 pe-10 ps-4 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
@@ -1712,6 +1726,26 @@ export function PackagesSection({
                         <ArrowRight size={16} className="arrow-nudge" />
                       </button>
                     )}
+
+                  {showAll && totalAllPackagesPages > 1 && (
+                    <div className="flex flex-col items-center gap-3">
+                      <Pagination
+                        page={currentAllPackagesPage}
+                        totalPages={totalAllPackagesPages}
+                        onChange={setAllPackagesPage}
+                      />
+                      <span className="text-sm text-ink-soft">
+                        {t("teacher.packagesShowingPrefix")}{" "}
+                        {(currentAllPackagesPage - 1) * ALL_PACKAGES_PAGE_SIZE + 1}-
+                        {Math.min(
+                          currentAllPackagesPage * ALL_PACKAGES_PAGE_SIZE,
+                          filteredPackages.length,
+                        )}{" "}
+                        {t("teacher.packagesShowingOf")} {filteredPackages.length}{" "}
+                        {t("teacher.packagesUnit")}
+                      </span>
+                    </div>
+                  )}
                 </>
               )}
             </>

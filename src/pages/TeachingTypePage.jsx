@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, Navigate } from "react-router-dom";
+import { useParams, useSearchParams, Navigate } from "react-router-dom";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -125,15 +125,49 @@ const DEFAULT_FILTERS = {
   minRating: null,
 };
 
+/** رقم id صحيح من باراميتر رابط نصّي، أو null إن كان غائباً/غير رقمي */
+function parseIdParam(raw) {
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) ? n : null;
+}
+
+/** رقم (صحيح أو عشري) من باراميتر رابط نصّي — للسعر والتقييم، أو null إن كان غائباً/غير رقمي */
+function parseNumParam(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function TeachingTypePage() {
   const t = useT();
   const { type } = useParams();
   const isValidSlug = TEACHING_TYPE_SLUGS.includes(type);
   const slug = isValidSlug ? type : "school";
 
-  const [selected, setSelected] = useState(DEFAULT_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // يدعم الدخول المباشر برابط مُفلتَر مسبقاً (مشاركة نتيجة فلترة معيّنة) —
+  // القيمة الأولية فقط عبر دالة lazy init، لا تتزامن مع الرابط بعدها؛ اختيار
+  // المستخدم اليدوي هو مصدر الحقيقة لاحقاً (نفس نمط SearchPage.jsx)
+  const [selected, setSelected] = useState(() => ({
+    ...DEFAULT_FILTERS,
+    grade: searchParams.get("grade") ?? DEFAULT_FILTERS.grade,
+    subject: parseIdParam(searchParams.get("subject")) ?? DEFAULT_FILTERS.subject,
+    curriculum: parseIdParam(searchParams.get("curriculum")) ?? DEFAULT_FILTERS.curriculum,
+    major: parseIdParam(searchParams.get("major")) ?? DEFAULT_FILTERS.major,
+    courseField: parseIdParam(searchParams.get("courseField")) ?? DEFAULT_FILTERS.courseField,
+    language: searchParams.get("language") ?? DEFAULT_FILTERS.language,
+    minPrice: parseNumParam(searchParams.get("minPrice")) ?? DEFAULT_FILTERS.minPrice,
+    maxPrice: parseNumParam(searchParams.get("maxPrice")) ?? DEFAULT_FILTERS.maxPrice,
+    minRating: parseNumParam(searchParams.get("minRating")) ?? DEFAULT_FILTERS.minRating,
+  }));
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [page, setPage] = useState(1);
+  // يدعم أيضاً دخول مباشر برابط فيه رقم صفحة محدَّد
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get("page"));
+    return Number.isInteger(p) && p > 0 ? p : 1;
+  });
   const resultsRef = useRef(null);
 
   const { data: meta } = useFilters(slug);
@@ -169,10 +203,35 @@ export function TeachingTypePage() {
   const subjectSlotLabel = data?.subjectSlotLabel;
 
   // تغيير أي فلتر يرجع للصفحة الأولى — الصفحة الحالية بفلتر سابق قد لا تكون
-  // موجودة أصلاً بنتائج الفلتر الجديد
+  // موجودة أصلاً بنتائج الفلتر الجديد. نتجاهل أول تشغيل (التحميل الأول) كي لا
+  // يُفقَد رقم الصفحة القادم من الرابط أعلاه.
+  const skipNextPageReset = useRef(true);
   useEffect(() => {
+    if (skipNextPageReset.current) {
+      skipNextPageReset.current = false;
+      return;
+    }
     setPage(1);
   }, [filters]);
+
+  // مزامنة الفلاتر الحالية مع رابط الصفحة (?grade=&subject=...) كي تبقى
+  // النتيجة قابلة للمشاركة وثابتة عند تحديث الصفحة — replace لا push، كي لا
+  // يتراكم سجل تصفّح بكل تغيير فلتر. نوع التعليم (slug) جزء من المسار نفسه
+  // (/teaching/:type) فلا داعي لتكراره هون كـquery param.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (selected.grade) next.set("grade", selected.grade);
+    if (selected.subject != null) next.set("subject", selected.subject);
+    if (selected.curriculum != null) next.set("curriculum", selected.curriculum);
+    if (selected.major != null) next.set("major", selected.major);
+    if (selected.courseField != null) next.set("courseField", selected.courseField);
+    if (selected.language) next.set("language", selected.language);
+    if (selected.minPrice != null) next.set("minPrice", selected.minPrice);
+    if (selected.maxPrice != null) next.set("maxPrice", selected.maxPrice);
+    if (selected.minRating != null) next.set("minRating", selected.minRating);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [selected, page, setSearchParams]);
 
   const goToPage = (p) => {
     setPage(p);
