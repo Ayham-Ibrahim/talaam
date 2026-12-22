@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TicketPercent } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
@@ -15,7 +15,17 @@ import {
 } from "@/hooks/useAdminListings";
 import { useT } from "@/hooks/useT";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 400;
+
+function useDebouncedValue(value, delay) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+  return debounced;
+}
 const DEFAULT_FILTERS = {
   kind: "",
   status: "",
@@ -29,7 +39,13 @@ export function AdminListingsPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [showCoupons, setShowCoupons] = useState(false);
-  const { data, isLoading, isError, refetch } = useAdminListings(filters);
+  // البحث على الباك — ننتظر توقف الكتابة بدل طلب لكل حرف
+  const debouncedQ = useDebouncedValue(filters.q, SEARCH_DEBOUNCE_MS);
+  const { data, isLoading, isError, refetch } = useAdminListings(
+    { ...filters, q: debouncedQ },
+    page,
+    PAGE_SIZE,
+  );
   const deletePackage = useDeletePackageListing();
   const [deleting, setDeleting] = useState(null);
 
@@ -41,12 +57,8 @@ export function AdminListingsPage() {
   if (!user) return <Navigate to="/login" replace />;
 
   const listings = data?.data ?? [];
-  const totalPages = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
+  const totalPages = data?.lastPage ?? 1;
   const currentPage = Math.min(page, totalPages);
-  const pageListings = listings.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
 
   return (
     <AdminDashboardLayout>
@@ -91,7 +103,7 @@ export function AdminListingsPage() {
               <ApiErrorList error={deletePackage.error} labelFor={() => null} />
             )}
             <AdminListingsTable
-              listings={pageListings}
+              listings={listings}
               onDelete={(listing) => {
                 deletePackage.reset();
                 setDeleting(listing);

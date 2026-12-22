@@ -8,6 +8,7 @@ import { TagChipsInput } from '@/components/dashboard/TagChipsInput';
 import { TeacherExperienceEditor } from '@/components/teacher/TeacherExperienceEditor';
 import { ApiErrorList } from '@/components/ui';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
+import { useGradeOptions } from '@/hooks/useGradeOptions';
 import {
   useAddExperience,
   useUpdateExperience,
@@ -50,6 +51,7 @@ const FIELD_LABELS = {
   curriculum_ids: 'المناهج',
   language_ids: 'اللغات',
   major_ids: 'التخصصات',
+  grades: 'الصفوف التي تدرّسها',
   teaching_methods: 'طريقة التدريس',
   teaching_mode: 'نوع التدريس (اونلاين/حضوري)',
   exam_prep: 'التحضير للامتحانات',
@@ -80,8 +82,11 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
   const { data: countries = [] } = useTaxonomyList('countries');
   // التخصص للمعلم الجامعي فقط — يُفلتَر به في البحث عند اختيار "تعليم جامعي"
   const isUniversity = teacher?.teacher_type === 'university';
+  // الصفوف للمعلم المدرسي فقط (الباك يمسحها لغيره — TeacherService::updateProfile)
+  const isSchool = teacher?.teacher_type === 'school';
 
   const [form, setForm] = useState(null);
+  const gradeOptions = useGradeOptions(form?.curriculum_ids ?? []);
   const [savedAt, setSavedAt] = useState(0);
   const [phoneTouched, setPhoneTouched] = useState(false);
 
@@ -102,6 +107,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         curriculum_ids: idsOf(teacher.curricula),
         language_ids: idsOf(teacher.languages),
         major_ids: idsOf(teacher.majors),
+        grades: teacher.grades ?? [],
         teaching_methods: teacher.teaching_methods ?? [],
         teaching_mode: teacher.teaching_mode ?? '',
         exam_prep: teacher.exam_prep ?? [],
@@ -124,6 +130,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
       curriculum_ids: idsOf(teacher.curricula),
       language_ids: idsOf(teacher.languages),
       major_ids: idsOf(teacher.majors),
+      grades: teacher.grades ?? [],
       teaching_methods: teacher.teaching_methods ?? [],
       teaching_mode: teacher.teaching_mode ?? '',
       exam_prep: teacher.exam_prep ?? [],
@@ -152,6 +159,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         curriculum_ids: form.curriculum_ids,
         language_ids: form.language_ids,
         ...(isUniversity ? { major_ids: form.major_ids } : {}),
+        ...(isSchool ? { grades: form.grades } : {}),
         teaching_methods: form.teaching_methods,
         teaching_mode: form.teaching_mode || null,
         exam_prep: form.exam_prep,
@@ -268,6 +276,16 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
           placeholder="—"
           max={20}
         />
+        {isSchool && (
+          <MultiSelectChips
+            label={FIELD_LABELS.grades}
+            values={form.grades}
+            onChange={set('grades')}
+            options={gradeOptions}
+            placeholder="—"
+            max={12}
+          />
+        )}
         <MultiSelectChips
           label={FIELD_LABELS.language_ids}
           values={form.language_ids}

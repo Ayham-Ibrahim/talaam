@@ -20,6 +20,11 @@ function SeatsCell({ capacity, enrolledCount, format }) {
   );
 }
 
+/** المسودة والمرفوضة: تعديل كامل (PackageService::updateDraft) — تعديل المرفوضة يعيدها مسودة */
+function isEditable(pkg) {
+  return ['draft', 'rejected'].includes(pkg.status);
+}
+
 /** أوقات الباقة الفردية المعتمدة قابلة للتعديل وحدها (PUT /packages/{id}/schedules) — لا الجماعية ولا الحملة */
 function canEditTimes(pkg) {
   return pkg.session_format === 'individual' && pkg.audience !== 'campaign' && ['active', 'full', 'disabled'].includes(pkg.status);
@@ -89,6 +94,12 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                   >
                     {statusStyle.label}
                   </span>
+                  {/* المرفوضة بعد تعديلها تعود مسودة ويبقى السبب ظاهراً حتى إعادة الإرسال */}
+                  {isEditable(pkg) && pkg.rejection_reason && (
+                    <div className="mx-auto mt-1 max-w-[220px] text-xs font-medium text-accent-pink">
+                      {t('dashboard.teacherPackages.rejectionReason')}: {pkg.rejection_reason}
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-4 text-center font-semibold text-ink">
                   {pkg.is_trial ? t('dashboard.addPackage.trial.free') : `${pkg.teacher_price} د.إ`}
@@ -107,6 +118,7 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                 </td>
                 <td className="px-4 py-4 text-center">
                   <div className="flex items-center justify-center gap-3">
+                    {/* المرفوضة لا تُرسل مباشرة — تعديلها يعيدها مسودة فيظهر زر الإرسال */}
                     {pkg.status === 'draft' && (
                       <button
                         type="button"
@@ -119,7 +131,7 @@ export function TeacherPackagesTable({ packages, onEdit, onView, onSubmit, onEdi
                         <Send size={18} />
                       </button>
                     )}
-                    {pkg.status === 'draft' && (
+                    {isEditable(pkg) && (
                       <button
                         type="button"
                         onClick={() => onEdit?.(pkg)}
