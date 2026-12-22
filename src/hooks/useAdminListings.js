@@ -12,6 +12,25 @@ export function useAdminListings(filters = {}, page = 1, perPage = 10) {
   });
 }
 
+export function useTeacherFlexiblePackages(teacherId) {
+  return useQuery({
+    queryKey: ['admin', 'teacher-flexible-packages', String(teacherId)],
+    queryFn: () => adminListingsService.getTeacherFlexiblePackages(teacherId),
+    enabled: !!teacherId,
+  });
+}
+
+export function useCreateTeacherFlexiblePackage(teacherId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => adminListingsService.createTeacherFlexiblePackage(teacherId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'teacher-flexible-packages', String(teacherId)] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'listings'] });
+    },
+  });
+}
+
 export function useAdminListingDetail(id, kind) {
   return useQuery({
     queryKey: queryKeys.admin.listingDetail(id),

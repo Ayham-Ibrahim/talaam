@@ -16,6 +16,9 @@ import {
   useRemoveVideo,
 } from '@/hooks/useTeacherAccount';
 import { TeacherVideosEditor } from '@/components/teacher/TeacherVideosEditor';
+import { TeacherAvailabilityEditor } from '@/components/teacher/TeacherAvailabilityEditor';
+import { useGradeOptions } from '@/hooks/useGradeOptions';
+import { useAvailabilityDays } from '@/hooks/useAvailability';
 import { useUploadAvatar, useDeleteAvatar } from '@/hooks/useProfile';
 import { useTaxonomyList } from '@/hooks/useTaxonomy';
 import { QUALIFICATION_LABELS, EXPERIENCE_LABELS } from '@/services/teacherService';
@@ -35,6 +38,7 @@ const PROFILE_FIELD_LABELS = {
   curriculum_ids: 'المناهج',
   language_ids: 'اللغات',
   major_ids: 'التخصصات',
+  grades: 'الصفوف',
   display_name_en: 'الاسم بالإنجليزية',
   commercial_register: 'السجل التجاري',
   email: 'البريد الإلكتروني',
@@ -70,6 +74,8 @@ export function CompleteTeacherProfilePage() {
   const { user, updateUser } = useAuth();
   const isTrainingCenter = user?.teacherType === 'training_center';
   const isUniversity = user?.teacherType === 'university';
+  // الصفوف للمدرسي وحده — الجامعي بتخصصات، والمركز التدريبي بلا صفوف ولا أوقات توفّر (لا باقات فردية له)
+  const isSchool = !isTrainingCenter && !isUniversity;
   const teacherId = user?.teacher?.id;
   const status = user?.teacher?.status;
 
@@ -90,6 +96,7 @@ export function CompleteTeacherProfilePage() {
     curriculum_ids: [],
     language_ids: [],
     major_ids: [],
+    grades: [],
     display_name_en: '',
     commercial_register: '',
   });
@@ -109,6 +116,10 @@ export function CompleteTeacherProfilePage() {
   const { data: curricula = [] } = useTaxonomyList('curricula');
   const { data: languages = [] } = useTaxonomyList('languages');
   const { data: majors = [] } = useTaxonomyList('majors');
+  // تسمية الصف بمصطلح المناهج المختارة (Year/Grade) — القيمة تبقى الصف الكانوني 1-12
+  const gradeOptions = useGradeOptions(form.curriculum_ids);
+  // نفس استعلام TeacherAvailabilityEditor (مشترك بالكاش) — لشرط أيام العمل قبل الإرسال
+  const { data: availabilityDays } = useAvailabilityDays(isTrainingCenter ? undefined : teacherId);
 
   useEffect(() => {
     if (teacher && !hydrated) {
@@ -120,6 +131,7 @@ export function CompleteTeacherProfilePage() {
         curriculum_ids: (teacher.curricula ?? []).map((c) => c.id),
         language_ids: (teacher.languages ?? []).map((l) => l.id),
         major_ids: (teacher.majors ?? []).map((m) => m.id),
+        grades: teacher.grades ?? [],
         display_name_en: teacher.display_name_en ?? '',
         commercial_register: teacher.commercial_register ?? '',
       });
@@ -133,7 +145,26 @@ export function CompleteTeacherProfilePage() {
   const documents = teacher?.verification_documents ?? [];
   const uploadedTypes = new Set(documents.map((d) => d.type));
   const missingTypes = REQUIRED_DOCUMENT_TYPES.filter((type) => !uploadedTypes.has(type));
-  const canSubmit = form.bio.trim() !== '' && missingTypes.length === 0;
+  // نفس شروط TeacherService::missingForVerification — على البيانات المحفوظة لا المكتوبة
+  // بلا حفظ، لأن الباك يفحص المحفوظ (أيام العمل تُحفظ فوراً عند الضغط)
+  const missingItems = [
+    !teacher?.bio && t('completeProfile.bioLabel'),
+    !isTrainingCenter && !teacher?.qualification && t('completeProfile.qualificationLabel'),
+    !teacher?.experience_years && t('completeProfile.experienceLabel'),
+    !(teacher?.subjects ?? []).length && t('completeProfile.subjectsLabel'),
+    !(teacher?.languages ?? []).length && t('completeProfile.languagesLabel'),
+    isSchool && !(teacher?.curricula ?? []).length && t('completeProfile.curriculumLabel'),
+    isSchool && !(teacher?.grades ?? []).length && t('completeProfile.gradesLabel'),
+    isUniversity && !(teacher?.majors ?? []).length && t('completeProfile.majorsLabel'),
+    !isTrainingCenter && !(availabilityDays ?? []).length && t('completeProfile.workDaysLabel'),
+    missingTypes.length > 0 && t('completeProfile.requiredDocumentsLabel'),
+  ].filter(Boolean);
+  const canSubmit = missingItems.length === 0;
+  const required = (label) => (
+    <>
+      {label} <span className="text-accent-pink">*</span>
+    </>
+  );
 
   // آخر وثيقة من كل نوع فقط تمثّل حالته فعلياً — الباك اند يُرجع كل السجل
   // التاريخي (وثيقة رُفضت ثم أُعيد رفعها تبقى في القائمة)، مرتّباً الأحدث
@@ -228,6 +259,7 @@ export function CompleteTeacherProfilePage() {
         curriculum_ids: form.curriculum_ids,
         language_ids: form.language_ids,
         ...(isUniversity ? { major_ids: form.major_ids } : {}),
+        ...(isSchool ? { grades: form.grades } : {}),
         ...(isTrainingCenter
           ? { display_name_en: form.display_name_en, commercial_register: form.commercial_register }
           : {}),
@@ -339,7 +371,7 @@ export function CompleteTeacherProfilePage() {
                 )}
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold text-ink">{t('completeProfile.bioLabel')}</span>
+                  <span className="text-sm font-semibold text-ink">{required(t('completeProfile.bioLabel'))}</span>
                   <textarea
                     rows={4}
                     value={form.bio}
@@ -354,7 +386,7 @@ export function CompleteTeacherProfilePage() {
                   {/* لا مؤهل علمي للمركز التدريبي */}
                   {!isTrainingCenter && (
                     <SmoothSelect
-                      label={t('completeProfile.qualificationLabel')}
+                      label={required(t('completeProfile.qualificationLabel'))}
                       value={form.qualification}
                       onChange={(v) => setForm((prev) => ({ ...prev, qualification: v }))}
                       options={QUALIFICATION_OPTIONS}
@@ -362,7 +394,7 @@ export function CompleteTeacherProfilePage() {
                     />
                   )}
                   <SmoothSelect
-                    label={t('completeProfile.experienceLabel')}
+                    label={required(t('completeProfile.experienceLabel'))}
                     value={form.experience_years}
                     onChange={(v) => setForm((prev) => ({ ...prev, experience_years: v }))}
                     options={EXPERIENCE_OPTIONS}
@@ -372,7 +404,7 @@ export function CompleteTeacherProfilePage() {
 
                 {isUniversity && (
                   <MultiSelectChips
-                    label={t('completeProfile.majorsLabel')}
+                    label={required(t('completeProfile.majorsLabel'))}
                     values={form.major_ids}
                     onChange={(v) => setForm((prev) => ({ ...prev, major_ids: v }))}
                     options={majors.map((m) => ({ value: m.id, label: m.name_ar }))}
@@ -381,7 +413,7 @@ export function CompleteTeacherProfilePage() {
                   />
                 )}
                 <MultiSelectChips
-                  label={t('completeProfile.subjectsLabel')}
+                  label={required(t('completeProfile.subjectsLabel'))}
                   values={form.subject_ids}
                   onChange={(v) => setForm((prev) => ({ ...prev, subject_ids: v }))}
                   options={subjects.map((s) => ({ value: s.id, label: s.name_ar }))}
@@ -389,15 +421,25 @@ export function CompleteTeacherProfilePage() {
                   max={30}
                 />
                 <MultiSelectChips
-                  label={t('completeProfile.curriculumLabel')}
+                  label={isSchool ? required(t('completeProfile.curriculumLabel')) : t('completeProfile.curriculumLabel')}
                   values={form.curriculum_ids}
                   onChange={(v) => setForm((prev) => ({ ...prev, curriculum_ids: v }))}
                   options={curricula.map((c) => ({ value: c.id, label: c.name_ar }))}
                   placeholder="—"
                   max={20}
                 />
+                {isSchool && (
+                  <MultiSelectChips
+                    label={required(t('completeProfile.gradesLabel'))}
+                    values={form.grades}
+                    onChange={(v) => setForm((prev) => ({ ...prev, grades: v }))}
+                    options={gradeOptions}
+                    placeholder="—"
+                    max={12}
+                  />
+                )}
                 <MultiSelectChips
-                  label={t('completeProfile.languagesLabel')}
+                  label={required(t('completeProfile.languagesLabel'))}
                   values={form.language_ids}
                   onChange={(v) => setForm((prev) => ({ ...prev, language_ids: v }))}
                   options={languages.map((l) => ({ value: l.id, label: l.name_ar }))}
@@ -456,6 +498,11 @@ export function CompleteTeacherProfilePage() {
                 </div>
               )}
 
+              {/* أيام وساعات التوفّر — تُحفظ فوراً بلا زر الحفظ أعلاه؛ المركز التدريبي بلا باقات فردية */}
+              {!isTrainingCenter && teacherId && (
+                <TeacherAvailabilityEditor teacherId={teacherId} required className="mt-8 border-t border-line/60 pt-6 text-right" />
+              )}
+
               <div className="mt-8 border-t border-line/60 pt-6">
                 <TeacherVideosEditor
                   introYoutubeId={teacher?.intro_youtube_id}
@@ -473,7 +520,7 @@ export function CompleteTeacherProfilePage() {
               )}
 
               <div className={status === 'active_unverified' ? 'mt-8 border-t border-line/60 pt-6' : ''}>
-                <h2 className="text-right text-base font-bold text-ink">{t('completeProfile.documentsTitle')}</h2>
+                <h2 className="text-right text-base font-bold text-ink">{required(t('completeProfile.documentsTitle'))}</h2>
                 <p className="mt-1 text-right text-sm text-ink-soft">{t('completeProfile.documentsRequiredHint')}</p>
 
                 <ul className="mt-4 flex flex-col gap-2">
@@ -601,7 +648,17 @@ export function CompleteTeacherProfilePage() {
                 <Check size={16} />
                 {submitForVerification.isPending ? t('completeProfile.submitting') : t('completeProfile.submitForReview')}
               </button>
-              {!canSubmit && <p className="mt-2 text-center text-xs text-ink-soft">{t('completeProfile.submitHint')}</p>}
+              {!canSubmit && (
+                <div className="mt-3 rounded-2xl bg-accent-pink/5 px-4 py-3 text-right text-xs text-ink">
+                  <p className="font-bold text-accent-pink">{t('completeProfile.missingTitle')}</p>
+                  <ul className="mt-1.5 list-inside list-disc space-y-0.5">
+                    {missingItems.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-ink-soft">{t('completeProfile.missingSaveHint')}</p>
+                </div>
+              )}
               </>
               )}
             </>

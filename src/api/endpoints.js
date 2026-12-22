@@ -365,6 +365,7 @@ export const endpoints = {
     revokeBadge: (awardId) => `/badge-awards/${awardId}/revoke`,
     packages: '/packages',
     packageDetail: (id) => `/packages/${id}`,
+    teacherFlexiblePackages: (teacherId) => `/admin/teachers/${teacherId}/flexible-packages`,
     approvePackage: (id) => `/packages/${id}/approve`,
     rejectPackage: (id) => `/packages/${id}/reject`,
     approvePackagePriceChange: (id) => `/packages/${id}/price-change/approve`,

@@ -177,6 +177,24 @@ export const adminListingsService = {
     return mapListing(data.data, kind);
   },
 
+  /** الباقات الحرة العامة لمعلم (لا الحملة) — بكل حالاتها */
+  async getTeacherFlexiblePackages(teacherId) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return [];
+    }
+    const { data } = await client.get(endpoints.admin.packages, {
+      params: { owner: teacherId, audience: 'public', per_page: 100 },
+    });
+    return data.data.filter((p) => p.is_flexible);
+  },
+
+  /** باقة حرة يضيفها الأدمن باسم المعلم — معتمدة فوراً، وأيامها أيام توفّره (PackageService::createFlexibleForTeacher) */
+  async createTeacherFlexiblePackage(teacherId, payload) {
+    const { data } = await client.post(endpoints.admin.teacherFlexiblePackages(teacherId), payload);
+    return data.data;
+  },
+
   /** حذف ناعم لباقة بلا حجوزات (DELETE /packages/{id}) — الباك يرفضه إن وُجد حجز */
   async deletePackage(id) {
     if (config.useMocks) {
