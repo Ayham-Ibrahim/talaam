@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Eye, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { ListingStatusBadge } from './ListingStatusBadge';
 import { LISTING_KIND_LABELS, PROVIDER_TYPE_LABELS } from '@/mocks/adminListings.mock';
 import { formatDate, formatPrice } from '@/lib/formatters';
@@ -67,6 +67,17 @@ export function AdminListingsTable({ listings, onDelete }) {
                   <Eye size={18} />
                   {t('dashboard.adminListings.view')}
                 </Link>
+                {/* تعديل تفاصيل الباقة (عنوان/وصف/سعر/عدد جلسات/تصنيف) — متاح طالما الباقة معتمدة أصلاً (PackagePolicy::updateApproved) */}
+                {listing.kind === 'package' &&
+                  ['active', 'full', 'disabled'].includes(listing.status) && (
+                    <Link
+                      to={`/dashboard/admin/listings/${listing.id}/edit?kind=${listing.kind}`}
+                      className="inline-flex items-center gap-1.5 text-primary hover:opacity-70"
+                    >
+                      <Pencil size={18} />
+                      {t('dashboard.adminListings.edit')}
+                    </Link>
+                  )}
                 {listing.canDelete && onDelete && (
                   <button
                     type="button"

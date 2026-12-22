@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Pencil, Star } from 'lucide-react';
 import { calculateStudentPrice, DEFAULT_MARGIN_PERCENT } from '@/lib/pricing';
 import { formatPrice } from '@/lib/formatters';
 import { useT } from '@/hooks/useT';
@@ -79,6 +80,20 @@ export function ListingApprovalPanel({ listing, actions, isActing }) {
         </>
       )}
 
+      {/* تعديل تفاصيل الباقة (عنوان/وصف/سعر/عدد جلسات/تصنيف) من طرف الأدمن — متاح طالما الباقة معتمدة أصلاً */}
+      {listing.kind === 'package' &&
+        ['active', 'full', 'disabled'].includes(listing.status) && (
+          <button
+            type="button"
+            disabled={isActing}
+            onClick={actions.onEditDetails}
+            className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-primary py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-50"
+          >
+            <Pencil size={16} />
+            {t('dashboard.adminListingDetail.editDetails')}
+          </button>
+        )}
+
       <div className="mt-5 flex flex-wrap gap-3">
         {listing.status === 'pending_approval' && (
           <>
@@ -102,14 +117,33 @@ export function ListingApprovalPanel({ listing, actions, isActing }) {
         )}
 
         {(listing.status === 'active' || listing.status === 'full') && (
-          <button
-            type="button"
-            disabled={isActing}
-            onClick={actions.onDisable}
-            className="flex-1 rounded-xl border border-line py-3 text-sm font-medium text-ink-soft transition-colors hover:bg-line/30 disabled:opacity-50"
-          >
-            {t('dashboard.adminListingDetail.disable')}
-          </button>
+          <>
+            <button
+              type="button"
+              disabled={isActing}
+              onClick={actions.onDisable}
+              className="flex-1 rounded-xl border border-line py-3 text-sm font-medium text-ink-soft transition-colors hover:bg-line/30 disabled:opacity-50"
+            >
+              {t('dashboard.adminListingDetail.disable')}
+            </button>
+            {listing.kind === 'package' && (
+              <button
+                type="button"
+                disabled={isActing}
+                onClick={actions.onToggleFeatured}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-3 text-sm font-medium transition-colors disabled:opacity-50 ${
+                  listing.isFeatured
+                    ? 'border-amber-400 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                    : 'border-line text-ink-soft hover:bg-line/30'
+                }`}
+              >
+                <Star size={16} className={listing.isFeatured ? 'fill-amber-500 text-amber-500' : ''} />
+                {listing.isFeatured
+                  ? t('dashboard.adminListingDetail.unfeature')
+                  : t('dashboard.adminListingDetail.feature')}
+              </button>
+            )}
+          </>
         )}
 
         {listing.status === 'disabled' && listing.teacherDeletedAt && (

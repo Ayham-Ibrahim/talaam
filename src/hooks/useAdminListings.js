@@ -96,6 +96,15 @@ export function useEnableListing(id, kind) {
   });
 }
 
+/** وسم "مميزة" بصري بحت — باقات فقط (لا دورات) */
+export function useToggleFeaturedPackage(id) {
+  const invalidate = useInvalidateListing(id);
+  return useMutation({
+    mutationFn: (listingId) => adminListingsService.toggleFeaturedPackage(listingId),
+    onSuccess: invalidate,
+  });
+}
+
 export function useDeletePackageListing() {
   const invalidate = useInvalidateListing();
   return useMutation({
