@@ -258,6 +258,19 @@ export function gradientForPackage(pkg, index, subjectGradientMap = {}) {
   );
 }
 
+/**
+ * اسم الباقة كـslug بلا فراغات — روابط المشاركة تستخدمه بدل id الرقمي، كي يبقى
+ * اسم الباقة مقروءاً بالرابط بدل % ترميز الـencodeURIComponent، وبنفس الوقت
+ * يبقى الرابط "كلمة وحدة" فما تطبيقات التواصل (واتساب مثلاً) توقف التعرّف على
+ * الرابط عند أول فراغ — المسافات تتحول لـ"-" بدل ما تُترك فراغات حرفية.
+ */
+function slugifyPackageTitle(title) {
+  return (title ?? "")
+    .trim()
+    .replace(/[\s]+/g, "-")
+    .replace(/[?#&%/]/g, "");
+}
+
 /** "50 $" — number then symbol, matching the design */
 export function priceLabel(amountUSD, code) {
   const value = convertPrice(amountUSD ?? 0, code).toLocaleString("en-US");
@@ -623,7 +636,7 @@ function PackageCard({
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${slugifyPackageTitle(pkg.title)}#packages`}
           corner="left-5 top-5"
         />
       )}
@@ -899,7 +912,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails, teacherId }) {
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${slugifyPackageTitle(pkg.title)}#packages`}
         />
       )}
 
@@ -1057,7 +1070,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId, tea
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${slugifyPackageTitle(pkg.title)}#packages`}
           corner="left-4 top-6"
         />
       )}
@@ -1383,9 +1396,9 @@ export function PackagesSection({
   // رابط مشاركة باقة (ShareButton) — فتح الصفحة بـ ?package=اسم-الباقة يفتح درّج الحجز تلقائياً مرة واحدة
   useEffect(() => {
     if (autoOpenedSharedPackage.current) return;
-    const sharedTitle = searchParams.get("package");
-    if (!sharedTitle || !packages?.length) return;
-    const found = packages.find((p) => p.title === sharedTitle);
+    const sharedSlug = searchParams.get("package");
+    if (!sharedSlug || !packages?.length) return;
+    const found = packages.find((p) => slugifyPackageTitle(p.title) === sharedSlug);
     if (!found) return;
     autoOpenedSharedPackage.current = true;
     onSelect?.(found);
