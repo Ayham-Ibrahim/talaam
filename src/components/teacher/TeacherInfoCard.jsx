@@ -44,6 +44,8 @@ export function TeacherInfoCard({
 
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isBioExpanded, setIsBioExpanded] = useState(false);
+  const [isExamPrepExpanded, setIsExamPrepExpanded] = useState(false);
+  const [isTeachingMethodsExpanded, setIsTeachingMethodsExpanded] = useState(false);
   const wasPending = useRef(false);
   useEffect(() => {
     if (wasPending.current && !isReviewPending && !reviewError) {
@@ -168,7 +170,7 @@ export function TeacherInfoCard({
     <>
       {teacher.bio && (
             <div className="mt-3">
-              <p className="text-[17px] font-bold text-[#1E1E1E]">{tp("teacher.bioLabel")}</p>
+              <p className="text-[17px] font-bold text-ink">{tp("teacher.bioLabel")}</p>
               <p
                 className={`mt-1 whitespace-pre-line text-[15px] leading-6 text-gray-700 ${isBioExpanded ? "" : "line-clamp-3"}`}
               >
@@ -191,60 +193,42 @@ export function TeacherInfoCard({
             teacher.curriculumStages?.length > 0 ||
             teacher.examPrep?.length > 0 ||
             teacher.teachingMethods?.length > 0) && (
-            <div className="mt-4 flex flex-col gap-2 text-start">
+            <div className="mt-4 flex flex-col gap-2.5 text-start">
               {teacher.subjects?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <BookOpen size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{t("teacher.subjects")}: </span>
-                    {teacher.subjects.join("، ")}
-                  </p>
-                </div>
+                <FactChipsRow icon={BookOpen} label={t("teacher.subjects")} items={teacher.subjects} />
               )}
               {teacher.curricula?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <Layers size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{t("teacher.curricula")}: </span>
-                    {teacher.curricula.join("، ")}
-                  </p>
-                </div>
+                <FactChipsRow icon={Layers} label={t("teacher.curricula")} items={teacher.curricula} />
               )}
               {teacher.languages?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <LanguagesIcon size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{t("teacher.languagesTaught")}: </span>
-                    {teacher.languages.map((l) => l.label).join("، ")}
-                  </p>
-                </div>
+                <FactChipsRow
+                  icon={LanguagesIcon}
+                  label={t("teacher.languagesTaught")}
+                  items={teacher.languages.map((l) => l.label)}
+                />
               )}
               {teacher.qualifications?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <Medal size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{t("teacher.qualifications")}: </span>
-                    {teacher.qualifications.join("، ")}
-                  </p>
-                </div>
+                <FactChipsRow icon={Medal} label={t("teacher.qualifications")} items={teacher.qualifications} />
               )}
               {teacher.examPrep?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <Award size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{tp("teacher.examPrep")}: </span>
-                    {teacher.examPrep.join("، ")}
-                  </p>
-                </div>
+                <LongTextRow
+                  icon={Award}
+                  label={tp("teacher.examPrep")}
+                  text={teacher.examPrep.join("، ")}
+                  isExpanded={isExamPrepExpanded}
+                  onToggle={() => setIsExamPrepExpanded((v) => !v)}
+                  t={t}
+                />
               )}
               {teacher.teachingMethods?.length > 0 && (
-                <div className="flex items-start gap-x-2">
-                  <ClipboardList size={18} className="mt-0.5 shrink-0 text-[#1E1E1E]" />
-                  <p className="min-w-0 flex-1 text-[15px] leading-6 text-gray-700">
-                    <span className="font-bold text-[#1E1E1E]">{tp("teacher.teachingMethods")}: </span>
-                    {teacher.teachingMethods.join("، ")}
-                  </p>
-                </div>
+                <LongTextRow
+                  icon={ClipboardList}
+                  label={tp("teacher.teachingMethods")}
+                  text={teacher.teachingMethods.join("، ")}
+                  isExpanded={isTeachingMethodsExpanded}
+                  onToggle={() => setIsTeachingMethodsExpanded((v) => !v)}
+                  t={t}
+                />
               )}
             </div>
           )}
@@ -346,6 +330,56 @@ export function TeacherInfoCard({
           onSubmit={(reviewData) => onSubmitReview?.(reviewData)}
         />
       )}
+    </div>
+  );
+}
+
+/** صف "حقيقة قصيرة" (مواد/مناهج/لغات/مؤهلات) — ليبل + أيقونة فوق شرائح ملونة لكل عنصر، بدل جملة نصية متتالية */
+function FactChipsRow({ icon: Icon, label, items }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-ink">
+        <Icon size={18} className="text-primary" />
+        {label}:
+      </span>
+      {items.map((item, i) => (
+        <span
+          key={i}
+          className="rounded-full bg-primary/10 px-2.5 py-1 text-[13px] font-medium text-primary"
+        >
+          {item}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** صف نص طويل قابل للطي (تحضير امتحانات/طريقة تدريس) — نفس نمط "نبذة عني" (line-clamp + اقرأ المزيد) */
+/** حد تقريبي بطول النص — تحته النص بيضهر كامل بسطرين بلا داعي لزر "اقرأ المزيد" */
+const LONG_TEXT_CLAMP_THRESHOLD = 110;
+
+function LongTextRow({ icon: Icon, label, text, isExpanded, onToggle, t }) {
+  const needsClamp = text.length > LONG_TEXT_CLAMP_THRESHOLD;
+  return (
+    <div className="flex items-start gap-x-2">
+      <Icon size={18} className="mt-0.5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold text-ink">{label}</p>
+        <p
+          className={`text-[15px] leading-6 text-gray-700 ${needsClamp && !isExpanded ? "line-clamp-2" : ""}`}
+        >
+          {text}
+        </p>
+        {needsClamp && (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="mt-0.5 text-sm font-bold text-primary hover:underline"
+          >
+            {isExpanded ? t("teacher.readLess") : t("teacher.readMore")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

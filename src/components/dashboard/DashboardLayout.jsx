@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { CampaignAccountBanner } from "@/components/common/CampaignAccountBanner";
 import {
   Calendar,
@@ -311,6 +311,14 @@ function DashboardLayoutInner({ children }) {
                     onClick={() => setMenuOpen(false)}
                   />
                   <div className="absolute left-0 top-full z-20 mt-2 w-56 rounded-2xl border border-line bg-white py-2 shadow-lift">
+                    <Link
+                      to="/"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center justify-end gap-2 px-4 py-2.5 text-sm font-medium text-[#2D2D2D] hover:bg-line/30 sm:hidden"
+                    >
+                      العودة للمنصة
+                      <Globe size={16} />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => logout.mutate()}

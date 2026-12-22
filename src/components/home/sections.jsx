@@ -963,9 +963,12 @@ export function Testimonials() {
                 <StarRating value={item.rating} size={13} />
 
                 <div className="text-start">
+                  <div className="text-[11px] text-ink-soft">
+                    {t("home.testimonialTeacherLabel")}
+                  </div>
                   <div className="text-sm font-semibold text-ink">{item.teacherName}</div>
                   <div className="text-xs text-ink-soft">
-                    {item.studentName}
+                    {t("home.testimonialByPrefix")} {item.studentName}
                     {studentMetaLabel(item) ? ` — ${studentMetaLabel(item)}` : ""}
                   </div>
                 </div>

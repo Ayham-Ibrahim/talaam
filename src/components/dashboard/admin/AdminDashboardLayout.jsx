@@ -1,5 +1,5 @@
 import { useState, useEffect, createContext, useContext } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Banknote,
   BarChart3,
@@ -398,7 +398,9 @@ export function AdminDashboardLayout({ children, variant = "admin" }) {
         >
           <div className="flex flex-col flex-1 h-full overflow-y-auto">
             <div className="flex items-center justify-between border-b border-line/60 px-6 py-6">
-              <Logo />
+              <Link to="/">
+                <Logo />
+              </Link>
               {/* Close button for mobile */}
               <button
                 className="lg:hidden text-[#2D2D2D]"
@@ -668,6 +670,14 @@ export function AdminDashboardLayout({ children, variant = "admin" }) {
                       onClick={() => setMenuOpen(false)}
                     />
                     <div className="absolute left-0 top-full z-20 mt-2 w-44 rounded-2xl border border-line bg-white py-2 shadow-lift">
+                      <Link
+                        to="/"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex w-full items-center justify-end gap-2 px-4 py-2.5 text-sm font-medium text-[#2D2D2D] hover:bg-line/30 sm:hidden"
+                      >
+                        العودة للمنصة
+                        <Globe size={16} />
+                      </Link>
                       <button
                         type="button"
                         onClick={() => logout.mutate()}
