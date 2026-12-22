@@ -933,7 +933,9 @@ export function Testimonials() {
 
         <div
           ref={gridRef}
-          className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2"
+          className={`no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 ${
+            testimonials.length < 4 ? "justify-center" : ""
+          }`}
         >
           {testimonials.map((item) => (
           <motion.div

@@ -623,7 +623,7 @@ function PackageCard({
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.id}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
           corner="left-5 top-5"
         />
       )}
@@ -899,7 +899,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails, teacherId }) {
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.id}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
         />
       )}
 
@@ -1053,16 +1053,21 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId, tea
         aria-hidden="true"
       />
 
+      {pkg.isFeatured && <FeaturedCornerRibbon />}
+
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.id}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          corner="left-4 top-6"
         />
       )}
 
       {/* المعلومات يميناً، والسعر والأزرار يساراً بمحاذاة رأسية واحدة */}
       <div className="relative z-10 flex flex-col items-stretch gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={`flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center ${pkg.isFeatured ? "mr-14" : ""}`}
+          >
             <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#6D28D9] shadow-md">
               <Sparkles size={13} />
               {t("teacher.flexibleRibbon")}
@@ -1080,9 +1085,15 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId, tea
               </span>
             )}
           </div>
-          <h4 className="text-xl font-bold text-white">{pkg.title}</h4>
+          <h4
+            className={`text-xl font-bold text-white ${pkg.isFeatured ? "mr-16" : ""}`}
+          >
+            {pkg.title}
+          </h4>
           {pkg.subject && (
-            <p className="-mt-1 text-sm font-medium text-white/75">
+            <p
+              className={`-mt-1 text-sm font-medium text-white/75 ${pkg.isFeatured ? "mr-16" : ""}`}
+            >
               {pkg.subject}
               {subjectSlotNote(pkg) && ` ${subjectSlotNote(pkg)}`}
             </p>
@@ -1369,19 +1380,19 @@ export function PackagesSection({
   const [searchParams, setSearchParams] = useSearchParams();
   const autoOpenedSharedPackage = useRef(false);
 
-  // رابط مشاركة باقة (ShareButton) — فتح الصفحة بـ ?package=ID يفتح الدرّج تلقائياً مرة واحدة
+  // رابط مشاركة باقة (ShareButton) — فتح الصفحة بـ ?package=اسم-الباقة يفتح درّج الحجز تلقائياً مرة واحدة
   useEffect(() => {
     if (autoOpenedSharedPackage.current) return;
-    const sharedId = searchParams.get("package");
-    if (!sharedId || !packages?.length) return;
-    const found = packages.find((p) => String(p.id) === sharedId);
+    const sharedTitle = searchParams.get("package");
+    if (!sharedTitle || !packages?.length) return;
+    const found = packages.find((p) => p.title === sharedTitle);
     if (!found) return;
     autoOpenedSharedPackage.current = true;
-    setDetailsPkg(found);
+    onSelect?.(found);
     const next = new URLSearchParams(searchParams);
     next.delete("package");
     setSearchParams(next, { replace: true });
-  }, [packages, searchParams, setSearchParams]);
+  }, [packages, searchParams, setSearchParams, onSelect]);
 
   const trialPackages = (packages ?? []).filter((p) => p.isTrial);
   // الحرة بانر عريض بعد المجانية — خارج شبكة الباقات العادية وبحثها
