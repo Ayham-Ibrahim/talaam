@@ -132,8 +132,21 @@ export const packageService = {
       await mockDelay();
       return mockPackages.filter((p) => p.teacherId === Number(teacherId));
     }
-    const { data } = await client.get(endpoints.teachers.packages(teacherId));
-    return data.data.map(mapStudentPackage);
+    // الـAPI مرقّمة صفحات — نلف على كل الصفحات مهما كان عددها، بلا أي سقف
+    // ثابت، كي ما تختفي باقات معلم عنده أكتر من صفحة واحدة بصمت (كانت تقتصر
+    // على أحدث 20 باقة بس قبل هالتعديل)
+    let page = 1;
+    let lastPage = 1;
+    const items = [];
+    do {
+      const { data } = await client.get(endpoints.teachers.packages(teacherId), {
+        params: { page, per_page: 100 },
+      });
+      items.push(...data.data);
+      lastPage = data.meta?.last_page ?? 1;
+      page += 1;
+    } while (page <= lastPage);
+    return items.map(mapStudentPackage);
   },
 
   /**

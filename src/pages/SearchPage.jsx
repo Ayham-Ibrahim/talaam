@@ -47,6 +47,13 @@ function parseIdParam(raw) {
   return Number.isInteger(n) ? n : null;
 }
 
+/** رقم (صحيح أو عشري) من باراميتر رابط نصّي — للسعر والتقييم، أو null إن كان غائباً/غير رقمي */
+function parseNumParam(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
 const DEFAULT_FILTERS = {
   level: "school",
   grade: null,
@@ -95,7 +102,7 @@ const optionLabel = (options, value) =>
 
 export function SearchPage() {
   const t = useT();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // يدعم الدخول المباشر برابط مُفلتَر مسبقاً (مثلاً بطاقات "أنواع التعليم" في
   // الصفحة الرئيسية: /search?type=school) — القيمة الأولية فقط عبر دالة lazy
@@ -117,9 +124,20 @@ export function SearchPage() {
     // خلافاً لـsubject/curriculum، قيم خيارات الصفوف (meta.grades) نصّية أصلاً
     // (value: String(g))، فتُقرأ كما هي بلا تحويل لرقم
     grade: searchParams.get("grade") ?? DEFAULT_FILTERS.grade,
+    major: parseIdParam(searchParams.get("major")) ?? DEFAULT_FILTERS.major,
+    courseField: parseIdParam(searchParams.get("courseField")) ?? DEFAULT_FILTERS.courseField,
+    language: searchParams.get("language") ?? DEFAULT_FILTERS.language,
+    minPrice: parseNumParam(searchParams.get("minPrice")) ?? DEFAULT_FILTERS.minPrice,
+    maxPrice: parseNumParam(searchParams.get("maxPrice")) ?? DEFAULT_FILTERS.maxPrice,
+    minRating: parseNumParam(searchParams.get("minRating")) ?? DEFAULT_FILTERS.minRating,
+    sort: searchParams.get("sort") ?? DEFAULT_FILTERS.sort,
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [page, setPage] = useState(1);
+  // يدعم أيضاً دخول مباشر برابط فيه رقم صفحة محدَّد (مشاركة نتيجة بحث معيّنة)
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get("page"));
+    return Number.isInteger(p) && p > 0 ? p : 1;
+  });
   const resultsRef = useRef(null);
   const minPrice = useDebouncedValue(values.minPrice, PRICE_DEBOUNCE_MS);
   const maxPrice = useDebouncedValue(values.maxPrice, PRICE_DEBOUNCE_MS);
@@ -178,10 +196,37 @@ export function SearchPage() {
   const subjectSlotLabel = data?.subjectSlotLabel;
 
   // تغيير أي فلتر (أو البحث النصي) يرجع للصفحة الأولى — الصفحة الحالية
-  // بفلتر سابق قد لا تكون موجودة أصلاً بنتائج الفلتر الجديد
+  // بفلتر سابق قد لا تكون موجودة أصلاً بنتائج الفلتر الجديد. نتجاهل أول
+  // تشغيل (التحميل الأول) كي لا يُفقَد رقم الصفحة القادم من الرابط أعلاه.
+  const skipNextPageReset = useRef(true);
   useEffect(() => {
+    if (skipNextPageReset.current) {
+      skipNextPageReset.current = false;
+      return;
+    }
     setPage(1);
   }, [filters]);
+
+  // مزامنة الفلاتر الحالية مع رابط الصفحة (?q=&type=&subject=...) كي يبقى
+  // البحث قابلاً للمشاركة وثابتاً عند تحديث الصفحة — replace لا push، كي لا
+  // يتراكم سجل تصفّح بكل تغيير فلتر
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (q) next.set("q", q);
+    if (values.level) next.set("type", values.level);
+    if (values.grade) next.set("grade", values.grade);
+    if (values.major != null) next.set("major", values.major);
+    if (values.courseField != null) next.set("courseField", values.courseField);
+    if (values.subject != null) next.set("subject", values.subject);
+    if (values.curriculum != null) next.set("curriculum", values.curriculum);
+    if (values.language) next.set("language", values.language);
+    if (values.minPrice != null) next.set("minPrice", values.minPrice);
+    if (values.maxPrice != null) next.set("maxPrice", values.maxPrice);
+    if (values.minRating != null) next.set("minRating", values.minRating);
+    if (values.sort && values.sort !== DEFAULT_FILTERS.sort) next.set("sort", values.sort);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [q, values, page, setSearchParams]);
 
   const goToPage = (p) => {
     setPage(p);

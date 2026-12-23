@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import { Drawer } from "@/components/ui/Drawer";
+import { Pagination } from "@/components/dashboard/Pagination";
 import { useNow } from "@/hooks/useNow";
 import { useAuth } from "@/hooks/useAuth";
 import { useStartConversation } from "@/hooks/useChat";
@@ -256,6 +257,19 @@ export function gradientForPackage(pkg, index, subjectGradientMap = {}) {
     subjectGradientMap[subject] ??
     CARD_GRADIENTS[Math.max(index, 0) % CARD_GRADIENTS.length]
   );
+}
+
+/**
+ * اسم الباقة كـslug بلا فراغات — روابط المشاركة تستخدمه بدل id الرقمي، كي يبقى
+ * اسم الباقة مقروءاً بالرابط بدل % ترميز الـencodeURIComponent، وبنفس الوقت
+ * يبقى الرابط "كلمة وحدة" فما تطبيقات التواصل (واتساب مثلاً) توقف التعرّف على
+ * الرابط عند أول فراغ — المسافات تتحول لـ"-" بدل ما تُترك فراغات حرفية.
+ */
+function slugifyPackageTitle(title) {
+  return (title ?? "")
+    .trim()
+    .replace(/[\s]+/g, "-")
+    .replace(/[?#&%/]/g, "");
 }
 
 /** "50 $" — number then symbol, matching the design */
@@ -623,7 +637,7 @@ function PackageCard({
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${slugifyPackageTitle(pkg.title)}#packages`}
           corner="left-5 top-5"
         />
       )}
@@ -899,7 +913,7 @@ function TrialBanner({ pkg, selected, onSelect, onDetails, teacherId }) {
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${slugifyPackageTitle(pkg.title)}#packages`}
         />
       )}
 
@@ -1057,7 +1071,7 @@ function FlexibleBanner({ pkg, selected, onSelect, onDetails, chatTeacherId, tea
 
       {teacherId && (
         <ShareButton
-          url={`${window.location.origin}/teacher/${teacherId}?package=${pkg.title}#packages`}
+          url={`${window.location.origin}/teacher/${teacherId}?package=${slugifyPackageTitle(pkg.title)}#packages`}
           corner="left-4 top-6"
         />
       )}
@@ -1196,6 +1210,7 @@ function collectFilterTags(packages) {
 }
 
 const PACKAGES_PAGE_SIZE = 6;
+const ALL_PACKAGES_PAGE_SIZE = 12;
 
 /**
  * سلايدر أفقي بالسحب + نقاط ترقيم أسفله — يُستخدم لعرض باقات النوع الواحد
@@ -1377,15 +1392,16 @@ export function PackagesSection({
   const [freeFlexTab, setFreeFlexTab] = useState("trial");
   const regularScrollRef = useRef(null);
   const [regularActiveIndex, setRegularActiveIndex] = useState(0);
+  const [allPackagesPage, setAllPackagesPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
   const autoOpenedSharedPackage = useRef(false);
 
   // رابط مشاركة باقة (ShareButton) — فتح الصفحة بـ ?package=اسم-الباقة يفتح درّج الحجز تلقائياً مرة واحدة
   useEffect(() => {
     if (autoOpenedSharedPackage.current) return;
-    const sharedTitle = searchParams.get("package");
-    if (!sharedTitle || !packages?.length) return;
-    const found = packages.find((p) => p.title === sharedTitle);
+    const sharedSlug = searchParams.get("package");
+    if (!sharedSlug || !packages?.length) return;
+    const found = packages.find((p) => slugifyPackageTitle(p.title) === sharedSlug);
     if (!found) return;
     autoOpenedSharedPackage.current = true;
     onSelect?.(found);
@@ -1429,13 +1445,21 @@ export function PackagesSection({
       pkg.subject?.toLowerCase().includes(normalizedQuery);
     return matchesTag && matchesQuery;
   });
+  const totalAllPackagesPages = showAll
+    ? Math.max(1, Math.ceil(filteredPackages.length / ALL_PACKAGES_PAGE_SIZE))
+    : 1;
+  const currentAllPackagesPage = Math.min(allPackagesPage, totalAllPackagesPages);
   const visiblePackages = showAll
-    ? filteredPackages
+    ? filteredPackages.slice(
+        (currentAllPackagesPage - 1) * ALL_PACKAGES_PAGE_SIZE,
+        currentAllPackagesPage * ALL_PACKAGES_PAGE_SIZE,
+      )
     : filteredPackages.slice(0, PACKAGES_PAGE_SIZE);
   const showViewAllTag = !showAll && Boolean(teacherId);
 
   const selectTag = (tag) => {
     setActiveTag((prev) => (prev === tag ? null : tag));
+    setAllPackagesPage(1);
   };
 
   // نقاط ترقيم السحب الأفقي بالموبايل فقط (sm+ شبكة أعمدة لا سلايدر) — تتبع البطاقة الظاهرة فعلياً.
@@ -1602,7 +1626,10 @@ export function PackagesSection({
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setAllPackagesPage(1);
+                    }}
                     placeholder={t("teacher.packagesSearchPlaceholder")}
                     className="w-full rounded-btn border border-line bg-white py-2.5 pe-10 ps-4 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
@@ -1699,6 +1726,26 @@ export function PackagesSection({
                         <ArrowRight size={16} className="arrow-nudge" />
                       </button>
                     )}
+
+                  {showAll && totalAllPackagesPages > 1 && (
+                    <div className="flex flex-col items-center gap-3">
+                      <Pagination
+                        page={currentAllPackagesPage}
+                        totalPages={totalAllPackagesPages}
+                        onChange={setAllPackagesPage}
+                      />
+                      <span className="text-sm text-ink-soft">
+                        {t("teacher.packagesShowingPrefix")}{" "}
+                        {(currentAllPackagesPage - 1) * ALL_PACKAGES_PAGE_SIZE + 1}-
+                        {Math.min(
+                          currentAllPackagesPage * ALL_PACKAGES_PAGE_SIZE,
+                          filteredPackages.length,
+                        )}{" "}
+                        {t("teacher.packagesShowingOf")} {filteredPackages.length}{" "}
+                        {t("teacher.packagesUnit")}
+                      </span>
+                    </div>
+                  )}
                 </>
               )}
             </>
