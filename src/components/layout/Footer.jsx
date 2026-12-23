@@ -204,6 +204,15 @@ export function Footer() {
           {t("footer.copyright")}
         </div>
       </div>
+
+      {/* شريط زخرفي موسمي أسفل الفوتر — مؤقت لفترة الأعياد حتى 2 كانون
+          الثاني، بعدها يُزال هالعنصر. بعد كل محتوى الفوتر فعلياً فلا يغطي شيء. */}
+      <img
+        src="/holiday/footer-snow-forest-deer.svg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none h-16 w-full sm:h-20"
+      />
     </footer>
   );
 }

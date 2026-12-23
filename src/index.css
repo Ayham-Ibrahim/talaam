@@ -142,3 +142,42 @@
     transform: translateX(-4px);
   }
 }
+
+/* تساقط الثلج الموسمي (Snowfall.jsx) — يتأرجح يميناً ويساراً بدل خط مستقيم
+   كي يشابه سقوط الثلج الحقيقي، لا حركة ثابتة متكررة بشكل واضح */
+.snow-flake {
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+/* ستروك أزرق ناعم جداً حوالين حواف كل رقعة ثلج — عرض ثابت بالبكسل بفضل
+   non-scaling-stroke بغض النظر عن viewBox كل أيقونة */
+.snow-flake path,
+.snow-flake circle {
+  stroke: rgba(125, 211, 252, 0.4);
+  stroke-width: 0.6px;
+  vector-effect: non-scaling-stroke;
+}
+@keyframes snow-fall {
+  0% {
+    transform: translateY(-10vh) translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(25vh) translateX(var(--snow-drift)) rotate(calc(var(--snow-spin) * 0.25));
+  }
+  50% {
+    transform: translateY(50vh) translateX(0) rotate(calc(var(--snow-spin) * 0.5));
+  }
+  75% {
+    transform: translateY(75vh) translateX(var(--snow-drift)) rotate(calc(var(--snow-spin) * 0.75));
+  }
+  100% {
+    transform: translateY(110vh) translateX(0) rotate(var(--snow-spin));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-flake {
+    animation: none !important;
+  }
+}

@@ -6,6 +6,7 @@ import { Seo } from "@/components/seo/Seo";
 import { faqJsonLd } from "@/lib/seo";
 import { Card, ApiErrorList } from "@/components/ui";
 import { FaqSection } from "@/components/common/FaqAccordion";
+import { SeasonalDivider } from "@/components/common/SeasonalDivider";
 import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -505,6 +506,8 @@ export function ContactPage() {
         </div>
       </section>
 
+      <SeasonalDivider index={0} />
+
       {/* Info + Form */}
       <section className="container-app mt-14 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_3fr]">
         {/* Contact info */}
@@ -586,6 +589,8 @@ export function ContactPage() {
         </Card>
       </section>
 
+      <SeasonalDivider index={1} />
+
       {/* Google Maps Location */}
       <section className="container-app mt-10 mb-14">
         <div className="mb-5 text-start">
@@ -656,6 +661,8 @@ export function ContactPage() {
           </a>
         </div>
       </section>
+
+      <SeasonalDivider index={2} />
 
       <FaqSection title={t("contact.faqTitle")} faqs={faqs} />
     </PageContainer>

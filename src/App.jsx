@@ -3,6 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { AppRouter } from "@/routes/AppRouter";
 import { DefaultSeo } from "@/components/seo/DefaultSeo";
 import { LogoIntro } from "@/components/ui/LogoIntro";
+import { Snowfall } from "@/components/common/Snowfall";
 import { CursorLight } from "@/motion/ambient/AmbientEngine";
 import { useEffect, useState } from "react";
 import { useLocaleStore } from "@/store";
@@ -70,6 +71,9 @@ export default function App() {
         <DefaultSeo />
         <CurrentUserSync />
         <CursorLight />
+        {/* زخرفة ثلج موسمية مؤقتة حتى 2 كانون الثاني — راجع ملاحظة الحذف
+            بـSnowfall.jsx */}
+        <Snowfall />
         {!introFinished && (
           <LogoIntro onComplete={() => setIntroFinished(true)} />
         )}

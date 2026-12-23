@@ -46,7 +46,8 @@ export function LogoIntro({ onComplete }) {
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-col items-center gap-4"
           >
-            <img src="/logo.png" alt="TAALAM" width="1856" height="881" className="h-9 w-auto lg:h-28" />
+            {/* نسخة الأعياد مؤقتة حتى 2 كانون الثاني، بعدها ترجع لـ"/logo.png" (نفس ملاحظة Logo.jsx) */}
+            <img src="/logo-holiday.png" alt="TAALAM" width="1856" height="881" className="h-9 w-auto lg:h-28" />
           </motion.div>
         </motion.div>
       )}
