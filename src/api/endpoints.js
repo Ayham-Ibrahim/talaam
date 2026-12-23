@@ -233,6 +233,7 @@ export const endpoints = {
     updateAccount: (id) => `/students/${id}/account`,
     resetPassword: (id) => `/students/${id}/password`,
     avatar: (id) => `/students/${id}/avatar`,
+    siblings: (id) => `/students/${id}/siblings`,
   },
   taxonomy: (type) => `/taxonomy/${type}`,
   curriculumSubjects: '/curriculum-subjects',

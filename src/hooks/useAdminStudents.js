@@ -55,6 +55,26 @@ function useInvalidateStudent(id) {
   };
 }
 
+export function useAdminStudentSiblings(id) {
+  return useQuery({
+    queryKey: ['admin', 'student-siblings', id],
+    queryFn: () => adminStudentsService.getSiblings(id),
+    enabled: !!id,
+  });
+}
+
+/** الأخ الجديد حساب طالب جديد — تُبطَل قائمة الطلاب مع العائلة */
+export function useAdminAddSibling(id) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => adminStudentsService.addSibling(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'student-siblings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'students-list'] });
+    },
+  });
+}
+
 export function useAdminUpdateStudentAccount(id) {
   const invalidate = useInvalidateStudent(id);
   return useMutation({
