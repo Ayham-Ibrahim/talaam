@@ -108,6 +108,22 @@ export const adminStudentsService = {
     return { message: data.message };
   },
 
+  /** عائلة الطالب (الأساسي أولاً ثم الإخوة) — StudentController::siblings */
+  async getSiblings(studentId) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return [];
+    }
+    const { data } = await client.get(endpoints.students.siblings(studentId));
+    return data.data ?? [];
+  },
+
+  /** الأدمن يضيف أخاً للطالب — يُربط بأساسي العائلة ولو أُضيف من ملف أخ (SiblingAccountService::addByAdmin) */
+  async addSibling(studentId, payload) {
+    const { data } = await client.post(endpoints.students.siblings(studentId), payload);
+    return data.data;
+  },
+
   /** صفحة تفاصيل طالب لدى الأدمن — نفس مسار StudentController::show (StudentPolicy::view يسمح للأدمن دوماً) */
   async getDetail(id) {
     if (config.useMocks) {

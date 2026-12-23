@@ -3,6 +3,7 @@ import { Navigate, useParams, Link } from "react-router-dom";
 import { ArrowRight, KeyRound, Pencil } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { AdminStudentProfileEditor } from "@/components/dashboard/admin/AdminStudentProfileEditor";
+import { AdminStudentSiblingsSection } from "@/components/dashboard/admin/AdminStudentSiblingsSection";
 import { ChangeStudentPasswordModal } from "@/components/dashboard/admin/ChangeStudentPasswordModal";
 import { EditStudentAccountModal } from "@/components/dashboard/admin/EditStudentAccountModal";
 import { Avatar, ErrorState, Skeleton } from "@/components/ui";
@@ -88,6 +89,8 @@ export function AdminStudentDetailPage() {
               </button>
             </div>
           </div>
+
+          <AdminStudentSiblingsSection studentId={id} />
 
           <AdminStudentProfileEditor studentId={id} student={student} />
         </div>
