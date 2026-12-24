@@ -58,8 +58,10 @@ export function RegisterPage() {
   } = useForm({ defaultValues: { name: '', email: '', phone: '', password: '', password_confirmation: '', accept_policy: false } });
 
   const password = watch('password');
+  // قادم من الحجز (عبر صفحة الدخول) يعود لصفحة المعلم ليكمل حجزه، ويكمل ملفه الدراسي لاحقاً
+  const redirectTo = location.state?.from?.pathname || '/dashboard/student';
 
-  if (isAuthenticated) return <Navigate to="/dashboard/student" replace />;
+  if (isAuthenticated) return <Navigate to={redirectTo} replace />;
 
   const requestCode = () => {
     registerStudent.reset();
@@ -76,7 +78,7 @@ export function RegisterPage() {
         accept_policy: values.accept_policy,
         timezone: getBrowserTimezone(),
       },
-      { onSuccess: () => navigate('/dashboard/student', { replace: true }) },
+      { onSuccess: () => navigate(redirectTo, { replace: true }) },
     );
   };
 
@@ -98,7 +100,7 @@ export function RegisterPage() {
         // منطقة الطالب الفعلية تُلتقَط مرة واحدة هنا فقط، عند إنشاء الحساب — لا تُعاد مزامنتها تلقائياً بعد ذلك
         timezone: getBrowserTimezone(),
       },
-      { onSuccess: () => navigate('/dashboard/student', { replace: true }) },
+      { onSuccess: () => navigate(redirectTo, { replace: true }) },
     );
   };
 
@@ -320,7 +322,7 @@ export function RegisterPage() {
 
                 <p className="text-center text-sm text-ink-soft">
                   {t('auth.alreadyHaveAccount')}{' '}
-                  <Link to="/login" className="font-medium text-primary hover:opacity-70">
+                  <Link to="/login" state={{ from: location.state?.from }} className="font-medium text-primary hover:opacity-70">
                     {t('auth.goToLogin')}
                   </Link>
                 </p>
