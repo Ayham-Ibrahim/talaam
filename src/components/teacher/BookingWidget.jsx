@@ -28,6 +28,7 @@ import { solidColorForPackage } from '@/components/teacher/PackagesSection';
 import { useCheckoutRedirect } from '@/hooks/useCheckoutRedirect';
 import { zonedWallTimeToUtcIso } from '@/lib/zonedDateTime';
 import { getBrowserTimezone } from '@/lib/timezone';
+import { clearBookingDraft, readBookingDraft, saveBookingDraft } from '@/lib/bookingDraft';
 
 /** Backend TIME columns serialize as "H:i:s" — trim to "H:i" for display */
 function formatTime(t) {
@@ -238,6 +239,24 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
     checkout.reset();
     sendGuestCode.reset();
     bookGuestTrial.reset();
+
+    // عائد من تسجيل الدخول: استرجاع ما اختاره قبل التحويل لنفس الباقة. المسح مؤجَّل
+    // ويُلغى في التنظيف كي لا يضيع بالتشغيل المزدوج للتأثير في StrictMode.
+    const draft = selectedPackage ? readBookingDraft(location.pathname) : null;
+    if (!draft || draft.packageId !== selectedPackage.id) return undefined;
+    if (!isGroup && draft.slots?.length) {
+      const restored = draft.slots.map((s) => {
+        if (!s) return null;
+        const [y, m, d] = s.date.split('-').map(Number);
+        return { date: new Date(y, m - 1, d), time: s.time };
+      });
+      setChosenCount(restored.length);
+      setSlots(restored);
+      setActiveIndex(firstEmptyIndex(restored));
+    }
+    setCouponCode(draft.couponCode ?? '');
+    const timer = setTimeout(clearBookingDraft, 0);
+    return () => clearTimeout(timer);
     // reset مرجعياً ثابتة في React Query — لا داعي لإدراجها في التبعيّات
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPackage?.id, packageSessionsCount]);
@@ -474,6 +493,12 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
     }
     if (blockedForCampaign) return;
     if (!isAuthenticated) {
+      saveBookingDraft({
+        path: location.pathname,
+        packageId: selectedPackage.id,
+        slots: isGroup ? [] : slots.map((s) => (s ? { date: toISODate(s.date), time: s.time } : null)),
+        couponCode,
+      });
       navigate('/login', { state: { from: location } });
       return;
     }

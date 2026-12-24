@@ -102,7 +102,7 @@ export function LoginPage() {
             <div className="mt-5 flex flex-col gap-5">
               <p className="text-center text-sm text-ink-soft">
                 {t('auth.dontHaveAccount')}{' '}
-                <Link to="/register" className="font-medium text-primary hover:opacity-70">
+                <Link to="/register" state={{ from: location.state?.from }} className="font-medium text-primary hover:opacity-70">
                   {t('auth.registerNow')}
                 </Link>
               </p>

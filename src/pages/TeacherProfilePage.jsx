@@ -31,6 +31,7 @@ import { useProfileT } from '@/hooks/useProfileT';
 import { trackViewContent } from '@/lib/metaPixel';
 import { gtmViewItem } from '@/lib/gtm';
 import { teacherProfilePath } from '@/lib/teacherPath';
+import { readBookingDraft } from '@/lib/bookingDraft';
 
 
 /** عنوان ووصف Meta من بيانات المعلم الحقيقية فقط — مادة/مدينة/منهج/لغات/خبرة، لا نص عام مكرر لكل معلم */
@@ -175,6 +176,15 @@ export function TeacherProfilePage() {
       setSelectedPackageId(Number(openPackageId));
     }
   }, [location.search, packages, packagesLoading]);
+
+  // عائد من تسجيل الدخول أثناء الحجز — نعيد فتح دروار الباقة نفسها، والويدجت يسترجع اختياراته
+  useEffect(() => {
+    if (packagesLoading) return;
+    const draft = readBookingDraft(location.pathname);
+    if (draft && (packages ?? []).some((p) => p.id === draft.packageId)) {
+      setSelectedPackageId(draft.packageId);
+    }
+  }, [location.pathname, packages, packagesLoading]);
 
   // الدورة بلا صفحة مستقلة — تُعرض في Drawer عند اختيارها، فاختيارها هو "مشاهدتها"
   useEffect(() => {
