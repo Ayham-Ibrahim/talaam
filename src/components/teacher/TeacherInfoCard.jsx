@@ -11,7 +11,6 @@ import {
   Medal,
   Languages as LanguagesIcon,
   Award,
-  ClipboardList,
   CheckCircle2,
 } from "lucide-react";
 import { FavoriteButton } from "@/components/ui";
@@ -46,8 +45,49 @@ export function TeacherInfoCard({
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isBioExpanded, setIsBioExpanded] = useState(false);
   const [isExamPrepExpanded, setIsExamPrepExpanded] = useState(false);
-  const [isTeachingMethodsExpanded, setIsTeachingMethodsExpanded] = useState(false);
   const wasPending = useRef(false);
+
+  // زر "اقرأ المزيد" لازم يظهر بس لو النص فعلاً مقصوص بصرياً (3 أسطر) — نقيس
+  // overflow الحقيقي (scrollHeight > clientHeight) بدل عدّ حروف تقريبي، لأن
+  // عرض البطاقة يتغيّر حسب الشاشة فأي حد ثابت بالحروف بيغلط بمقاس معيّن.
+  // الصفحة كلها تضل Mounted بـdisplay:none خلف شاشة الانترو بأول فتح بالجلسة
+  // (راجع App.jsx) — فالقياس وهو مخفي بيرجّع scrollHeight/clientHeight صفر
+  // دائماً (needsClamp=false بشكل خاطئ وثابت). ننتظر ظهوره الفعلي (نفس حل
+  // Hero.jsx) قبل القياس.
+  const bioRef = useRef(null);
+  const [bioNeedsClamp, setBioNeedsClamp] = useState(false);
+  useEffect(() => {
+    if (isBioExpanded) return undefined;
+
+    let rafId;
+    let cancelled = false;
+    let ro;
+
+    const start = () => {
+      if (cancelled) return;
+      const el = bioRef.current;
+      if (!el || el.getClientRects().length === 0) {
+        rafId = requestAnimationFrame(start);
+        return;
+      }
+      // هامش تساهل 8px (أقل من ارتفاع سطر واحد 24px) يمتص فروق قياس تافهة
+      // بين scrollHeight/clientHeight ناتجة عن خط Cairo العربي (قطع حروف
+      // تنزل تحت خط الأساس) حتى بنص سطر واحد بلا أي التفاف فعلي — فرق حقيقي
+      // بسبب سطر زائد بيكون بحدود 24px كاملة، أكبر بكثير من هامش الضجيج هاد
+      const check = () => setBioNeedsClamp(el.scrollHeight > el.clientHeight + 8);
+      check();
+      ro = new ResizeObserver(check);
+      ro.observe(el);
+    };
+
+    start();
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (ro) ro.disconnect();
+    };
+  }, [teacher.bio, isBioExpanded]);
   useEffect(() => {
     if (wasPending.current && !isReviewPending && !reviewError) {
       setIsReviewOpen(false);
@@ -173,17 +213,20 @@ export function TeacherInfoCard({
             <div className="mt-3">
               <p className="text-[17px] font-bold text-ink">{tp("teacher.bioLabel")}</p>
               <p
+                ref={bioRef}
                 className={`mt-1 whitespace-pre-line text-[15px] leading-6 text-gray-700 ${isBioExpanded ? "" : "line-clamp-3"}`}
               >
                 {teacher.bio}
               </p>
-              <button
-                type="button"
-                onClick={() => setIsBioExpanded((v) => !v)}
-                className="mt-1 text-sm font-bold text-primary hover:underline"
-              >
-                {isBioExpanded ? t("teacher.readLess") : t("teacher.readMore")}
-              </button>
+              {bioNeedsClamp && (
+                <button
+                  type="button"
+                  onClick={() => setIsBioExpanded((v) => !v)}
+                  className="mt-1 text-sm font-bold text-primary hover:underline"
+                >
+                  {isBioExpanded ? t("teacher.readLess") : t("teacher.readMore")}
+                </button>
+              )}
             </div>
           )}
 
@@ -192,8 +235,7 @@ export function TeacherInfoCard({
             teacher.languages?.length > 0 ||
             teacher.qualifications?.length > 0 ||
             teacher.curriculumStages?.length > 0 ||
-            teacher.examPrep?.length > 0 ||
-            teacher.teachingMethods?.length > 0) && (
+            teacher.examPrep?.length > 0) && (
             <div className="mt-4 flex flex-col gap-2.5 text-start">
               {teacher.subjects?.length > 0 && (
                 <FactChipsRow icon={BookOpen} label={t("teacher.subjects")} items={teacher.subjects} />
@@ -219,17 +261,6 @@ export function TeacherInfoCard({
                   items={teacher.examPrep}
                   isExpanded={isExamPrepExpanded}
                   onToggle={() => setIsExamPrepExpanded((v) => !v)}
-                  t={t}
-                />
-              )}
-              {teacher.teachingMethods?.length > 0 && (
-                <LongTextRow
-                  icon={ClipboardList}
-                  label={tp("teacher.teachingMethods")}
-                  text={teacher.teachingMethods.join("، ")}
-                  items={teacher.teachingMethods}
-                  isExpanded={isTeachingMethodsExpanded}
-                  onToggle={() => setIsTeachingMethodsExpanded((v) => !v)}
                   t={t}
                 />
               )}
