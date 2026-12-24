@@ -2434,6 +2434,7 @@
       "teacherImport": "استيراد المعلمين",
       "importBatches": "سجل الاستيراد",
       "notificationLogs": "سجل الإشعارات",
+      "whatsappBroadcasts": "رسائل واتساب",
       "chatUnreadAlerts": "تنبيهات",
       "legalPages": "المحتوى القانوني",
       "seoSettings": "إعدادات السيو",
@@ -4070,6 +4071,120 @@
       "colDate": "التاريخ",
       "colStatus": "الحالة",
       "empty": "لا توجد سجلات مطابقة"
+    },
+    "adminWhatsApp": {
+      "title": "رسائل واتساب",
+      "subtitle": "أرسل رسالة واتساب لطلاب أو معلمين بعينهم، أو لمجموعة تحددها الفلاتر — بقوالب واتساب المعتمدة",
+      "recipientsTitle": "المستلمون",
+      "messageTitle": "الرسالة",
+      "audience": {
+        "students": "الطلاب",
+        "teachers": "المعلمون",
+        "specific": "أشخاص محددون"
+      },
+      "any": "الكل",
+      "filters": {
+        "teacher": "المعلم",
+        "teacherHint": "طلاب لديهم اشتراك مع هذا المعلم",
+        "package": "الباقة",
+        "course": "الدورة",
+        "subscription": "حالة الاشتراك",
+        "subscriptionHint": "مع معلم/باقة/دورة بلا حالة محددة = المشتركون المدفوعون",
+        "educationType": "نوع التعليم",
+        "curriculum": "المنهج",
+        "grade": "الصف",
+        "country": "الدولة",
+        "region": "الولاية",
+        "teacherStatus": "حالة المعلم",
+        "teacherType": "نوع المعلم",
+        "registeredFrom": "سجّل من تاريخ",
+        "registeredTo": "سجّل حتى تاريخ"
+      },
+      "subscription": {
+        "active": "اشتراك جارٍ (له جلسات قادمة)",
+        "ended": "انتهى اشتراكهم (ولم يجدّدوا)",
+        "paid": "دفع (جارٍ أو منتهٍ)",
+        "pending_payment": "بانتظار الدفع",
+        "none": "بلا اشتراك مدفوع"
+      },
+      "educationType": {
+        "school": "مدرسي",
+        "university": "جامعي",
+        "training": "دورات تدريبية"
+      },
+      "teacherStatus": {
+        "verified": "معتمد",
+        "pending_verification": "بانتظار التحقق",
+        "active_unverified": "نشط غير موثّق",
+        "suspended": "موقوف",
+        "rejected": "مرفوض",
+        "created": "أُنشئ",
+        "invited": "مدعو"
+      },
+      "role": {
+        "student": "طالب",
+        "teacher": "معلم"
+      },
+      "specific": {
+        "searchPlaceholder": "ابحث بالاسم أو البريد أو رقم الهاتف",
+        "allRoles": "طلاب ومعلمون",
+        "noResults": "لا نتائج",
+        "add": "إضافة",
+        "added": "مُضاف"
+      },
+      "noNumber": "لا يوجد رقم واتساب",
+      "resetFilters": "مسح الفلاتر",
+      "previewButton": "معاينة المستلمين",
+      "previewing": "جارٍ الحساب...",
+      "previewResult": "يطابق الفلاتر {total} مستخدم — سيصل الإرسال إلى {reachable}، و{unreachable} بلا رقم واتساب",
+      "previewStale": "تغيّرت الفلاتر — أعد المعاينة",
+      "andMore": "و{count} آخرون",
+      "template": "القالب",
+      "templateHint": "القوالب المعتمدة في WhatsApp Manager — لإضافة قالب جديد أنشئه هناك وانتظر اعتماده",
+      "pickTemplate": "اختر قالباً",
+      "loadingTemplates": "جارٍ تحميل القوالب...",
+      "templatesError": "تعذّر جلب القوالب من واتساب",
+      "unsupported": "غير مدعوم",
+      "unsupportedReason": "لا يمكن الإرسال بهذا القالب من هنا: {reason}",
+      "variable": "المتغير {n}",
+      "nameHint": "اكتب {name} في أي متغير ليُستبدل باسم كل مستلم",
+      "messagePreview": "معاينة الرسالة",
+      "sampleName": "أحمد",
+      "send": "إرسال",
+      "confirm": "تأكيد إرسال الرسالة للمستلمين المطابقين؟",
+      "confirmWithCount": "سيتم إرسال الرسالة إلى {count} مستخدم — هل أنت متأكد؟",
+      "confirmSend": "نعم، أرسل",
+      "sending": "جارٍ الإرسال...",
+      "cancel": "إلغاء",
+      "sentNotice": "بدأ الإرسال — تابع النتيجة في سجل الرسائل أدناه",
+      "history": {
+        "title": "سجل الرسائل",
+        "empty": "لم تُرسل أي رسائل بعد",
+        "template": "القالب",
+        "audience": "المستلمون",
+        "results": "النتيجة",
+        "status": "الحالة",
+        "date": "التاريخ",
+        "sent": "أُرسل",
+        "failed": "فشل",
+        "queued": "بالانتظار",
+        "skipped": "بلا رقم:",
+        "details": "التفاصيل"
+      },
+      "broadcastStatus": {
+        "queued": "بالانتظار",
+        "processing": "قيد التوزيع",
+        "dispatched": "وُزّعت",
+        "failed": "فشلت"
+      },
+      "logs": {
+        "title": "نتيجة كل مستلم",
+        "allStatuses": "جميع الحالات",
+        "empty": "لا يوجد مستلمون",
+        "recipient": "المستلم",
+        "phone": "الرقم",
+        "status": "الحالة"
+      }
     },
     "adminChatUnreadAlerts": {
       "title": "تنبيهات",

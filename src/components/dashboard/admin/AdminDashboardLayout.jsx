@@ -21,6 +21,7 @@ import {
   Mail,
   Megaphone,
   MessageSquareWarning,
+  MessageCircle,
   Package,
   ShieldCheck,
   Settings,
@@ -178,6 +179,11 @@ const ADMIN_NAV_GROUPS = [
         key: "notificationLogs",
         icon: Mail,
         path: "/dashboard/admin/notification-logs",
+      },
+      {
+        key: "whatsappBroadcasts",
+        icon: MessageCircle,
+        path: "/dashboard/admin/whatsapp-broadcasts",
       },
       {
         key: "chatUnreadAlerts",
