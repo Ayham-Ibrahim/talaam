@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { PackagesSection } from '@/components/teacher/PackagesSection';
@@ -10,11 +10,13 @@ import { useTeacher } from '@/hooks/useTeachers';
 import { usePackages } from '@/hooks/useMeta';
 import { useT } from '@/hooks/useT';
 import { teacherProfilePath } from '@/lib/teacherPath';
+import { readBookingDraft } from '@/lib/bookingDraft';
 
 /** صفحة عرض كل باقات معلم معيّن — وجهة تاغ "عرض كل الباقات" بقسم الباقات في ملفه الشخصي */
 export function TeacherAllPackagesPage() {
   const t = useT();
   const { id } = useParams();
+  const location = useLocation();
   const { data: teacher, isLoading: teacherLoading, isError: teacherError, refetch: refetchTeacher } = useTeacher(id);
   const {
     data: packages,
@@ -24,6 +26,15 @@ export function TeacherAllPackagesPage() {
   } = usePackages(id);
   const [selectedPackageId, setSelectedPackageId] = useState(null);
   const selectedPackage = packages?.find((p) => p.id === selectedPackageId) ?? null;
+
+  // عائد من تسجيل الدخول أثناء الحجز — نعيد فتح دروار الباقة نفسها، والويدجت يسترجع اختياراته
+  useEffect(() => {
+    if (packagesLoading) return;
+    const draft = readBookingDraft(location.pathname);
+    if (draft && (packages ?? []).some((p) => p.id === draft.packageId)) {
+      setSelectedPackageId(draft.packageId);
+    }
+  }, [location.pathname, packages, packagesLoading]);
 
   if (teacherLoading) {
     return (
