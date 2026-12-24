@@ -1620,6 +1620,7 @@
     },
     "teacherSessions": {
       "package": "الباقة/الدورة",
+      "student": "الطالب",
       "type": "النوع",
       "subject": "المادة",
       "date": "الموعد",
