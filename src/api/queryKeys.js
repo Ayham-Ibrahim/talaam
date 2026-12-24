@@ -129,6 +129,8 @@ export const queryKeys = {
     whatsappBroadcastLogs: (id, filters) => ['admin', 'whatsapp-broadcasts', 'logs', id, filters],
     chatUnreadAlerts: (filters) => ['admin', 'chat-unread-alerts', filters],
     chatUnreadAlert: (id) => ['admin', 'chat-unread-alerts', 'details', id],
+    subscriptionRenewals: (filters) => ['admin', 'subscription-renewals', filters],
+    subscriptionRenewalsStats: (filters) => ['admin', 'subscription-renewals', 'stats', filters],
     reviews: (filters) => ['admin', 'reviews', filters],
     teacherSessionsReport: (filters) => ['admin', 'teacher-sessions-report', filters],
     // كلها تحت ['admin', 'payroll'] عمداً — أي تعديل (بونص/دفع/راتب) يُحدّث الصفحات الثلاث معاً

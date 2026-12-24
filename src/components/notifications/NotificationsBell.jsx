@@ -19,6 +19,17 @@ function sessionPathFor(role, sessionId) {
   return '/dashboard/student/sessions';
 }
 
+/** روابط التجديد تصل من الباك مطلقة (frontend_url) — navigate يحتاج المسار داخل التطبيق */
+function appPath(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return url;
+  }
+}
+
 function notificationContent(t, notification, role) {
   const { type, data } = notification;
   switch (type) {
@@ -70,6 +81,37 @@ function notificationContent(t, notification, role) {
           .filter(Boolean)
           .join(' — '),
         link: `/dashboard/admin/students/${data.studentId}`,
+      };
+    case 'SubscriptionLastSession':
+      // للطالب: بقيت جلسة واحدة — دعوة للتجديد قبل أن تتوقف الجلسات
+      return {
+        title: t('notifications.subscriptionLastSession').replace('{package}', data.packageTitle ?? '').replace('{teacher}', data.teacherName ?? ''),
+        body: `${t('notifications.subscriptionEndingSoonLast')} ${formatDateTime(data.lastSessionAt)} — ${t('notifications.subscriptionLastSessionHint')}`,
+        link: appPath(data.link),
+      };
+    case 'TeacherLastSessionNudge':
+      return {
+        title: t('notifications.teacherLastSessionNudge').replace('{name}', data.studentName ?? ''),
+        body: [data.packageTitle, formatDateTime(data.lastSessionAt), t('notifications.teacherLastSessionNudgeHint')].filter(Boolean).join(' — '),
+        link: '/dashboard/teacher/sessions',
+      };
+    case 'BookingSubscriptionEnded':
+      return {
+        title: t('notifications.subscriptionEnded').replace('{name}', data.studentName ?? '').replace('{package}', data.packageTitle ?? ''),
+        body: t('notifications.subscriptionEndedHint').replace('{teacher}', data.teacherName ?? ''),
+        link: appPath(data.link),
+      };
+    case 'RenewalReminder':
+      return {
+        title: t('notifications.renewalReminder').replace('{name}', data.studentName ?? ''),
+        body: [t('notifications.renewalReminderHint').replace('{teacher}', data.teacherName ?? ''), data.packageTitle].filter(Boolean).join(' — '),
+        link: appPath(data.link),
+      };
+    case 'RenewalFollowUpDue':
+      return {
+        title: t('notifications.renewalFollowUpDue').replace('{name}', data.studentName ?? ''),
+        body: [data.packageTitle, data.teacherName, data.studentPhone].filter(Boolean).join(' — '),
+        link: '/dashboard/admin/renewals',
       };
     case 'BookingRequestReceived':
       return {

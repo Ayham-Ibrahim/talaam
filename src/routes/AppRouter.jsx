@@ -59,6 +59,7 @@ const AdminSessionsPage = lazyWithRetry(() => import("@/pages/AdminSessionsPage"
 const AdminNotificationLogsPage = lazyWithRetry(() => import("@/pages/AdminNotificationLogsPage").then((m) => ({ default: m.AdminNotificationLogsPage })));
 const AdminWhatsAppBroadcastsPage = lazyWithRetry(() => import("@/pages/AdminWhatsAppBroadcastsPage").then((m) => ({ default: m.AdminWhatsAppBroadcastsPage })));
 const AdminChatUnreadAlertsPage = lazyWithRetry(() => import("@/pages/AdminChatUnreadAlertsPage").then((m) => ({ default: m.AdminChatUnreadAlertsPage })));
+const AdminSubscriptionRenewalsPage = lazyWithRetry(() => import("@/pages/AdminSubscriptionRenewalsPage").then((m) => ({ default: m.AdminSubscriptionRenewalsPage })));
 const AdminLegalPagesPage = lazyWithRetry(() => import("@/pages/AdminLegalPagesPage").then((m) => ({ default: m.AdminLegalPagesPage })));
 const AdminLegalPageEditorPage = lazyWithRetry(() => import("@/pages/AdminLegalPageEditorPage").then((m) => ({ default: m.AdminLegalPageEditorPage })));
 const AdminSeoPagesPage = lazyWithRetry(() => import("@/pages/AdminSeoPagesPage").then((m) => ({ default: m.AdminSeoPagesPage })));
@@ -510,6 +511,14 @@ export function AppRouter({ showWhatsAppWidget = false }) {
           element={
             <ProtectedRoute role="admin">
               <AdminChatUnreadAlertsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/renewals"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminSubscriptionRenewalsPage />
             </ProtectedRoute>
           }
         />

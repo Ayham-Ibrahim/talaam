@@ -34,6 +34,7 @@ import {
   MapPinned,
   Presentation,
   Receipt,
+  RefreshCcw,
   UserCog,
   ChevronLeft,
   Star,
@@ -70,6 +71,7 @@ const ADMIN_NAV_GROUPS = [
         path: "/dashboard/admin/academic-supporters",
       },
       { key: "students", icon: Users, path: "/dashboard/admin/students" },
+      { key: "subscriptionRenewals", icon: RefreshCcw, path: "/dashboard/admin/renewals" },
       {
         key: "accountants",
         icon: UserCog,
