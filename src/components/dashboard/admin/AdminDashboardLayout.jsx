@@ -21,6 +21,7 @@ import {
   Mail,
   Megaphone,
   MessageSquareWarning,
+  MessageCircle,
   Package,
   ShieldCheck,
   Settings,
@@ -33,6 +34,7 @@ import {
   MapPinned,
   Presentation,
   Receipt,
+  RefreshCcw,
   UserCog,
   ChevronLeft,
   Star,
@@ -69,6 +71,7 @@ const ADMIN_NAV_GROUPS = [
         path: "/dashboard/admin/academic-supporters",
       },
       { key: "students", icon: Users, path: "/dashboard/admin/students" },
+      { key: "subscriptionRenewals", icon: RefreshCcw, path: "/dashboard/admin/renewals" },
       {
         key: "accountants",
         icon: UserCog,
@@ -178,6 +181,11 @@ const ADMIN_NAV_GROUPS = [
         key: "notificationLogs",
         icon: Mail,
         path: "/dashboard/admin/notification-logs",
+      },
+      {
+        key: "whatsappBroadcasts",
+        icon: MessageCircle,
+        path: "/dashboard/admin/whatsapp-broadcasts",
       },
       {
         key: "chatUnreadAlerts",

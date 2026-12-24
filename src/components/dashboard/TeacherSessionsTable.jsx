@@ -49,6 +49,7 @@ export function TeacherSessionsTable({ sessions, onPostpone, onRespondDone }) {
         <thead>
           <tr className="border-b border-line">
             <th className="px-4 py-4 text-right font-bold text-ink">{t('dashboard.teacherSessions.package')}</th>
+            <th className="px-4 py-4 text-right font-bold text-ink">{t('dashboard.teacherSessions.student')}</th>
             <th className="px-4 py-4 text-center font-bold text-ink">{t('dashboard.teacherSessions.date')}</th>
             <th className="px-4 py-4 text-center font-bold text-ink">{t('dashboard.teacherSessions.status')}</th>
             <th className="px-4 py-4 text-center font-bold text-ink">{t('dashboard.teacherSessions.action')}</th>
@@ -58,12 +59,15 @@ export function TeacherSessionsTable({ sessions, onPostpone, onRespondDone }) {
           {sessions.map((session, i) => {
             const statusStyle = TEACHER_DISPLAY_STATUS_STYLES[teacherSessionDisplayStatus(session)];
             const title = session.booking?.package?.title ?? session.course?.title ?? '—';
+            // جلسة جماعية/دورة: كل الطلاب المسجّلين مفصولين بفاصلة
+            const studentNames = (session.attendees ?? []).map((a) => a.student?.user?.name).filter(Boolean).join('، ') || '—';
             // نفس نافذة الانضمام في الباك اند (قبل الموعد بخمس دقائق حتى نهايته) — كان الزر
             // يظهر دائماً لأي جلسة scheduled ثم يرفضه الباك اند 422 قبل موعدها.
             const canJoin = canJoinSession(session, session.join_url_teacher, now);
             return (
               <tr key={session.id} className={i % 2 === 1 ? 'bg-[#F7F8FD]' : ''}>
                 <td className="px-4 py-4 text-right font-semibold text-ink">{title}</td>
+                <td className="max-w-[220px] px-4 py-4 text-right text-ink">{studentNames}</td>
                 <td className="px-4 py-4 text-center text-ink" dir="ltr">
                   {formatDateTime(session.scheduled_at)}
                 </td>
