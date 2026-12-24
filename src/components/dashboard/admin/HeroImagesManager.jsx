@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Trash2 } from "lucide-react";
-import { ErrorState, Skeleton } from "@/components/ui";
+import { ApiErrorList, ErrorState, Skeleton } from "@/components/ui";
 import { useHeroImages } from "@/hooks/useMeta";
 import { useUploadHeroImage, useUpdateHeroImage, useDeleteHeroImage, useReorderHeroImage } from "@/hooks/useAdminSettings";
 import { HeroImageFormModal } from "./HeroImageFormModal";
@@ -8,9 +8,11 @@ import { HeroImageFormModal } from "./HeroImageFormModal";
 /**
  * إدارة صور/ويدجيتات الهيرو العائمة بالصفحة الرئيسية — جزء من محرّر محتوى
  * الصفحة الرئيسية بالداشبورد. كل عنصر إما "صورة عادية" (السلوك الأصلي) أو
- * نمط تفاعلي ("عرض خاص" — بطاقة باقة حقيقية تُختار من هنا). الشريحة
- * الافتراضية المدمجة بالكود (راجع Hero.jsx) تظهر دائماً كأول شريحة بالتسلسل
- * بصرف النظر عن هذه القائمة — أي عناصر تُضاف هنا تُضاف بعدها بالدور.
+ * نمط تفاعلي ("عرض خاص" — بطاقة باقة حقيقية تُختار من هنا). لازم تضل صورة
+ * واحدة على الأقل دائماً — زر الحذف معطَّل هنا لو ما تبقى غير عنصر واحد
+ * (ومرفوض أيضاً من السيرفر كطبقة حماية ثانية، راجع HeroImageController::destroy)
+ * لأن الواجهة العامة ما عاد عندها أي شريحة افتراضية مدمجة تظهر بديلاً لو
+ * فضيت القائمة بالكامل.
  * فورم الإضافة/التعديل مودال مستقل (HeroImageFormModal) — هذا المكوّن فقط
  * يعرض القائمة ويمرّر بيانات الحفظ للسيرفر.
  */
@@ -64,8 +66,11 @@ export function HeroImagesManager() {
         <div>
           <h2 className="text-sm font-bold text-ink">صور وويدجيتات الهيرو</h2>
           <p className="mt-1 text-xs text-ink-soft">
-            أضف عناصر هنا ليعرضها قسم الهيرو بالصفحة الرئيسية — صورة عادية، أو ويدجت تفاعلي (عرض خاص لباقة حقيقية). تظهر دوماً بعد الشريحة الافتراضية المدمجة بالتسلسل
+            أضف عناصر هنا ليعرضها قسم الهيرو بالصفحة الرئيسية — صورة عادية، أو ويدجت تفاعلي (عرض خاص لباقة حقيقية). يجب أن تبقى صورة واحدة على الأقل دائماً
           </p>
+          {deleteImage.isError && (
+            <ApiErrorList error={deleteImage.error} className="mt-3" />
+          )}
         </div>
         <button
           type="button"
@@ -88,7 +93,7 @@ export function HeroImagesManager() {
           </div>
         ) : images.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center text-sm text-ink-soft">
-            لا توجد عناصر مضافة بعد — الصفحة الرئيسية تعرض الشريحة الافتراضية فقط
+            لا توجد عناصر مضافة بعد — أضف عنصراً واحداً على الأقل ليظهر قسم الهيرو بالصفحة الرئيسية
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -120,8 +125,9 @@ export function HeroImagesManager() {
                     <button
                       type="button"
                       onClick={() => handleDelete(img.id)}
-                      disabled={pendingId === img.id}
+                      disabled={pendingId === img.id || images.length <= 1}
                       aria-label="حذف"
+                      title={images.length <= 1 ? "يجب أن تبقى صورة هيرو واحدة على الأقل" : "حذف"}
                       className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-accent-pink shadow-md disabled:opacity-50"
                     >
                       <Trash2 size={16} />

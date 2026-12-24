@@ -16,6 +16,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { Card } from "@/components/ui";
 import { StatsBand } from "@/components/home/sections";
+import { SeasonalDivider } from "@/components/common/SeasonalDivider";
 import { useT } from "@/hooks/useT";
 
 const VALUE_ICONS = {
@@ -123,6 +124,8 @@ export function AboutPage() {
         </motion.div>
       </section>
 
+      <SeasonalDivider index={0} />
+
       {/* الفرق الحقيقي — مقارنة مباشرة بدل شبكة "قيمنا" الأيقونية العامة */}
       <section className="container-app mt-20">
         <motion.div initial="hidden" whileInView="visible" viewport={viewportOnce} variants={fadeUp}>
@@ -209,11 +212,15 @@ export function AboutPage() {
         </div>
       </section>
 
+      <SeasonalDivider index={1} />
+
       {/* أرقام لا وعود — بدل شبكة "لماذا منصة تعلم" الأيقونية (مكررة مع الصفحة الرئيسية) */}
       <section className="mt-20 bg-[#FBF9FB] py-14">
         {/* StatsBand تضيف container-app/mt-14 الخاصين بها — لا تُلفّ بحاوية إضافية هنا */}
         <StatsBand />
       </section>
+
+      <SeasonalDivider index={2} />
 
       {/* Values */}
       <section className="container-app mt-20">
@@ -244,6 +251,8 @@ export function AboutPage() {
           })}
         </div>
       </section>
+
+      <SeasonalDivider index={3} />
 
       {/* Why platform */}
       <section className="mt-14 bg-[#FBF9FB] py-10">

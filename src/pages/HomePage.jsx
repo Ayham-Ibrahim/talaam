@@ -2,6 +2,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { Hero } from "@/components/home/Hero";
 import { EcosystemSection } from "@/motion/ambient/AmbientEnvironment";
+import { SeasonalDivider } from "@/components/common/SeasonalDivider";
 import {
   EducationTypes,
   FeaturedTeachers,
@@ -22,17 +23,25 @@ export function HomePage() {
       />
       <EcosystemSection id="hero">
         <Hero />
+        <SeasonalDivider index={0} />
         <EducationTypes />
       </EcosystemSection>
 
+      <SeasonalDivider index={1} />
+
       <EcosystemSection id="teachers">
         <FeaturedTeachers />
+        <SeasonalDivider index={2} />
         <StatsBand />
       </EcosystemSection>
 
+      <SeasonalDivider index={3} />
+
       <EcosystemSection id="content">
         <WhyChooseUs />
+        <SeasonalDivider index={0} />
         <Testimonials />
+        <SeasonalDivider index={1} />
         <CTASection />
       </EcosystemSection>
     </PageContainer>

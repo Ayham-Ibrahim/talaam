@@ -77,6 +77,7 @@ export function TeacherAllPackagesPage() {
           refetch={refetchPackages}
           selectedPackageId={selectedPackageId}
           onSelect={(pkg) => setSelectedPackageId(pkg.id)}
+          teacherId={teacher.id}
           chatTeacherId={teacher.id}
           showAll
         />

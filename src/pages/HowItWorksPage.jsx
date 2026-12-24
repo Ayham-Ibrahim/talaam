@@ -5,6 +5,7 @@ import { Seo } from "@/components/seo/Seo";
 import { faqJsonLd } from "@/lib/seo";
 import { HowItWorks } from "@/components/home/sections";
 import { FaqSection } from "@/components/common/FaqAccordion";
+import { SeasonalDivider } from "@/components/common/SeasonalDivider";
 import { useT } from "@/hooks/useT";
 import { usePageContentText } from "@/hooks/useMeta";
 
@@ -85,8 +86,12 @@ export function HowItWorksPage() {
         </div>
       </section>
 
+      <SeasonalDivider index={0} />
+
       {/* Steps (student/teacher toggle + connected timeline) */}
       <HowItWorks />
+
+      <SeasonalDivider index={1} />
 
       {/* All learning tools in one place */}
       <section className="container-app mt-24 mb-16">
@@ -187,6 +192,8 @@ export function HowItWorksPage() {
           </div>
         </div>
       </section>
+
+      <SeasonalDivider index={2} />
 
       <FaqSection title={t("howItWorksPage.faqTitle")} faqs={faqs} />
     </PageContainer>

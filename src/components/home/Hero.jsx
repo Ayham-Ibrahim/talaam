@@ -19,13 +19,21 @@ import { useFeaturedTeachers } from "@/hooks/useTeachers";
 import { teacherProfilePath } from "@/lib/teacherPath";
 import { HeroSearchBox } from "@/components/home/HeroSearchBox";
 
-// الصورة الافتراضية (تظهر ما دام الأدمن لم يرفع أي صورة من داشبورد "صور
-// الهيرو" بعد). الغراديانت مُستخرَج فعلياً من هذه الصورة عبر
-// FileStorage::extractGradientColors (نفس آلية صور الأدمن).
-// الصورة القديمة (hero-teacher.webp) باقية بمجلد public للاستخدام لاحقاً لو احتجناها.
+// احتياط طارئ بحت — لا يظهر إطلاقاً في الوضع الطبيعي، لأن لوحة الأدمن (صور
+// الهيرو) تمنع حذف آخر صورة متبقية (راجع HeroImageController::destroy)، فتبقى
+// صورة واحدة على الأقل دائماً بالداشبورد. يظهر فقط لو جاءت القائمة فاضية
+// فعلياً (مثلاً قبل أي تشغيل لقاعدة بيانات جديدة لم يُضَف لها هيرو بعد).
 const DEFAULT_SLIDE = {
   path: "/hero-default.jpg",
   gradient: ["#183060", "#101040", "#102840"],
+};
+
+// شريحة محايدة بلا صورة (path فاضي) تُعرض فقط أثناء التحميل الأول لصور
+// الهيرو من الداشبورد — تمنع ظهور DEFAULT_SLIDE كومضة سريعة قبل وصول الصور
+// الحقيقية (الغراديان وحده يظهر لحظياً، بدل صورة الرجل الافتراضية).
+const LOADING_SLIDE = {
+  path: null,
+  gradient: ["#E7ECF3", "#E7ECF3", "#E7ECF3"],
 };
 
 // قصّ قطري بسيط للوحة الصورة (خط مستقيم، يتمدّد بثبات مهما كانت أبعاد
@@ -256,11 +264,18 @@ export function Hero() {
   const slideIntervalMs = (heroSettings?.slideIntervalSeconds ?? DEFAULT_SLIDE_INTERVAL_MS / 1000) * 1000;
 
   // صور الهيرو المرفوعة من داشبورد الأدمن (كل صورة بتدرّجها المحسوَّب وقت
-  // الرفع بالسيرفر) — الشريحة الافتراضية المدمجة بالكود (DEFAULT_SLIDE) تظهر
-  // دائماً أولاً بالتسلسل، وتُضاف عناصر الأدمن (إن وُجدت) بعدها بالدور، بدل
-  // أن تختفي الافتراضية كلياً حين توجد عناصر أخرى
-  const { data: heroImages } = useHeroImages();
-  const slides = [DEFAULT_SLIDE, ...(heroImages ?? [])];
+  // الرفع بالسيرفر) — تُعرض وحدها حصراً؛ الشريحة الافتراضية المدمجة بالكود
+  // (DEFAULT_SLIDE) لا تُقحَم معها، وتبقى فقط احتياطاً لحالة فراغ القائمة
+  // الطارئة (راجع ملاحظة DEFAULT_SLIDE أعلاه). أثناء التحميل الأول (قبل وصول
+  // أي رد من السيرفر) تُعرض LOADING_SLIDE المحايدة كي لا تومض DEFAULT_SLIDE
+  // على الشاشة للحظة قبل ظهور الصور الحقيقية.
+  const { data: heroImages, isLoading: heroImagesLoading } = useHeroImages();
+  const slides =
+    heroImages && heroImages.length > 0
+      ? heroImages
+      : heroImagesLoading
+        ? [LOADING_SLIDE]
+        : [DEFAULT_SLIDE];
 
   // إحصاءات حقيقية (نفس مصدر StatsBand) — ثلاثة فقط هون بترتيب ثابت
   const { data: stats } = useStats();
