@@ -65,22 +65,76 @@ function ContactCell({ student }) {
   );
 }
 
-/** حالة المتابعة: قائمة منسدلة للأدمن، أو شارة "جدّد" ثابتة مع آخر رسالة سبقت التجديد */
+/** مواد الطالب المنتهية (آخر اشتراك لكل مادة): المادة والمعلم وتاريخ الانتهاء، وهل جدّد نفس المادة */
+function SubjectsCell({ subjects }) {
+  const t = useT();
+
+  return (
+    <div className="flex flex-col gap-2">
+      {subjects.map((subject) => (
+        <div key={subject.renewal_id} className="flex flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-ink">{subject.subject ?? subject.package ?? "—"}</span>
+            {subject.renewed ? (
+              <span
+                title={subject.renewed_with ? [subject.renewed_with.package, subject.renewed_with.teacher].filter(Boolean).join(" — ") : undefined}
+                className={`inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-[11px] font-bold ${STATUS_STYLES.renewed}`}
+              >
+                <Check size={11} />
+                {t(key("status.renewed"))}
+              </span>
+            ) : (
+              <span className="rounded-pill bg-accent-pink/10 px-2 py-0.5 text-[11px] font-bold text-accent-pink">{t(key("notRenewed"))}</span>
+            )}
+          </div>
+          <span className="text-xs text-ink-soft">
+            {[subject.teacher, subject.subject ? subject.package : null].filter(Boolean).join(" — ")}
+          </span>
+          <span className="text-xs text-ink-soft">
+            {t(key("endedOn"))} {formatDateTime(subject.ended_at)}
+            {subject.renewed && subject.renewed_after && ` · ${t(key(`after.${subject.renewed_after}`))}`}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** اشتراكات الطالب الجارية الآن — عند أي معلم وفي أي مادة */
+function ActiveCell({ subscriptions }) {
+  const t = useT();
+
+  if (subscriptions.length === 0) {
+    return <span className="text-xs text-ink-soft">{t(key("noActive"))}</span>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {subscriptions.map((booking) => (
+        <div key={booking.booking_id} className="flex flex-col gap-0.5">
+          <span className="font-semibold text-success">
+            {booking.subject ?? booking.package ?? "—"}
+            {["pending_teacher_confirmation", "pending_payment"].includes(booking.status) && (
+              <span className="font-normal text-ink-soft"> ({t(key("pendingRequest"))})</span>
+            )}
+          </span>
+          {booking.teacher && <span className="text-xs text-ink-soft">{booking.teacher}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** حالة المتابعة للطالب: قائمة منسدلة للأدمن، أو شارة "جدّد" ثابتة إن جدّد كل مواده */
 function StatusCell({ renewal, onChange, disabled }) {
   const t = useT();
 
   if (renewal.follow_up_status === "renewed") {
     return (
-      <div className="flex flex-col items-start gap-1">
-        <span className={`inline-flex items-center gap-1 rounded-pill px-3 py-1 text-xs font-bold ${STATUS_STYLES.renewed}`}>
-          <Check size={12} />
-          {t(key("status.renewed"))}
-        </span>
-        <span className="text-xs text-ink-soft">
-          {formatDateTime(renewal.renewed_at)}
-          {renewal.renewed_after && ` — ${t(key(`after.${renewal.renewed_after}`))}`}
-        </span>
-      </div>
+      <span className={`inline-flex items-center gap-1 rounded-pill px-3 py-1 text-xs font-bold ${STATUS_STYLES.renewed}`}>
+        <Check size={12} />
+        {t(key("status.renewed"))}
+      </span>
     );
   }
 
@@ -133,20 +187,21 @@ function NoteCell({ renewal, onSave, isSaving }) {
 }
 
 /**
- * "لم يجدّدوا": كل اشتراك انتهى مع حالة متابعته — قائمة عمل يومية للتواصل مع الطلاب. بانتظار المتابعة
- * أولاً. "لا يرغب" توقف التذكيرات الآلية للطالب، و"جدّد" تُضبط تلقائياً بأول حجز جديد له.
+ * "لم يجدّدوا": صف لكل طالب بمواده المنتهية — جدّد كل مادة إن حجز نفس المادة بعدها (عند أي معلم) —
+ * واشتراكاته الجارية. قائمة عمل يومية للتواصل، بانتظار المتابعة أولاً. الحالة والملاحظة للطالب.
  */
 export function AdminSubscriptionRenewalsPage() {
   const t = useT();
   const { user } = useAuth();
   const [status, setStatus] = useState("pending");
+  const [active, setActive] = useState("");
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
 
   const range = { from: from || undefined, to: to || undefined };
-  const listFilters = { ...range, status: status || undefined, search: search || undefined };
+  const listFilters = { ...range, status: status || undefined, active: active || undefined, search: search || undefined };
   const { data, isLoading, isError, refetch } = useAdminSubscriptionRenewals({ ...listFilters, page, per_page: PAGE_SIZE });
   const { data: stats } = useAdminSubscriptionRenewalsStats(range);
   const update = useUpdateSubscriptionRenewal();
@@ -211,13 +266,23 @@ export function AdminSubscriptionRenewalsPage() {
             className="w-full max-w-xs rounded-btn border border-line bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           <SmoothSelect
-            className="max-w-xs"
+            className="min-w-[220px] max-w-xs"
             value={status}
             onChange={withPageReset(setStatus)}
             options={[
               { value: "pending", label: t(key("filterPending")) },
               ...[...MANUAL_STATUSES, "renewed"].map((s) => ({ value: s, label: t(key(`status.${s}`)) })),
               { value: "", label: t(key("filterAll")) },
+            ]}
+          />
+          <SmoothSelect
+            className="min-w-[220px] max-w-xs"
+            value={active}
+            onChange={withPageReset(setActive)}
+            options={[
+              { value: "", label: t(key("filterActiveAll")) },
+              { value: "without", label: t(key("filterActiveWithout")) },
+              { value: "with", label: t(key("filterActiveWith")) },
             ]}
           />
           <label className="flex items-center gap-2 text-sm text-ink-soft">
@@ -262,8 +327,8 @@ export function AdminSubscriptionRenewalsPage() {
               <thead>
                 <tr className="border-b border-line">
                   <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colStudent"))}</th>
-                  <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colTeacherPackage"))}</th>
-                  <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colEndedAt"))}</th>
+                  <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colSubjects"))}</th>
+                  <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colActive"))}</th>
                   <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colMessages"))}</th>
                   <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colStatus"))}</th>
                   <th className="px-4 py-4 text-right font-bold text-ink">{t(key("colNote"))}</th>
@@ -271,25 +336,16 @@ export function AdminSubscriptionRenewalsPage() {
               </thead>
               <tbody className="divide-y divide-line">
                 {renewals.map((renewal, i) => (
-                  <tr key={renewal.id} className={i % 2 === 1 ? "bg-[#FAFBFD]" : ""}>
+                  <tr key={renewal.student.id} className={`align-top ${i % 2 === 1 ? "bg-[#FAFBFD]" : ""}`}>
                     <td className="px-4 py-4 text-right">
                       <ContactCell student={renewal.student} />
+                      <div className="mt-1 text-xs text-ink-soft">{t(key("daysAgo")).replace("{n}", renewal.days_since_ended)}</div>
                     </td>
                     <td className="px-4 py-4 text-right">
-                      <div className="flex flex-col gap-0.5">
-                        <Link to={`/dashboard/admin/teachers/${renewal.teacher.id}`} className="font-semibold text-ink hover:text-primary">
-                          {renewal.teacher.name ?? "—"}
-                        </Link>
-                        <span className="text-xs text-ink-soft">{renewal.package.title ?? "—"}</span>
-                      </div>
+                      <SubjectsCell subjects={renewal.subjects} />
                     </td>
                     <td className="px-4 py-4 text-right">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-ink">{formatDateTime(renewal.ended_at)}</span>
-                        <span className="text-xs text-ink-soft">
-                          {t(key("daysAgo")).replace("{n}", renewal.days_since_ended)}
-                        </span>
-                      </div>
+                      <ActiveCell subscriptions={renewal.active_subscriptions} />
                     </td>
                     <td className="px-4 py-4 text-right text-xs text-ink-soft">
                       <div className="flex flex-col gap-0.5">
@@ -305,7 +361,7 @@ export function AdminSubscriptionRenewalsPage() {
                       <StatusCell
                         renewal={renewal}
                         disabled={update.isPending}
-                        onChange={(value) => update.mutate({ id: renewal.id, follow_up_status: value })}
+                        onChange={(value) => update.mutate({ studentId: renewal.student.id, follow_up_status: value })}
                       />
                       {renewal.followed_up_by && (
                         <div className="mt-1 text-xs text-ink-soft">
@@ -315,10 +371,10 @@ export function AdminSubscriptionRenewalsPage() {
                     </td>
                     <td className="px-4 py-4 text-right">
                       <NoteCell
-                        key={`${renewal.id}-${renewal.note ?? ""}`}
+                        key={`${renewal.student.id}-${renewal.note ?? ""}`}
                         renewal={renewal}
                         isSaving={update.isPending}
-                        onSave={(note) => update.mutate({ id: renewal.id, note: note || null })}
+                        onSave={(note) => update.mutate({ studentId: renewal.student.id, note: note || null })}
                       />
                     </td>
                   </tr>

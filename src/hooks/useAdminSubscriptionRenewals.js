@@ -27,7 +27,7 @@ export function useExportSubscriptionRenewals() {
 export function useUpdateSubscriptionRenewal() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...payload }) => adminSubscriptionRenewalsService.updateRenewal(id, payload),
+    mutationFn: ({ studentId, ...payload }) => adminSubscriptionRenewalsService.updateStudent(studentId, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'subscription-renewals'] }),
   });
 }
