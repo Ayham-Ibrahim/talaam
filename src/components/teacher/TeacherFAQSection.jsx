@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, HelpCircle } from 'lucide-react';
 import { useProfileT } from '@/hooks/useProfileT';
 
 /** One accordion row — question always visible, answer reveals under it when open */
-function FaqItem({ faq, isOpen, onToggle }) {
+function FaqItem({ faq, isOpen, onToggle, className = '' }) {
   return (
     <div
       className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
         isOpen ? 'border-primary/20 bg-primary/[0.04]' : 'border-line/60 bg-white'
-      }`}
+      } ${className}`}
     >
       <button
         type="button"
@@ -48,8 +48,9 @@ function FaqItem({ faq, isOpen, onToggle }) {
 /**
  * أسئلة شائعة حقيقية يديرها المعلم بنفسه (أو الأدمن نيابة عنه) من لوحة
  * التحكم — لا محتوى ثابت عام. القسم لا يظهر إطلاقاً إن لم يُضِف المعلم أي
- * سؤال بعد. شارة + عنوان + وصف على جهة البداية، والأكورديون على جهة النهاية
- * (يعكس المرجع LTR بشكل صحيح لموقعنا RTL).
+ * سؤال بعد. عنوان القسم بنفس نمط باقي عناوين صفحة المعلم (أيقونة + text-lg
+ * font-bold، راجع PairCarouselSection/PackagesSection) بدل الشارة والخط
+ * الكبير السابقين اللي كانا مختلفين عن بقية السيكشنز.
  */
 export function TeacherFAQSection({ teacher }) {
   const t = useProfileT(teacher);
@@ -62,15 +63,14 @@ export function TeacherFAQSection({ teacher }) {
     <div className="mt-6 border-t border-line/60 pt-6">
       {/* Row 1 — the title block, full width on its own row (not side-by-side with the questions anymore) */}
       <div className="text-start">
-        <span className="inline-flex items-center gap-1.5 rounded-pill bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">
-          <Plus size={13} />
-          {t('teacher.faqBadge')}
-        </span>
-        <h3 className="mt-4 text-2xl font-bold leading-tight text-ink sm:text-[28px]">{t('teacher.faqTitle')}</h3>
-        <p className="mt-3 text-sm leading-[1.8] text-ink-soft">{t('teacher.faqSubtitle')}</p>
+        <h3 className="flex items-center gap-2 text-lg font-bold text-[#1E1E1E]">
+          <HelpCircle size={18} className="text-primary" />
+          {t('teacher.faqTitle')}
+        </h3>
       </div>
 
-      {/* Row 2 — the questions, full width, two columns. items-start (not the grid default of stretch) is what lets an expanded card grow taller than its row-mate instead of forcing both to match height */}
+      {/* Row 2 — the questions, full width, two columns. items-start (not the grid default of stretch) is what lets an expanded card grow taller than its row-mate instead of forcing both to match height.
+          سؤال واحد بس: ياخد العرض الكامل (عمودين) بدل ما يضل بعمود واحد وحيدة فاضية جنبه */}
       <div className="mt-6 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
         {faqs.map((faq) => (
           <FaqItem
@@ -78,6 +78,7 @@ export function TeacherFAQSection({ teacher }) {
             faq={faq}
             isOpen={openId === faq.id}
             onToggle={() => setOpenId((current) => (current === faq.id ? null : faq.id))}
+            className={faqs.length === 1 ? 'sm:col-span-2' : undefined}
           />
         ))}
       </div>

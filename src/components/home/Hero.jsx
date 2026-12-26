@@ -285,7 +285,10 @@ export function Hero() {
 
   // عرض تلقائي بحت — يدور بلا توقف بصرف النظر عن الهوفر، لا تفاعل مع الماوس هنا
   // إطلاقاً، إلا أثناء فتح مودال البحث (searchOpen) كي لا تتبدّل الشريحة من
-  // تحت المستخدم وهو يكتب بحثه
+  // تحت المستخدم وهو يكتب بحثه. slideIndex مُدرَج بالاعتماديات عمداً كي يُعاد
+  // تشغيل المؤقّت من الصفر بكل مرة يتغيّر فيها (تلقائياً أو يدوياً عبر
+  // الأسهم/النقاط/السحب) — بدونه كان المؤقّت القديم يكمل عدّه بعد أي تنقّل
+  // يدوي فتصير الشريحة التالية تتبدّل بعد وقت متبقٍّ عشوائي بدل فترة كاملة.
   useEffect(() => {
     if (slides.length <= 1 || searchOpen) return;
     const id = setInterval(
@@ -293,7 +296,7 @@ export function Hero() {
       slideIntervalMs,
     );
     return () => clearInterval(id);
-  }, [slides.length, slideIntervalMs, searchOpen]);
+  }, [slides.length, slideIntervalMs, searchOpen, slideIndex]);
 
   // لو صار عدد الصور أقل (حذف أدمن صورة) والمؤشر الحالي صار خارج النطاق
   useEffect(() => {
