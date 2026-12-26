@@ -30,6 +30,18 @@ export const adminSubscriptionRenewalsService = {
     return data.data;
   },
 
+  /** نفس فلاتر القائمة (بلا ترقيم) — ملف Excel */
+  async exportRenewals(filters = {}) {
+    if (config.useMocks) {
+      await mockDelay(500);
+      return new Blob(['Demo mode — no real export available.'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+    const { data } = await client.get(endpoints.admin.subscriptionRenewalsExport, { params: filters, responseType: 'blob' });
+    return data;
+  },
+
   /** payload: follow_up_status و/أو note */
   async updateRenewal(id, payload) {
     const { data } = await client.patch(endpoints.admin.subscriptionRenewal(id), payload);

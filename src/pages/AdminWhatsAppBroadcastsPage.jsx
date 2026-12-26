@@ -77,8 +77,8 @@ function fill(text, vars) {
 }
 
 /** نص القالب بعد تعويض {{1}}، {{2}}... بقيم الأدمن — للمعاينة فقط */
-function renderTemplateBody(body, values) {
-  return body.replace(/\{\{(\d+)\}\}/g, (match, n) => values[Number(n) - 1] || match);
+function renderTemplateBody(body, variables, values) {
+  return body.replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/g, (match, name) => values[variables.indexOf(name)] || match);
 }
 
 function Field({ label, children, hint }) {
@@ -554,7 +554,7 @@ export function AdminWhatsAppBroadcastsPage() {
   const selectTemplate = (key) => {
     setTemplateKey(key);
     const next = templates.find((tpl) => `${tpl.name}|${tpl.language}` === key);
-    setParameters(Array.from({ length: next?.variables_count ?? 0 }, () => ""));
+    setParameters((next?.variables ?? []).map(() => ""));
   };
 
   const canSend =
@@ -565,7 +565,17 @@ export function AdminWhatsAppBroadcastsPage() {
 
   const handleSend = () => {
     send.mutate(
-      { template: template.name, language: template.language, parameters, filters: requestFilters },
+      {
+        template: template.name,
+        language: template.language,
+        parameter_format: template.parameter_format,
+        // متغيرات بأسماء تُرسل اسم => قيمة، والمرقّمة قائمة بالترتيب
+        parameters:
+          template.parameter_format === "NAMED"
+            ? Object.fromEntries(template.variables.map((name, i) => [name, parameters[i]]))
+            : parameters,
+        filters: requestFilters,
+      },
       {
         onSuccess: () => {
           setConfirming(false);
@@ -713,7 +723,7 @@ export function AdminWhatsAppBroadcastsPage() {
                   parameters.map((value, i) => (
                     <Field
                       key={i}
-                      label={fill(t("dashboard.adminWhatsApp.variable"), { n: i + 1 })}
+                      label={fill(t("dashboard.adminWhatsApp.variable"), { n: template.variables[i] })}
                       hint={i === 0 ? t("dashboard.adminWhatsApp.nameHint") : undefined}
                     >
                       <textarea
@@ -732,7 +742,7 @@ export function AdminWhatsAppBroadcastsPage() {
                   <div className="rounded-2xl bg-[#E7F5E9] p-4">
                     <div className="whitespace-pre-wrap rounded-xl bg-white p-4 text-sm leading-7 text-ink shadow-sm">
                       {template.header && <div className="mb-2 font-bold">{template.header}</div>}
-                      {renderTemplateBody(template.body, parameters.map((p) => p.replaceAll(NAME_PLACEHOLDER, t("dashboard.adminWhatsApp.sampleName"))))}
+                      {renderTemplateBody(template.body, template.variables, parameters.map((p) => p.replaceAll(NAME_PLACEHOLDER, t("dashboard.adminWhatsApp.sampleName"))))}
                       {template.footer && <div className="mt-2 text-xs text-ink-soft">{template.footer}</div>}
                     </div>
                   </div>
