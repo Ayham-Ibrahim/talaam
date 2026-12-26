@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { FileSpreadsheet, Plus } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { AdminStudentsFilterBar } from "@/components/dashboard/admin/AdminStudentsFilterBar";
@@ -16,11 +16,29 @@ import { useT } from "@/hooks/useT";
 const PAGE_SIZE = 10;
 const DEFAULT_FILTERS = { educationType: "", countryId: "", regionId: "", search: "" };
 
+/** رقم id من باراميتر رابط نصّي (countryId/regionId)، أو "" إن كان غائباً/غير رقمي — نفس نمط SearchPage */
+function parseIdParam(raw) {
+  if (!raw) return "";
+  const n = Number(raw);
+  return Number.isInteger(n) ? n : "";
+}
+
 export function AdminStudentsPage() {
   const t = useT();
   const { user } = useAuth();
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // يدعم الدخول المباشر برابط مُفلتَر مسبقاً/مُشارَك — القيمة الأولية فقط
+  // عبر lazy init، نفس نمط SearchPage/AdminTeachersPage
+  const [filters, setFilters] = useState(() => ({
+    educationType: searchParams.get("educationType") ?? DEFAULT_FILTERS.educationType,
+    countryId: parseIdParam(searchParams.get("countryId")),
+    regionId: parseIdParam(searchParams.get("regionId")),
+    search: searchParams.get("search") ?? DEFAULT_FILTERS.search,
+  }));
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get("page"));
+    return Number.isInteger(p) && p > 0 ? p : 1;
+  });
   const [showAddModal, setShowAddModal] = useState(false);
   const { data, isLoading, isError, refetch } = useAdminStudentsList(filters);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -44,6 +62,18 @@ export function AdminStudentsPage() {
     setFilters((prev) => ({ ...prev, [key]: value, ...(key === "countryId" ? { regionId: "" } : {}) }));
     setPage(1);
   };
+
+  // مزامنة الفلاتر الحالية مع رابط الصفحة كي يبقى قابلاً للمشاركة وثابتاً
+  // عند تحديث الصفحة — replace لا push، كي لا يتراكم سجل تصفّح بكل تغيير فلتر
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (filters.educationType) next.set("educationType", filters.educationType);
+    if (filters.countryId) next.set("countryId", String(filters.countryId));
+    if (filters.regionId) next.set("regionId", String(filters.regionId));
+    if (filters.search) next.set("search", filters.search);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [filters, page, setSearchParams]);
 
   if (!user) return <Navigate to="/login" replace />;
 
