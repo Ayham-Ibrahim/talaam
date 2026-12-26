@@ -92,7 +92,7 @@ export function TeacherProfileSummaryCard({ teacher, actions, isActing, actionEr
         <InfoRow
           icon={GraduationCap}
           label={t('dashboard.adminTeacherDetail.qualificationLabel')}
-          value={QUALIFICATION_LABELS[teacher.qualification]}
+          value={(teacher.qualifications ?? []).map((q) => QUALIFICATION_LABELS[q] ?? q).join('، ')}
         />
         <InfoRow
           icon={GraduationCap}

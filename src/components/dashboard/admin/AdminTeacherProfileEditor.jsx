@@ -162,7 +162,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
     phone: '',
     teacher_type: teacher.type,
     bio: '',
-    qualification: '',
+    qualifications: [],
     experience_years: '',
     city: '',
     country_id: '',
@@ -218,7 +218,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         phone: teacher.phone ?? '',
         teacher_type: teacher.type,
         bio: teacher.bio ?? '',
-        qualification: teacher.qualification ?? '',
+        qualifications: teacher.qualifications ?? [],
         experience_years: teacher.experienceYears ?? '',
         city: teacher.city ?? '',
         country_id: teacher.country?.id ?? '',
@@ -245,7 +245,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
   const savedType = teacher.type;
   const missingItems = [
     !teacher.bio && PROFILE_FIELD_LABELS.bio,
-    savedType !== 'training_center' && !teacher.qualification && PROFILE_FIELD_LABELS.qualification,
+    savedType !== 'training_center' && !(teacher.qualifications ?? []).length && PROFILE_FIELD_LABELS.qualification,
     !teacher.experienceYears && PROFILE_FIELD_LABELS.experience_years,
     !(teacher.subjects ?? []).length && PROFILE_FIELD_LABELS.subject_ids,
     !(teacher.languages ?? []).length && PROFILE_FIELD_LABELS.language_ids,
@@ -308,7 +308,7 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         ...(form.email.trim() ? { email: form.email.trim() } : {}),
         phone: form.phone.trim() || null,
         bio: form.bio || null,
-        qualification: form.qualification || null,
+        qualifications: form.qualifications,
         experience_years: form.experience_years || null,
         city: form.city || null,
         country_id: form.country_id || null,
@@ -483,16 +483,17 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
             </label>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <SmoothSelect
+              <MultiSelectChips
                 label={
                   isTrainingCenter
                     ? t('dashboard.adminTeacherDetail.profileEditor.qualificationLabel')
                     : required(t('dashboard.adminTeacherDetail.profileEditor.qualificationLabel'))
                 }
-                value={form.qualification}
-                onChange={(v) => setForm((prev) => ({ ...prev, qualification: v }))}
+                values={form.qualifications}
+                onChange={(v) => setForm((prev) => ({ ...prev, qualifications: v }))}
                 options={QUALIFICATION_OPTIONS}
                 placeholder="—"
+                max={5}
               />
               <SmoothSelect
                 label={required(t('dashboard.adminTeacherDetail.profileEditor.experienceLabel'))}
