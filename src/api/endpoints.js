@@ -439,6 +439,7 @@ export const endpoints = {
     subscriptionRenewals: '/admin/subscription-renewals',
     subscriptionRenewal: (id) => `/admin/subscription-renewals/${id}`,
     subscriptionRenewalsStats: '/admin/subscription-renewals/stats',
+    subscriptionRenewalsExport: '/admin/subscription-renewals/export',
     reviews: '/reviews',
     hideReview: (id) => `/reviews/${id}/hide`,
     unhideReview: (id) => `/reviews/${id}/unhide`,

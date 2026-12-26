@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Check, Mail, Phone, StickyNote } from "lucide-react";
+import { Check, Download, Mail, Phone, StickyNote } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { Pagination } from "@/components/dashboard/Pagination";
 import { SmoothSelect } from "@/components/dashboard/SmoothSelect";
@@ -9,8 +9,10 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   useAdminSubscriptionRenewals,
   useAdminSubscriptionRenewalsStats,
+  useExportSubscriptionRenewals,
   useUpdateSubscriptionRenewal,
 } from "@/hooks/useAdminSubscriptionRenewals";
+import { saveBlob } from "@/lib/download";
 import { formatDateTime } from "@/lib/formatters";
 import { useT } from "@/hooks/useT";
 
@@ -144,15 +146,11 @@ export function AdminSubscriptionRenewalsPage() {
   const [page, setPage] = useState(1);
 
   const range = { from: from || undefined, to: to || undefined };
-  const { data, isLoading, isError, refetch } = useAdminSubscriptionRenewals({
-    ...range,
-    status: status || undefined,
-    search: search || undefined,
-    page,
-    per_page: PAGE_SIZE,
-  });
+  const listFilters = { ...range, status: status || undefined, search: search || undefined };
+  const { data, isLoading, isError, refetch } = useAdminSubscriptionRenewals({ ...listFilters, page, per_page: PAGE_SIZE });
   const { data: stats } = useAdminSubscriptionRenewalsStats(range);
   const update = useUpdateSubscriptionRenewal();
+  const exportRenewals = useExportSubscriptionRenewals();
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -163,12 +161,32 @@ export function AdminSubscriptionRenewalsPage() {
     setPage(1);
   };
 
+  // نفس الفلاتر الظاهرة، كل الصفحات
+  const handleExport = async () => {
+    try {
+      saveBlob(await exportRenewals.mutateAsync(listFilters), "subscription-renewals.xlsx");
+    } catch (err) {
+      window.alert(err?.message || t(key("exportFailed")));
+    }
+  };
+
   return (
     <AdminDashboardLayout>
       <div className="flex flex-col gap-6">
-        <div className="text-right">
-          <h1 className="text-xl font-bold text-ink">{t(key("title"))}</h1>
-          <p className="mt-1 text-sm text-ink-soft">{t(key("subtitle"))}</p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="text-right">
+            <h1 className="text-xl font-bold text-ink">{t(key("title"))}</h1>
+            <p className="mt-1 text-sm text-ink-soft">{t(key("subtitle"))}</p>
+          </div>
+          <button
+            type="button"
+            disabled={exportRenewals.isPending}
+            onClick={handleExport}
+            className="flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-line/30 disabled:opacity-50"
+          >
+            <Download size={16} />
+            {exportRenewals.isPending ? t(key("exporting")) : t(key("exportExcel"))}
+          </button>
         </div>
 
         {stats && (

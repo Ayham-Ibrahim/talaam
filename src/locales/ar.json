@@ -4156,7 +4156,7 @@
       "templatesError": "تعذّر جلب القوالب من واتساب",
       "unsupported": "غير مدعوم",
       "unsupportedReason": "لا يمكن الإرسال بهذا القالب من هنا: {reason}",
-      "variable": "المتغير {n}",
+      "variable": "المتغير {{{n}}}",
       "nameHint": "اكتب {name} في أي متغير ليُستبدل باسم كل مستلم",
       "messagePreview": "معاينة الرسالة",
       "sampleName": "أحمد",
@@ -4250,6 +4250,9 @@
       "saveNote": "حفظ الملاحظة",
       "saveError": "تعذر الحفظ، أعد المحاولة",
       "empty": "لا توجد اشتراكات منتهية بهذه الفلاتر",
+      "exportExcel": "تصدير Excel",
+      "exporting": "جارٍ التصدير…",
+      "exportFailed": "تعذّر تصدير القائمة",
       "status": {
         "new": "جديد",
         "contacted": "تم الاتصال",
