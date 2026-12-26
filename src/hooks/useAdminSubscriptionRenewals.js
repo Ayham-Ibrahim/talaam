@@ -17,6 +17,12 @@ export function useAdminSubscriptionRenewalsStats(filters = {}) {
   });
 }
 
+export function useExportSubscriptionRenewals() {
+  return useMutation({
+    mutationFn: (filters) => adminSubscriptionRenewalsService.exportRenewals(filters),
+  });
+}
+
 /** تحديث حالة المتابعة أو الملاحظة — يعيد جلب القائمة والإحصائيات (كلاهما تحت نفس البادئة) */
 export function useUpdateSubscriptionRenewal() {
   const queryClient = useQueryClient();
