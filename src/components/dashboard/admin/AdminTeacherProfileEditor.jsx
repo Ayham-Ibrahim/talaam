@@ -41,9 +41,6 @@ const REQUIRED_DOCUMENT_TYPES = ['identity', 'academic', 'experience'];
 
 // نفس الاقتراحات تماماً المستخدَمة في TeacherProfileEditorCard (تحرير المعلم لنفسه)
 // — تكرار مقصود مؤقتاً حتى تُستخرَج لملف مشترك.
-const TEACHING_METHOD_SUGGESTIONS = [
-  'شرح مباشر', 'حل واجبات', 'تدريب امتحانات', 'تدريب عملي', 'مشاريع', 'مراجعة', 'خطة فردية',
-];
 const EXAM_PREP_SUGGESTIONS = ['SAT', 'ACT', 'IB', 'IGCSE', 'GCSE', 'A-Level', 'AP', 'TOEFL', 'IELTS', 'EmSAT'];
 
 const TEACHER_TYPE_LABELS = {
@@ -92,7 +89,6 @@ const PROFILE_FIELD_LABELS = {
   language_ids: 'اللغات',
   major_ids: 'التخصصات',
   grades: 'الصفوف التي يدرّسها',
-  teaching_methods: 'طريقة التدريس',
   teaching_mode: 'نوع التدريس (اونلاين/حضوري)',
   exam_prep: 'التحضير للامتحانات',
   display_name_en: 'الاسم بالإنجليزية',
@@ -175,7 +171,6 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
     language_ids: [],
     major_ids: [],
     grades: [],
-    teaching_methods: [],
     teaching_mode: '',
     exam_prep: [],
     display_name_en: '',
@@ -232,7 +227,6 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         language_ids: (teacher.languages ?? []).map((l) => l.id),
         major_ids: (teacher.majors ?? []).map((m) => m.id),
         grades: teacher.grades ?? [],
-        teaching_methods: teacher.teachingMethods ?? [],
         teaching_mode: teacher.teachingMode ?? '',
         exam_prep: teacher.examPrep ?? [],
         display_name_en: teacher.displayNameEn ?? '',
@@ -322,7 +316,6 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
         language_ids: form.language_ids,
         ...(isSchool ? { curriculum_ids: form.curriculum_ids, grades: form.grades } : {}),
         ...(isUniversity ? { major_ids: form.major_ids } : {}),
-        teaching_methods: form.teaching_methods,
         teaching_mode: form.teaching_mode || null,
         exam_prep: form.exam_prep,
         ...(isTrainingCenter
@@ -593,13 +586,6 @@ export function AdminTeacherProfileEditor({ teacherId, teacher, documents }) {
               max={20}
             />
 
-            <TagChipsInput
-              label={t('dashboard.adminTeacherDetail.profileEditor.teachingMethodsLabel')}
-              values={form.teaching_methods}
-              onChange={(v) => setForm((prev) => ({ ...prev, teaching_methods: v }))}
-              suggestions={TEACHING_METHOD_SUGGESTIONS}
-              placeholder={t('teacherSettings.addTagPlaceholder')}
-            />
             <SmoothSelect
               label={PROFILE_FIELD_LABELS.teaching_mode}
               value={form.teaching_mode}

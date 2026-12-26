@@ -135,6 +135,14 @@ export function RatingReviews({ summary, reviews, isLoading, isError, refetch, a
     );
   }
 
+  // بلا أي تقييم بعد: نخفي بطاقة الملخص (0 نجوم/أعمدة فاضية) وصندوق "لا توجد
+  // تقييمات بعد" تماماً — تبقى فقط دعوة "قيّم المعلم" (addReviewCta) ظاهرة
+  // لو الزائر طالب، عشان يقدر يكون أول من يقيّم
+  if ((summary?.total ?? 0) === 0) {
+    if (!addReviewCta) return null;
+    return <div className="mt-8 border-t border-line/60 pt-6">{addReviewCta}</div>;
+  }
+
   return (
     <div className="mt-8 flex flex-col gap-4 border-t border-line/60 pt-6 lg:flex-row">
       {/* Summary — right in RTL */}

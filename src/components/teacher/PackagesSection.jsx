@@ -17,6 +17,7 @@ import {
   Layers,
   Loader2,
   MessageCircle,
+  Package,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -1491,7 +1492,8 @@ export function PackagesSection({
   return (
     <div className="mt-8">
       <div className="mb-3 text-start">
-        <h3 className="text-lg font-bold text-[#1E1E1E]">
+        <h3 className="flex items-center gap-2 text-lg font-bold text-[#1E1E1E]">
+          <Package size={18} className="text-primary" />
           {t("teacher.packages")}
         </h3>
         <p className="mt-1 text-sm text-ink-soft">
