@@ -42,9 +42,9 @@ export const adminSubscriptionRenewalsService = {
     return data;
   },
 
-  /** payload: follow_up_status و/أو note */
-  async updateRenewal(id, payload) {
-    const { data } = await client.patch(endpoints.admin.subscriptionRenewal(id), payload);
+  /** حالة المتابعة و/أو الملاحظة للطالب — تُطبَّق على كل مواده التي لم يجدّدها */
+  async updateStudent(studentId, payload) {
+    const { data } = await client.patch(endpoints.admin.subscriptionRenewalStudent(studentId), payload);
     return data.data;
   },
 };

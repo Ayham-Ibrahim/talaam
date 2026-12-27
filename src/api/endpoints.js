@@ -437,7 +437,7 @@ export const endpoints = {
     chatUnreadAlerts: '/admin/chat-unread-alerts',
     chatUnreadAlert: (id) => `/admin/chat-unread-alerts/${id}`,
     subscriptionRenewals: '/admin/subscription-renewals',
-    subscriptionRenewal: (id) => `/admin/subscription-renewals/${id}`,
+    subscriptionRenewalStudent: (studentId) => `/admin/subscription-renewals/students/${studentId}`,
     subscriptionRenewalsStats: '/admin/subscription-renewals/stats',
     subscriptionRenewalsExport: '/admin/subscription-renewals/export',
     reviews: '/reviews',
