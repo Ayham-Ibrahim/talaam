@@ -90,7 +90,7 @@ export function CompleteTeacherProfilePage() {
 
   const [form, setForm] = useState({
     bio: '',
-    qualification: '',
+    qualifications: [],
     experience_years: '',
     subject_ids: [],
     curriculum_ids: [],
@@ -125,7 +125,7 @@ export function CompleteTeacherProfilePage() {
     if (teacher && !hydrated) {
       setForm({
         bio: teacher.bio ?? '',
-        qualification: teacher.qualification ?? '',
+        qualifications: teacher.qualifications ?? [],
         experience_years: teacher.experience_years ?? '',
         subject_ids: (teacher.subjects ?? []).map((s) => s.id),
         curriculum_ids: (teacher.curricula ?? []).map((c) => c.id),
@@ -149,9 +149,9 @@ export function CompleteTeacherProfilePage() {
   // بلا حفظ، لأن الباك يفحص المحفوظ (أيام العمل تُحفظ فوراً عند الضغط)
   const missingItems = [
     !teacher?.bio && t('completeProfile.bioLabel'),
-    !isTrainingCenter && !teacher?.qualification && t('completeProfile.qualificationLabel'),
-    !teacher?.experience_years && t('completeProfile.experienceLabel'),
-    !(teacher?.subjects ?? []).length && t('completeProfile.subjectsLabel'),
+    !isTrainingCenter && !(teacher?.qualifications ?? []).length && t('completeProfile.qualificationLabel'),
+    !teacher?.experience_years && t('completeProfile.experienceLabel'),
+    !(teacher?.subjects ?? []).length && t('completeProfile.subjectsLabel'),
     !(teacher?.languages ?? []).length && t('completeProfile.languagesLabel'),
     isSchool && !(teacher?.curricula ?? []).length && t('completeProfile.curriculumLabel'),
     isSchool && !(teacher?.grades ?? []).length && t('completeProfile.gradesLabel'),
@@ -253,7 +253,7 @@ export function CompleteTeacherProfilePage() {
       {
         ...(addedEmail ? { email: addedEmail } : {}),
         bio: form.bio || null,
-        qualification: form.qualification || null,
+        qualifications: form.qualifications,
         experience_years: form.experience_years || null,
         subject_ids: form.subject_ids,
         curriculum_ids: form.curriculum_ids,
@@ -385,12 +385,13 @@ export function CompleteTeacherProfilePage() {
                 <div className={`grid grid-cols-1 gap-4 ${isTrainingCenter ? '' : 'sm:grid-cols-2'}`}>
                   {/* لا مؤهل علمي للمركز التدريبي */}
                   {!isTrainingCenter && (
-                    <SmoothSelect
+                    <MultiSelectChips
                       label={required(t('completeProfile.qualificationLabel'))}
-                      value={form.qualification}
-                      onChange={(v) => setForm((prev) => ({ ...prev, qualification: v }))}
+                      values={form.qualifications}
+                      onChange={(v) => setForm((prev) => ({ ...prev, qualifications: v }))}
                       options={QUALIFICATION_OPTIONS}
                       placeholder="—"
+                      max={5}
                     />
                   )}
                   <SmoothSelect

@@ -24,12 +24,13 @@ export const EXPERIENCE_LABELS_SHORT = {
   over_5: '+5 سنوات',
 };
 
+/** الترتيب هنا هو الترتيب الهرمي المعروض دائماً (راجع Teacher::QUALIFICATION_ORDER بالباك اند) */
 export const QUALIFICATION_LABELS = {
+  diploma: 'دبلوم',
   bachelor: 'بكالوريوس',
   master: 'ماجستير',
   phd: 'دكتوراه',
   professional_cert: 'شهادة مهنية',
-  diploma: 'دبلوم',
 };
 
 /** بلا قيمة محفوظة بقاعدة البيانات = اونلاين افتراضياً (راجع مكان الاستخدام أدناه) */
@@ -63,7 +64,7 @@ function mapSearchResult(raw) {
     countryCode: raw.country?.code ?? null,
     rating: Number(raw.rating_avg ?? 0),
     reviewsCount: raw.reviews_count ?? 0,
-    qualification: raw.qualification ? (QUALIFICATION_LABELS[raw.qualification] ?? raw.qualification) : null,
+    qualifications: (raw.qualifications ?? []).map((q) => QUALIFICATION_LABELS[q] ?? q),
     experienceShort: raw.experience_years ? (EXPERIENCE_LABELS_SHORT[raw.experience_years] ?? raw.experience_years) : null,
     experienceYearsRaw: raw.experience_years ?? null,
     stages: raw.stages ?? [],
@@ -95,8 +96,8 @@ function mapPublicProfile(raw) {
     thankYouMessage: raw.thank_you_message,
     country: raw.country?.name_ar ?? null,
     countryCode: raw.country?.code ?? null,
-    // لا مؤهل علمي للمركز التدريبي — حتى لو بقيت قيمة قديمة محفوظة
-    qualifications: raw.qualification && raw.teacher_type !== 'training_center' ? [QUALIFICATION_LABELS[raw.qualification] ?? raw.qualification] : [],
+    // لا مؤهل علمي للمركز التدريبي — حتى لو بقيت قيم قديمة محفوظة
+    qualifications: raw.teacher_type !== 'training_center' ? (raw.qualifications ?? []).map((q) => QUALIFICATION_LABELS[q] ?? q) : [],
     experiences: (raw.experiences ?? []).map((e) => ({
       id: e.id,
       kind: e.kind ?? 'experience',

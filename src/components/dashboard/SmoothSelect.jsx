@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 
 /** Custom dropdown — native <select> can't be restyled, so this renders its own smooth, brand-colored option panel. */
 export function SmoothSelect({
@@ -12,6 +12,10 @@ export function SmoothSelect({
   error = false,
   errorMessage = null,
   searchPlaceholder = "بحث...",
+  // اختياري: زر "x" يفرّغ القيمة المختارة بضغطة واحدة بدل فتح القائمة
+  // واختيار "الكل" يدوياً — مُعطَّل افتراضياً كي ما يتغيّر شكل الاستخدامات
+  // الأخرى (نماذج إلزامية مثلاً) اللي ما إلها علاقة بفلترة قابلة للتفريغ
+  clearable = false,
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -57,10 +61,32 @@ export function SmoothSelect({
                 : "border-[#E3E3E3] hover:border-primary/40"
           }`}
         >
-          <ChevronDown
-            size={16}
-            className={`shrink-0 text-ink-soft transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          />
+          {clearable && selected ? (
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onChange(null);
+                }
+              }}
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line/60 hover:text-ink"
+              aria-label="تفريغ"
+            >
+              <X size={14} />
+            </span>
+          ) : (
+            <ChevronDown
+              size={16}
+              className={`shrink-0 text-ink-soft transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            />
+          )}
           <span className={selected ? "text-ink" : "text-[#AEAEB2]"}>
             {selected ? selected.label : placeholder}
           </span>

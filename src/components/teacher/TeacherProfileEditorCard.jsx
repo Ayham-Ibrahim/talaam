@@ -96,7 +96,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         name: teacher.user?.name ?? '',
         phone: teacher.user?.phone ?? '',
         bio: teacher.bio ?? '',
-        qualification: teacher.qualification ?? '',
+        qualifications: teacher.qualifications ?? [],
         experience_years: teacher.experience_years ?? '',
         country_id: teacher.country_id ?? '',
         subject_ids: idsOf(teacher.subjects),
@@ -118,7 +118,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
       name: teacher.user?.name ?? '',
       phone: teacher.user?.phone ?? '',
       bio: teacher.bio ?? '',
-      qualification: teacher.qualification ?? '',
+      qualifications: teacher.qualifications ?? [],
       experience_years: teacher.experience_years ?? '',
       country_id: teacher.country_id ?? '',
       subject_ids: idsOf(teacher.subjects),
@@ -146,7 +146,7 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         name: form.name.trim() || null,
         ...(phoneLocked ? {} : { phone: form.phone.trim() || null }),
         bio: form.bio || null,
-        qualification: form.qualification || null,
+        qualifications: form.qualifications,
         experience_years: form.experience_years || null,
         country_id: form.country_id || null,
         subject_ids: form.subject_ids,
@@ -218,12 +218,13 @@ export function TeacherProfileEditorCard({ teacherId, teacher, isTrainingCenter 
         <div className={`grid grid-cols-1 gap-4 ${isTrainingCenter ? '' : 'sm:grid-cols-2'}`}>
           {/* لا مؤهل علمي للمركز التدريبي */}
           {!isTrainingCenter && (
-            <SmoothSelect
+            <MultiSelectChips
               label={FIELD_LABELS.qualification}
-              value={form.qualification}
-              onChange={set('qualification')}
+              values={form.qualifications}
+              onChange={set('qualifications')}
               options={QUALIFICATION_OPTIONS}
               placeholder="—"
+              max={5}
             />
           )}
           <SmoothSelect

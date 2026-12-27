@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { FileSpreadsheet, Plus } from "lucide-react";
 import { AdminDashboardLayout } from "@/components/dashboard/admin/AdminDashboardLayout";
 import { AdminTeachersFilterBar } from "@/components/dashboard/admin/AdminTeachersFilterBar";
@@ -19,8 +19,18 @@ const DEFAULT_FILTERS = { status: "", type: "", q: "" };
 export function AdminTeachersPage() {
   const t = useT();
   const { user } = useAuth();
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // يدعم الدخول المباشر برابط مُفلتَر مسبقاً/مُشارَك (مثلاً ?status=verified) —
+  // القيمة الأولية فقط عبر lazy init، نفس نمط SearchPage
+  const [filters, setFilters] = useState(() => ({
+    status: searchParams.get("status") ?? DEFAULT_FILTERS.status,
+    type: searchParams.get("type") ?? DEFAULT_FILTERS.type,
+    q: searchParams.get("q") ?? DEFAULT_FILTERS.q,
+  }));
+  const [page, setPage] = useState(() => {
+    const p = Number(searchParams.get("page"));
+    return Number.isInteger(p) && p > 0 ? p : 1;
+  });
   const [showAddModal, setShowAddModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const { data, isLoading, isError, refetch } = useAdminTeachers({
@@ -53,6 +63,17 @@ export function AdminTeachersPage() {
     setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
   };
+
+  // مزامنة الفلاتر الحالية مع رابط الصفحة كي يبقى قابلاً للمشاركة وثابتاً
+  // عند تحديث الصفحة — replace لا push، كي لا يتراكم سجل تصفّح بكل تغيير فلتر
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (filters.status) next.set("status", filters.status);
+    if (filters.type) next.set("type", filters.type);
+    if (filters.q) next.set("q", filters.q);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [filters, page, setSearchParams]);
 
   if (!user) return <Navigate to="/login" replace />;
 
