@@ -51,6 +51,7 @@ const PayrollReportPage = lazyWithRetry(() => import("@/pages/PayrollReportPage"
 const AcademicSupportFinancePage = lazyWithRetry(() => import("@/pages/AcademicSupportFinancePage").then((m) => ({ default: m.AcademicSupportFinancePage })));
 const PlatformNetProfitPage = lazyWithRetry(() => import("@/pages/PlatformNetProfitPage").then((m) => ({ default: m.PlatformNetProfitPage })));
 const GrowthReportPage = lazyWithRetry(() => import("@/pages/GrowthReportPage").then((m) => ({ default: m.GrowthReportPage })));
+const VisitorAnalyticsPage = lazyWithRetry(() => import("@/pages/VisitorAnalyticsPage").then((m) => ({ default: m.VisitorAnalyticsPage })));
 const StudentsReportPage = lazyWithRetry(() => import("@/pages/StudentsReportPage").then((m) => ({ default: m.StudentsReportPage })));
 const TeacherStudentsReportPage = lazyWithRetry(() => import("@/pages/TeacherStudentsReportPage").then((m) => ({ default: m.TeacherStudentsReportPage })));
 const StudentsLocationReportPage = lazyWithRetry(() => import("@/pages/StudentsLocationReportPage").then((m) => ({ default: m.StudentsLocationReportPage })));
@@ -370,6 +371,14 @@ export function AppRouter({ showWhatsAppWidget = false }) {
           element={
             <ProtectedRoute role="admin">
               <GrowthReportPage variant="admin" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/visitor-analytics"
+          element={
+            <ProtectedRoute role="admin">
+              <VisitorAnalyticsPage />
             </ProtectedRoute>
           }
         />

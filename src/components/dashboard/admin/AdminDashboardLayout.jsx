@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
+  Activity,
   Banknote,
   BarChart3,
   BellRing,
@@ -145,6 +146,11 @@ const ADMIN_NAV_GROUPS = [
         key: "growthReport",
         icon: TrendingUp,
         path: "/dashboard/admin/growth",
+      },
+      {
+        key: "visitorAnalytics",
+        icon: Activity,
+        path: "/dashboard/admin/visitor-analytics",
       },
       {
         key: "studentsReport",

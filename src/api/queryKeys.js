@@ -154,6 +154,7 @@ export const queryKeys = {
     seededReviews: (teacherId) => ['admin', 'seeded-reviews', teacherId],
     academicSupporters: (filters) => ['admin', 'academic-supporters', filters],
     academicSupporterDetail: (id) => ['admin', 'academic-supporter-detail', id],
+    visitorAnalytics: (days) => ['admin', 'visitor-analytics', days],
   },
   academicSupporters: {
     infiniteList: (filters) => ['academic-supporters', 'infinite-list', filters],
