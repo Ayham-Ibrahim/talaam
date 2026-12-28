@@ -167,6 +167,9 @@ export const endpoints = {
     disable: (id) => `/support-packages/${id}/disable`,
     enable: (id) => `/support-packages/${id}/enable`,
     purchase: (id) => `/support-packages/${id}/purchases`,
+    guestSendCode: (id) => `/support-packages/${id}/guest-purchase/code`,
+    guestPurchase: (id) => `/support-packages/${id}/guest-purchase`,
+    public: (id) => `/support-packages/${id}/public`,
   },
   supportPackagePurchases: {
     list: '/support-package-purchases',

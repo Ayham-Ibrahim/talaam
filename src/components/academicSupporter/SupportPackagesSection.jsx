@@ -1,4 +1,5 @@
-import { Crown, GraduationCap } from "lucide-react";
+import { useState } from "react";
+import { Crown, GraduationCap, Check } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { useCurrencyStore } from "@/store";
 import { convertPrice } from "@/lib/currency";
@@ -55,10 +56,76 @@ function priceLabel(amount, code) {
   return `${value} ${CURRENCY_SYMBOL[code] ?? code}`;
 }
 
+/**
+ * اسم باقة الدعم كـslug — نفس منطق slugifyPackageTitle لباقات المعلم العادية
+ * (PackagesSection.jsx)، مُصدَّر هون لأن درّج باقة الدعم يُفتح من TeacherProfilePage
+ * (مش من هاد الملف نفسه متل الباقات العادية)، فلازم نفس دالة التقطيع بالطرفين.
+ */
+export function slugifySupportPackageTitle(title) {
+  return (title ?? "")
+    .trim()
+    .replace(/[\s]+/g, "-")
+    .replace(/[?#&%/]/g, "");
+}
+
+/** أيقونة سهم مشاركة/إعادة توجيه — نفس أيقونة ShareButton بباقات المعلم العادية */
+function ShareArrowIcon({ size = 24, className = "", ...props }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 1024 1024"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M590.3872 924.16a61.44 61.44 0 0 1-61.44-61.44v-174.3872c-161.1776-1.3312-279.4496 62.6176-370.5344 199.3728a64.9216 64.9216 0 0 1-78.1824 25.088 64.9728 64.9728 0 0 1-42.1888-70.5024c25.9584-192.8704 100.7104-338.8928 222.1568-433.9712C351.6416 336.6912 452.5568 307.9168 528.896 296.96V145.6128a61.44 61.44 0 0 1 105.984-42.6496l335.0016 358.7584a61.44 61.44 0 0 1 0 85.0432l-334.4896 358.4a61.44 61.44 0 0 1-45.0048 18.9952z" />
+    </svg>
+  );
+}
+
+/** نسخ رابط مباشر لباقة الدعم — فتحه من أي مكان آخر يفتح صفحة المعلم ودرّج هذه الباقة تلقائياً (راجع useEffect بـTeacherProfilePage) */
+function ShareButton({ url, corner = "left-5 top-5" }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt(t("teacher.sharePackage"), url);
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={copied ? t("teacher.sharePackageCopied") : t("teacher.sharePackage")}
+      title={copied ? t("teacher.sharePackageCopied") : t("teacher.sharePackage")}
+      className={`absolute z-20 flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm transition-colors hover:bg-white/30 ${corner}`}
+    >
+      {copied ? (
+        <Check size={14} strokeWidth={2.75} />
+      ) : (
+        <ShareArrowIcon size={13} />
+      )}
+      {copied ? t("teacher.sharePackageCopied") : t("teacher.shareLabel")}
+    </button>
+  );
+}
+
 function SupportPackageCard({
   pkg,
   index,
   subjectGradientMap,
+  sharePath,
+  onShareUrl,
   onBookNow,
   onViewDetails,
 }) {
@@ -89,6 +156,16 @@ function SupportPackageCard({
         <path d={CARD_WAVE_PATH_1} fill="white" fillOpacity="0.16" />
         <path d={CARD_WAVE_PATH_2} fill="white" fillOpacity="0.055" />
       </svg>
+
+      {(sharePath || onShareUrl) && (
+        <ShareButton
+          url={
+            onShareUrl
+              ? onShareUrl(pkg)
+              : `${window.location.origin}${sharePath}?supportPackage=${slugifySupportPackageTitle(pkg.title)}#support-packages`
+          }
+        />
+      )}
 
       <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm">
         {pkg.tier === "premium" ? (
@@ -171,6 +248,8 @@ function SupportPackageCard({
  */
 export function SupportPackagesSection({
   supportPackages = [],
+  sharePath,
+  onShareUrl,
   onBookNow,
   onViewDetails,
 }) {
@@ -198,6 +277,8 @@ export function SupportPackagesSection({
             pkg={sp}
             index={i}
             subjectGradientMap={subjectGradientMap}
+            sharePath={sharePath}
+            onShareUrl={onShareUrl}
             onBookNow={onBookNow}
             onViewDetails={onViewDetails}
           />

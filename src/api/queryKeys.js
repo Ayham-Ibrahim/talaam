@@ -160,6 +160,9 @@ export const queryKeys = {
     infiniteList: (filters) => ['academic-supporters', 'infinite-list', filters],
     detail: (id) => ['academic-supporters', 'detail', id],
   },
+  publicSupportPackage: {
+    detail: (id) => ['support-packages', 'public-detail', id],
+  },
   supporter: {
     me: () => ['supporter', 'me'],
     supportPackagesList: () => ['supporter', 'support-packages-list'],

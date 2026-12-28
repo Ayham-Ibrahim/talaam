@@ -19,6 +19,7 @@ const HowItWorksPage = lazyWithRetry(() => import("@/pages/HowItWorksPage").then
 const ContactPage = lazyWithRetry(() => import("@/pages/ContactPage").then((m) => ({ default: m.ContactPage })));
 const FavoritesPage = lazyWithRetry(() => import("@/pages/FavoritesPage").then((m) => ({ default: m.FavoritesPage })));
 const TeacherProfilePage = lazyWithRetry(() => import("@/pages/TeacherProfilePage").then((m) => ({ default: m.TeacherProfilePage })));
+const SupportPackagePublicPage = lazyWithRetry(() => import("@/pages/SupportPackagePublicPage").then((m) => ({ default: m.SupportPackagePublicPage })));
 const TeacherAllPackagesPage = lazyWithRetry(() => import("@/pages/TeacherAllPackagesPage").then((m) => ({ default: m.TeacherAllPackagesPage })));
 const PaymentSuccessPage = lazyWithRetry(() => import("@/pages/PaymentSuccessPage").then((m) => ({ default: m.PaymentSuccessPage })));
 const PaymentCancelPage = lazyWithRetry(() => import("@/pages/PaymentCancelPage").then((m) => ({ default: m.PaymentCancelPage })));
@@ -145,6 +146,7 @@ export function AppRouter({ showWhatsAppWidget = false }) {
         <Route path="/favorites" element={<FavoritesPage />} />
         <Route path="/teacher/:id" element={<TeacherProfilePage />} />
         <Route path="/teacher/:id/packages" element={<TeacherAllPackagesPage />} />
+        <Route path="/support-package/:id" element={<SupportPackagePublicPage />} />
         <Route path="/payments/success" element={<PaymentSuccessPage />} />
         <Route path="/payments/cancel" element={<PaymentCancelPage />} />
         <Route path="/login" element={<LoginPage />} />

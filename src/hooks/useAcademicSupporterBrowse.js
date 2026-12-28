@@ -28,6 +28,29 @@ export function usePurchaseSupportPackage() {
   });
 }
 
+/** شراء باقة دعم عبر رابط مشاركة بلا حساب — راجع GuestSupportPackageCheckoutDrawer */
+export function useSendGuestSupportPackageCode(supportPackageId) {
+  return useMutation({
+    mutationFn: (phone) => academicSupporterService.sendGuestSupportPackageCode(supportPackageId, phone),
+  });
+}
+
+export function useGuestPurchaseSupportPackage(supportPackageId) {
+  return useMutation({
+    mutationFn: (payload) => academicSupporterService.guestPurchasePackage(supportPackageId, payload),
+  });
+}
+
+/** باقة دعم واحدة عبر رابط مشاركة مباشر (صفحة عامة لا تكشف الداعم نفسه) — راجع SupportPackagePublicPage */
+export function usePublicSupportPackage(id) {
+  return useQuery({
+    queryKey: queryKeys.publicSupportPackage.detail(id),
+    queryFn: () => academicSupporterService.getPublicSupportPackage(id),
+    enabled: !!id,
+    retry: false,
+  });
+}
+
 /** اشتراكات الطالب الجامعي بباقات الدعم الأكاديمي — تُعرَض بتاب "الباقات" إلى جانب باقات المعلمين العادية (تب منفصل) */
 export function useMySupportPackagePurchases(enabled = true) {
   return useQuery({
