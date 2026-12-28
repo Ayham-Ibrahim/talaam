@@ -39,6 +39,17 @@ export function useConvertAccount() {
   });
 }
 
+/** userId في المفتاح: وضع المشاهد (viewer) يتغير بالدخول والخروج */
+export function useCampaignOffers(slug) {
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  return useQuery({
+    queryKey: ['campaign-offers', slug, userId],
+    queryFn: () => campaignService.getCampaignOffers(slug),
+    enabled: !!slug,
+    retry: false,
+  });
+}
+
 export function useCampaignPackages({ enabled = true } = {}) {
   return useQuery({
     queryKey: ['campaign-packages'],
@@ -90,6 +101,25 @@ export function useCreateCampaignPackage() {
   return useMutation({
     mutationFn: (payload) => campaignService.adminCreateCampaignPackage(payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'campaign-packages'] }),
+  });
+}
+
+export function useUpdateCampaignPackage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }) => campaignService.adminUpdateCampaignPackage(id, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'campaign-packages'] }),
+  });
+}
+
+export function useAssignPackageCampaign() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ packageId, campaignId }) => campaignService.adminAssignPackageCampaign(packageId, campaignId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'campaign-packages'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'campaigns'] });
+    },
   });
 }
 

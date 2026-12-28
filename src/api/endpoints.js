@@ -27,12 +27,16 @@ export const endpoints = {
   campaigns: {
     show: (slug) => `/campaigns/${slug}`,
     register: (slug) => `/campaigns/${slug}/register`,
+    // صفحة رابط الحملة: باقاتها ووضع المشاهد (عام، التوكن اختياري)
+    offers: (slug) => `/campaigns/${slug}/packages`,
     packages: '/campaign-packages',
     convertAccount: '/me/convert-account',
     adminList: '/admin/campaigns',
     adminCreate: '/admin/campaigns',
     adminUpdate: (id) => `/admin/campaigns/${id}`,
     adminCreatePackage: '/admin/campaign-packages',
+    adminUpdatePackage: (packageId) => `/admin/campaign-packages/${packageId}`,
+    adminAssignPackage: (packageId) => `/admin/campaign-packages/${packageId}/campaign`,
   },
   // حجز الجلسة المجانية بلا حساب — رمز تحقق على البريد ثم الحجز به
   guestTrial: {

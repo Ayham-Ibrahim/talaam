@@ -28,7 +28,16 @@ export const campaignService = {
     return withTeacherType(data.data);
   },
 
-  /** { right_used, packages: [...StudentPackageResource + teacher] } — لحسابات الحملة فقط */
+  /**
+   * صفحة رابط الحملة: { campaign: { name, slug, is_open, audience, max_uses_per_user },
+   * viewer: { state: guest|not_student|not_eligible|used|eligible, uses_left }, packages }
+   */
+  async getCampaignOffers(slug) {
+    const { data } = await client.get(endpoints.campaigns.offers(slug));
+    return data.data;
+  },
+
+  /** { campaign, right_used, uses_left, packages: [...StudentPackageResource + teacher] } — عروض حملة الحساب نفسه */
   async getCampaignPackages() {
     const { data } = await client.get(endpoints.campaigns.packages);
     return data.data;
@@ -78,6 +87,16 @@ export const campaignService = {
 
   async adminCreateCampaignPackage(payload) {
     const { data } = await client.post(endpoints.campaigns.adminCreatePackage, payload);
+    return data.data;
+  },
+
+  async adminUpdateCampaignPackage(id, payload) {
+    const { data } = await client.put(endpoints.campaigns.adminUpdatePackage(id), payload);
+    return data.data;
+  },
+
+  async adminAssignPackageCampaign(packageId, campaignId) {
+    const { data } = await client.put(endpoints.campaigns.adminAssignPackage(packageId), { campaign_id: campaignId });
     return data.data;
   },
 

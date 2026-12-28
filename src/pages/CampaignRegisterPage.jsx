@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Eye, EyeOff, Gift, Lock, Mail, Phone, User, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Logo } from '@/components/layout/Logo';
@@ -34,13 +34,17 @@ function inputClass(hasError, padLeft = 'pl-3.5') {
 }
 
 /**
- * صفحة هبوط الحملة الإعلانية (/campaign/:slug): تسجيل بالاسم والبريد والهاتف وكلمة المرور فقط.
- * الحساب الناتج "حساب حملة" — يرى عروض الحملة المخفضة ويحجز واحداً منها، ويحوّل حسابه لاحقاً.
+ * التسجيل من رابط الحملة (/campaign/:slug/register): الاسم والبريد والهاتف وكلمة المرور فقط.
+ * الحساب الناتج "حساب حملة" — يرجع لصفحة الحملة (/campaign/:slug) وتُفتح الباقة التي اختارها
+ * (state.packageId)، ويحوّل حسابه لاحقاً لحجز باقات المنصة العادية.
  */
 export function CampaignRegisterPage() {
   const t = useT();
   const { slug } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const campaignPath = `/campaign/${slug}`;
+  const backToOffer = () => navigate(campaignPath, { replace: true, state: { openPackageId: location.state?.packageId } });
   const { isAuthenticated } = useAuth();
   const { data: campaign, isLoading, isError } = useCampaign(slug);
   const registerCampaign = useRegisterCampaign(slug);
@@ -59,7 +63,7 @@ export function CampaignRegisterPage() {
   } = useForm({ defaultValues: { name: '', email: '', phone: '', password: '', password_confirmation: '', accept_policy: false } });
   const password = watch('password');
 
-  if (isAuthenticated && !registerCampaign.isSuccess) return <Navigate to="/campaign-offers" replace />;
+  if (isAuthenticated && !registerCampaign.isSuccess) return <Navigate to={campaignPath} replace />;
 
   const requestCode = () => {
     registerCampaign.reset();
@@ -75,7 +79,7 @@ export function CampaignRegisterPage() {
         code,
         accept_policy: values.accept_policy,
       },
-      { onSuccess: () => navigate('/campaign-offers', { replace: true }) },
+      { onSuccess: backToOffer },
     );
   };
 
@@ -94,7 +98,7 @@ export function CampaignRegisterPage() {
         password_confirmation: values.password_confirmation,
         accept_policy: values.accept_policy,
       },
-      { onSuccess: () => navigate('/campaign-offers', { replace: true }) },
+      { onSuccess: backToOffer },
     );
   };
 
@@ -122,8 +126,8 @@ export function CampaignRegisterPage() {
             <Link to="/">
               <Logo />
             </Link>
-            <Link to="/" className="flex items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-primary">
-              {t('auth.backHome')}
+            <Link to={campaignPath} className="flex items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-primary">
+              {t('campaign.backToOffers')}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -301,7 +305,7 @@ export function CampaignRegisterPage() {
 
                 <p className="text-center text-sm text-ink-soft">
                   {t('auth.alreadyHaveAccount')}{' '}
-                  <Link to="/login" className="font-medium text-primary hover:opacity-70">
+                  <Link to="/login" state={{ from: { pathname: campaignPath } }} className="font-medium text-primary hover:opacity-70">
                     {t('auth.goToLogin')}
                   </Link>
                 </p>

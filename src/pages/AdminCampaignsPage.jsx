@@ -8,7 +8,20 @@ import { useT } from "@/hooks/useT";
 const INPUT =
   "w-full rounded-btn border border-line bg-white p-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
-const CAMPAIGN_FIELD_LABELS = { name: "اسم الحملة", slug: "الرابط", ends_at: "تاريخ الانتهاء" };
+const CAMPAIGN_FIELD_LABELS = {
+  name: "اسم الحملة",
+  slug: "الرابط",
+  ends_at: "تاريخ الانتهاء",
+  audience: "جمهور الحملة",
+  max_uses_per_user: "عدد مرات الاستخدام",
+};
+
+const AUDIENCES = ["new_accounts", "everyone"];
+
+/** "" = بلا حد (null)، وإلا عدد صحيح موجب */
+function parseMaxUses(value) {
+  return value === "" ? null : Number(value);
+}
 
 function campaignLink(slug) {
   return `${window.location.origin}/campaign/${slug}`;
@@ -25,7 +38,7 @@ function Field({ label, children }) {
 
 /* ─────────────── الحملات ─────────────── */
 
-const EMPTY_CAMPAIGN = { name: "", slug: "", starts_at: "", ends_at: "" };
+const EMPTY_CAMPAIGN = { name: "", slug: "", starts_at: "", ends_at: "", audience: "new_accounts", max_uses_per_user: "1" };
 
 function CampaignsSection() {
   const t = useT();
@@ -35,7 +48,8 @@ function CampaignsSection() {
   const [copied, setCopied] = useState(null);
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-  const canSubmit = form.name.trim() && /^[a-z0-9-]+$/.test(form.slug);
+  const maxUsesValid = form.max_uses_per_user === "" || Number(form.max_uses_per_user) >= 1;
+  const canSubmit = form.name.trim() && /^[a-z0-9-]+$/.test(form.slug) && maxUsesValid;
 
   const copy = async (slug) => {
     try {
@@ -64,6 +78,8 @@ function CampaignsSection() {
               slug: form.slug,
               starts_at: form.starts_at || null,
               ends_at: form.ends_at || null,
+              audience: form.audience,
+              max_uses_per_user: parseMaxUses(form.max_uses_per_user),
             },
             { onSuccess: () => setForm(EMPTY_CAMPAIGN) },
           );
@@ -87,6 +103,28 @@ function CampaignsSection() {
         </Field>
         <Field label={t("dashboard.adminCampaigns.endsAt")}>
           <input type="date" className={INPUT} value={form.ends_at} onChange={set("ends_at")} />
+        </Field>
+        <Field label={t("dashboard.adminCampaigns.audience")}>
+          <select className={INPUT} value={form.audience} onChange={set("audience")}>
+            {AUDIENCES.map((a) => (
+              <option key={a} value={a}>
+                {t(`dashboard.adminCampaigns.audiences.${a}`)}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-ink-soft">{t(`dashboard.adminCampaigns.audienceHints.${form.audience}`)}</span>
+        </Field>
+        <Field label={t("dashboard.adminCampaigns.maxUses")}>
+          <input
+            type="number"
+            min={1}
+            max={100}
+            className={INPUT}
+            value={form.max_uses_per_user}
+            onChange={set("max_uses_per_user")}
+            placeholder={t("dashboard.adminCampaigns.unlimited")}
+          />
+          <span className="text-xs text-ink-soft">{t("dashboard.adminCampaigns.maxUsesHint")}</span>
         </Field>
         {form.slug && (
           <p className="text-right text-xs text-ink-soft sm:col-span-2" dir="ltr">
@@ -114,10 +152,10 @@ function CampaignsSection() {
         <EmptyState title={t("dashboard.adminCampaigns.noCampaigns")} />
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[960px] text-sm">
             <thead>
               <tr className="border-b border-line text-right">
-                {["name", "link", "users", "period", "status"].map((col) => (
+                {["name", "link", "audience", "maxUses", "users", "packages", "period", "status"].map((col) => (
                   <th key={col} className="px-4 py-3 font-bold text-ink">
                     {t(`dashboard.adminCampaigns.cols.${col}`)}
                   </th>
@@ -142,7 +180,41 @@ function CampaignsSection() {
                       <span className="mr-2 text-xs text-success">{t("dashboard.adminCampaigns.copied")}</span>
                     )}
                   </td>
+                  <td className="px-4 py-3">
+                    <select
+                      className="rounded-btn border border-line bg-white px-2 py-1.5 text-xs text-ink"
+                      value={c.audience}
+                      disabled={save.isPending}
+                      onChange={(e) => save.mutate({ id: c.id, audience: e.target.value })}
+                    >
+                      {AUDIENCES.map((a) => (
+                        <option key={a} value={a}>
+                          {t(`dashboard.adminCampaigns.audiences.${a}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-4 py-3">
+                    {/* key: يُعاد ضبط الحقل بعد الحفظ أو فشله على القيمة المحفوظة فعلاً */}
+                    <input
+                      key={`${c.id}-${c.max_uses_per_user ?? ""}`}
+                      type="number"
+                      min={1}
+                      max={100}
+                      defaultValue={c.max_uses_per_user ?? ""}
+                      placeholder={t("dashboard.adminCampaigns.unlimited")}
+                      disabled={save.isPending}
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        if (value !== "" && Number(value) < 1) return;
+                        const next = parseMaxUses(value);
+                        if (next !== (c.max_uses_per_user ?? null)) save.mutate({ id: c.id, max_uses_per_user: next });
+                      }}
+                      className="w-20 rounded-btn border border-line bg-white px-2 py-1.5 text-xs text-ink"
+                    />
+                  </td>
                   <td className="px-4 py-3 text-ink-soft">{c.users_count ?? 0}</td>
+                  <td className="px-4 py-3 text-ink-soft">{c.packages_count ?? 0}</td>
                   <td className="px-4 py-3 text-ink-soft">
                     {(c.starts_at ?? "").slice(0, 10) || "—"} → {(c.ends_at ?? "").slice(0, 10) || "—"}
                   </td>

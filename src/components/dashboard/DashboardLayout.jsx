@@ -15,7 +15,6 @@ import {
   LogOut,
   Settings,
   ShieldCheck,
-  Sparkles,
   Star,
   UserRound,
   Users,
@@ -106,7 +105,6 @@ const STUDENT_NAV_ITEMS = [
   { key: "sessions", icon: FileText, path: "/dashboard/student/sessions" },
   { key: "packages", icon: CreditCard, path: "/dashboard/student/packages" },
   { key: "messages", icon: MessageCircle, path: "/dashboard/messages" },
-  { key: "campaignOffers", icon: Sparkles, path: "/campaign-offers", campaignOnly: true },
   { key: "academicSupport", icon: HandHeart, path: "/dashboard/student/academic-support", universityOnly: true },
   { key: "invoices", icon: FileText, path: "/dashboard/student/invoices" },
   { key: "reviews", icon: Star, path: "/dashboard/student/reviews" },
@@ -174,11 +172,8 @@ function DashboardLayoutInner({ children }) {
       : user?.role === "academic_support"
         ? SUPPORTER_NAV_ITEMS
         // تاب الدعم الأكاديمي حصراً للطالب الجامعي — لا يظهر لطالب مدرسي/دورات تدريبية
-        // تاب عروض الحملة حصراً لمن جاء من حملة (يبقى بعد تحويل حسابه)
         : STUDENT_NAV_ITEMS.filter(
-            (item) =>
-              (!item.universityOnly || user?.student?.education_type === "university") &&
-              (!item.campaignOnly || user?.is_from_campaign),
+            (item) => !item.universityOnly || user?.student?.education_type === "university",
           );
 
   const activeNavItem =
@@ -239,14 +234,9 @@ function DashboardLayoutInner({ children }) {
                   end={item.end}
                   className={({ isActive }) =>
                     `flex items-center justify-end gap-3.5 rounded-l-2xl px-8 py-4 text-base font-medium transition-colors ${
-                      // عروض الحملة مميَّزة دائماً بلون بطاقات العروض البرتقالي — لا تضيع بين البنود
-                      item.campaignOnly
-                        ? isActive
-                          ? "bg-gradient-to-l from-[#F59E0B] to-[#B45309] font-bold text-white"
-                          : "bg-amber-50 font-bold text-[#B45309] hover:bg-amber-100"
-                        : isActive
-                          ? "bg-primary text-white"
-                          : "text-[#2D2D2D] hover:bg-line/40"
+                      isActive
+                        ? "bg-primary text-white"
+                        : "text-[#2D2D2D] hover:bg-line/40"
                     }`
                   }
                 >

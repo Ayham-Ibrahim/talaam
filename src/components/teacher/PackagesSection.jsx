@@ -49,7 +49,7 @@ function formatGradesForCurriculum(curriculumName, grades, defaultPrefix) {
  * الخاص — نفس الصف الكانوني ممكن يتسمّى مختلف كلياً حسب المنهج (Year 10
  * بريطاني = Grade 9 أمريكي)، فعرضه مرة وحدة بس كان رح يضلّل نص الطلاب.
  */
-function gradesDisplay(pkg, defaultPrefix) {
+export function gradesDisplay(pkg, defaultPrefix) {
   if (!pkg.grades?.length) return null;
   const grades = [...pkg.grades].map(Number).sort((a, b) => a - b);
   const curricula = pkg.curricula ?? [];
@@ -63,7 +63,7 @@ function gradesDisplay(pkg, defaultPrefix) {
  * شريحة واحدة لكل منهج فيها اسمه وصفوفه سوا — بدل ما يظهر اسم المنهج مرتين
  * (مرة بسطر "الوزاري: الصف..." ومرة تانية ببطاقة منفصلة تحته بنفس الاسم).
  */
-function curriculumChips(pkg, defaultPrefix) {
+export function curriculumChips(pkg, defaultPrefix) {
   const curricula = pkg.curricula ?? [];
   if (!curricula.length) return [];
   const grades = pkg.grades?.length ? [...pkg.grades].map(Number).sort((a, b) => a - b) : null;

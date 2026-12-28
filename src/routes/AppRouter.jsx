@@ -96,6 +96,7 @@ const SupporterPackagesPage = lazyWithRetry(() => import("@/pages/SupporterPacka
 const SupporterStudentsPage = lazyWithRetry(() => import("@/pages/SupporterStudentsPage").then((m) => ({ default: m.SupporterStudentsPage })));
 const AcademicSupporterBrowsePage = lazyWithRetry(() => import("@/pages/AcademicSupporterBrowsePage").then((m) => ({ default: m.AcademicSupporterBrowsePage })));
 const AcademicSupporterProfilePage = lazyWithRetry(() => import("@/pages/AcademicSupporterProfilePage").then((m) => ({ default: m.AcademicSupporterProfilePage })));
+const CampaignLandingPage = lazyWithRetry(() => import("@/pages/CampaignLandingPage").then((m) => ({ default: m.CampaignLandingPage })));
 const CampaignRegisterPage = lazyWithRetry(() => import("@/pages/CampaignRegisterPage").then((m) => ({ default: m.CampaignRegisterPage })));
 const CampaignOffersPage = lazyWithRetry(() => import("@/pages/CampaignOffersPage").then((m) => ({ default: m.CampaignOffersPage })));
 const AdminCampaignsPage = lazyWithRetry(() => import("@/pages/AdminCampaignsPage").then((m) => ({ default: m.AdminCampaignsPage })));
@@ -156,8 +157,9 @@ export function AppRouter({ showWhatsAppWidget = false }) {
         <Route path="/login/link-phone" element={<LinkPhonePage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register/teacher" element={<RegisterTeacherPage />} />
-        {/* الحملة الإعلانية: صفحة الهبوط والتسجيل عامة، والعروض لحسابات الحملة */}
-        <Route path="/campaign/:slug" element={<CampaignRegisterPage />} />
+        {/* الحملة الإعلانية: رابطها يعرض باقاتها مباشرة، والتسجيل منه عام، والعروض في اللوحة لحسابات الحملة */}
+        <Route path="/campaign/:slug" element={<CampaignLandingPage />} />
+        <Route path="/campaign/:slug/register" element={<CampaignRegisterPage />} />
         <Route
           path="/campaign-offers"
           element={
