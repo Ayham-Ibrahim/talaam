@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pencil, Plus, Ticket } from 'lucide-react';
 import { formatPrice } from '@/lib/formatters';
+import { CopyLinkButton } from '@/components/dashboard/CopyLinkButton';
 import { ReasonModal } from './ReasonModal';
 import { SupportPackageCouponsModal } from './SupportPackageCouponsModal';
 import { EditSupportPackageModal } from './EditSupportPackageModal';
@@ -124,6 +125,11 @@ export function SupportPackagesApprovalPanel({ supporterId, supportPackages = []
                     <Ticket size={14} />
                     {t('dashboard.coupons.title')}
                   </button>
+                  <CopyLinkButton
+                    path={`/support-package/${sp.id}`}
+                    label={t('dashboard.teacherSupportPackages.copyLink')}
+                    copiedLabel={t('dashboard.teacherSupportPackages.linkCopied')}
+                  />
                 </>
               )}
               {sp.status === 'disabled' && (

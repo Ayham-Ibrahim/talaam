@@ -1,4 +1,5 @@
 import { formatPrice } from '@/lib/formatters';
+import { CopyLinkButton } from '@/components/dashboard/CopyLinkButton';
 import { useT } from '@/hooks/useT';
 
 const STATUS_STYLES = {
@@ -42,14 +43,22 @@ export function SupporterSupportPackagesTable({ supportPackages = [], onDisable,
                 <td className="px-4 py-3 text-xs text-ink-soft">{sp.rejection_reason ?? '—'}</td>
                 <td className="px-4 py-3">
                   {sp.status === 'active' && (
-                    <button
-                      type="button"
-                      disabled={isActing}
-                      onClick={() => onDisable?.(sp.id)}
-                      className="text-xs font-medium text-accent-pink hover:opacity-70 disabled:opacity-50"
-                    >
-                      {t('dashboard.teacherSupportPackages.disable')}
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={isActing}
+                        onClick={() => onDisable?.(sp.id)}
+                        className="text-xs font-medium text-accent-pink hover:opacity-70 disabled:opacity-50"
+                      >
+                        {t('dashboard.teacherSupportPackages.disable')}
+                      </button>
+                      <CopyLinkButton
+                        path={`/support-package/${sp.id}`}
+                        label={t('dashboard.teacherSupportPackages.copyLink')}
+                        copiedLabel={t('dashboard.teacherSupportPackages.linkCopied')}
+                        compact
+                      />
+                    </div>
                   )}
                   {sp.status === 'disabled' && (
                     <button
