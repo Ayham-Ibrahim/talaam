@@ -578,8 +578,8 @@ export function BookingWidget({ selectedPackage, bare = false, teacherAvailabili
         )}
       </div>
 
-      {/* قبل اختيار المواعيد: الحجز فوري بلا موافقة المعلم، ومن لديه سؤال يراسله أولاً */}
-      {!isGroup && selectedPackage && !blockedForCampaign && <ContactTeacherNotice teacherId={teacherId} />}
+      {/* قبل اختيار المواعيد: الحجز فوري بلا موافقة المعلم، ومن لديه سؤال يراسله أولاً — لا يظهر لباقة الحملة */}
+      {!isGroup && !isCampaign && selectedPackage && !blockedForCampaign && <ContactTeacherNotice teacherId={teacherId} />}
 
       {isGroup && (
         <div>
