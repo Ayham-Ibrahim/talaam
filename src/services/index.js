@@ -79,6 +79,8 @@ export function mapStudentPackage(raw) {
     price: raw.student_price,
     currency: raw.currency,
     discountPercent: raw.discount_percent,
+    // باقة الحملة: السعر قبل التخفيض — يُعرض مشطوباً
+    originalPrice: raw.original_price ?? null,
     // وسم بصري بحت يضعه الأدمن على باقة معتمدة أصلاً — بلا أي أثر على السعر
     isFeatured: !!raw.is_featured,
     subject: raw.subject,
