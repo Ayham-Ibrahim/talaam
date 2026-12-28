@@ -17,6 +17,10 @@ export const config = {
   metaPixelId: import.meta.env.VITE_META_PIXEL_ID || '',
   // Google Tag Manager (GA4 + Google Ads) — فارغ = معطّل بالكامل (راجع src/lib/gtm.js)
   gtmId: import.meta.env.VITE_GTM_ID || '',
+  // GA4 مباشر (gtag.js) — مستقل عن GTM تماماً، لأن حاوية GTM المنشورة حالياً ما
+  // فيها تاغ GA4 إطلاقاً (بس Google Ads) ولا وصول لحدا عنا لإصلاحها من هناك.
+  // فارغ = معطّل بالكامل (راجع src/lib/gtm.js: initGa4)
+  ga4MeasurementId: import.meta.env.VITE_GA4_MEASUREMENT_ID || '',
   siteUrl: (import.meta.env.VITE_SITE_URL || 'https://t3allem.com').replace(/\/$/, ''),
   // المحادثة اللحظية (Laravel Reverb) — مفتاح فارغ = WebSocket معطّل، والمحادثة تعمل
   // عبر HTTP مع استطلاع دوري (راجع src/lib/echo.js)

@@ -16,11 +16,25 @@ const ONCE_PREFIX = 'gtm_sent:';
 const CHECKOUT_WAIT_MS = 1000;
 
 export const isGtmEnabled = Boolean(config.gtmId);
+// مستقل عن isGtmEnabled تماماً: حاوية GTM المنشورة ما فيها تاغ GA4 (بس Google
+// Ads)، وما عنا وصول لإصلاحها من هناك — هاد مسار مباشر بديل لحد ما تُحل.
+export const isGa4Enabled = Boolean(config.ga4MeasurementId);
 
 function push(data) {
   if (!isGtmEnabled) return;
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push(data);
+}
+
+/** gtag.js الرسمي بيشارك نفس مصفوفة dataLayer مع GTM بلا تعارض (كل واحد بيقرأ
+ * شكل الإدخالات الخاص فيه فقط) — يصح التشغيل جنب بعض بأمان.
+ * لازم `arguments` نفسه مش مصفوفة (...args): gtag.js بينفّذ أوامر config/event بس
+ * إذا الإدخال Arguments object، والمصفوفة العادية بتنفهم كاستدعاء method وبتتجاهل بصمت. */
+function gtag() {
+  if (!isGa4Enabled) return;
+  window.dataLayer = window.dataLayer || [];
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer.push(arguments);
 }
 
 /** visitor | student | teacher | admin ... — ليُستثنى غير الطلاب من التقارير كما في Meta */
@@ -46,6 +60,38 @@ export function initGtm() {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(config.gtmId)}`;
   document.head.appendChild(script);
+}
+
+/**
+ * تتبع GA4 مباشر (بديل مؤقت لحين ربط GTM): يرسل الزيارات ومشاهدات الصفحات
+ * تلقائياً (Enhanced Measurement بالخاصية يلتقط تنقّل الـSPA بنفسه، نفس منطق
+ * GTM أعلاه)، وبُعد المستخدم المخصص user_role، بلا أي علاقة بإعدادات GTM.
+ */
+export function initGa4() {
+  if (!isGa4Enabled || window[`ga-disable-${config.ga4MeasurementId}`] !== undefined) return;
+
+  let lastRole = roleOf(useAuthStore.getState());
+  gtag('set', 'user_properties', { user_role: lastRole });
+  useAuthStore.subscribe((state) => {
+    const role = roleOf(state);
+    if (role === lastRole) return;
+    lastRole = role;
+    gtag('set', 'user_properties', { user_role: role });
+  });
+
+  gtag('js', new Date());
+  gtag('config', config.ga4MeasurementId);
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(config.ga4MeasurementId)}`;
+  document.head.appendChild(script);
+}
+
+/** يرسل لـGA4 مباشرة جنب push(dataLayer) تبع GTM — مستقلان عن بعض بالكامل */
+function gtagEvent(name, params) {
+  if (!isGa4Enabled) return;
+  gtag('event', name, params);
 }
 
 /** أحداث التجارة بصيغة GA4 القياسية — ecommerce: null أولاً حتى لا يرث الحدث items حدثٍ سابق */
@@ -77,10 +123,12 @@ function once(key) {
 
 /** صفحة معلم أو دورة — يقابل ViewContent في Meta */
 export function gtmViewItem({ contentId, contentName, contentCategory, value }) {
-  pushEcommerce('view_item', {
+  const ecommerce = {
     ...(value != null && { value: Number(value) || 0 }),
     items: [item({ id: contentId, name: contentName, category: contentCategory, price: value })],
-  });
+  };
+  pushEcommerce('view_item', ecommerce);
+  gtagEvent('view_item', { currency: config.defaultCurrency, ...ecommerce });
 }
 
 /**
@@ -102,20 +150,19 @@ export function gtmBeginCheckout({ value, target, contentCategory }, onDone) {
     onDone();
   };
 
-  pushEcommerce(
-    'begin_checkout',
-    {
-      value: Number(value) || 0,
-      items: [item({ id: target, category: contentCategory, price: value })],
-    },
-    { eventCallback: finish, eventTimeout: CHECKOUT_WAIT_MS },
-  );
+  const ecommerce = {
+    value: Number(value) || 0,
+    items: [item({ id: target, category: contentCategory, price: value })],
+  };
+  pushEcommerce('begin_checkout', ecommerce, { eventCallback: finish, eventTimeout: CHECKOUT_WAIT_MS });
+  gtagEvent('begin_checkout', { currency: config.defaultCurrency, ...ecommerce });
   window.setTimeout(finish, CHECKOUT_WAIT_MS);
 }
 
 /** تسجيل طالب جديد — يقابل CompleteRegistration */
 export function gtmSignUp() {
   push({ event: 'sign_up', method: 'email' });
+  gtagEvent('sign_up', { method: 'email' });
 }
 
 /**
@@ -123,10 +170,12 @@ export function gtmSignUp() {
  * فيطابق event_id في Meta، ويدمج به GA4 وGoogle Ads أي تكرار.
  */
 export function gtmPurchase({ value, target, contentCategory }) {
-  if (!isGtmEnabled || !target || !once(`purchase_${target}`)) return;
-  pushEcommerce('purchase', {
+  if ((!isGtmEnabled && !isGa4Enabled) || !target || !once(`purchase_${target}`)) return;
+  const ecommerce = {
     transaction_id: target,
     value: Number(value) || 0,
     items: [item({ id: target, category: contentCategory, price: value })],
-  });
+  };
+  pushEcommerce('purchase', ecommerce);
+  gtagEvent('purchase', { currency: config.defaultCurrency, ...ecommerce });
 }
