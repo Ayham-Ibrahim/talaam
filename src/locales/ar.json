@@ -2922,7 +2922,6 @@
       "rejectDocumentTitle": "سبب رفض الوثيقة",
       "suspendTeacherTitle": "سبب إيقاف المعلم",
       "rejectListingTitle": "سبب رفض الباقة/الدورة",
-      "disableListingTitle": "سبب تعطيل الباقة/الدورة",
       "rejectPriceChangeTitle": "سبب رفض السعر الجديد",
       "rejectRescheduleTitle": "سبب رفض طلب تغيير الموعد",
       "escalateComplaintTitle": "ملاحظة التصعيد",
@@ -2989,6 +2988,7 @@
     },
     "adminListingDetail": {
       "back": "العودة لقائمة المراجعة",
+      "disableConfirm": "تعطيل هذا العرض؟ يختفي عن الحجز الجديد، والمشتركون الحاليون يكملون جلساتهم.",
       "detailsTitle": "تفاصيل العرض",
       "provider": "مقدّم الخدمة",
       "providerType": "نوع المقدّم",
