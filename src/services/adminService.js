@@ -92,8 +92,21 @@ export const adminService = {
     return data.data;
   },
 
-  /** نفس فلاتر getTeachers (status/type/q) كملف Excel كامل — TeacherController::export؛ columns بلا قيمة = كل الأعمدة */
-  async exportTeachers({ status, type, q, columns } = {}) {
+  /** نفس فلاتر getTeachers (status/type/q/has_sessions/subject_id/joined_from/joined_to/sessions_from/sessions_to/curriculum_id/grade) كملف Excel كامل — TeacherController::export؛ columns بلا قيمة = كل الأعمدة */
+  async exportTeachers({
+    status,
+    type,
+    q,
+    has_sessions: hasSessions,
+    subject_id: subjectId,
+    joined_from: joinedFrom,
+    joined_to: joinedTo,
+    sessions_from: sessionsFrom,
+    sessions_to: sessionsTo,
+    curriculum_id: curriculumId,
+    grade,
+    columns,
+  } = {}) {
     if (config.useMocks) {
       await mockDelay(500);
       return new Blob(['Demo mode — no real export available.'], {
@@ -101,7 +114,20 @@ export const adminService = {
       });
     }
     const { data } = await client.get(endpoints.admin.exportTeachers, {
-      params: { status: status || undefined, teacher_type: type || undefined, search: q || undefined, columns },
+      params: {
+        status: status || undefined,
+        teacher_type: type || undefined,
+        search: q || undefined,
+        has_sessions: hasSessions || undefined,
+        subject_id: subjectId || undefined,
+        joined_from: joinedFrom || undefined,
+        joined_to: joinedTo || undefined,
+        sessions_from: sessionsFrom || undefined,
+        curriculum_id: curriculumId || undefined,
+        grade: grade || undefined,
+        sessions_to: sessionsTo || undefined,
+        columns,
+      },
       responseType: 'blob',
     });
     return data;

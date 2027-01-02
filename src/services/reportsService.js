@@ -141,6 +141,25 @@ export const reportsService = {
     return data.data;
   },
 
+  /** لائحة الطلاب المطابقين لفلتر توزيع ضمن "نمو المنصة" — نفس دلالات has_sessions/curriculum_id/grade/subject_id بالتوزيع تماماً */
+  async getGrowthStudents(filters = {}) {
+    const { page = 1, per_page: perPage = 10, ...rest } = filters;
+
+    if (config.useMocks) {
+      await mockDelay(300);
+      return { data: [], total: 0, currentPage: page, lastPage: 1 };
+    }
+    const { data } = await client.get(endpoints.reports.growthStudents, {
+      params: { ...rest, page, per_page: perPage },
+    });
+    return {
+      data: data.data,
+      total: data.meta?.total ?? data.data.length,
+      currentPage: data.meta?.current_page ?? page,
+      lastPage: data.meta?.last_page ?? 1,
+    };
+  },
+
   /** تصدير نمو المنصة Excel — mode: 'period' ({from,to}) أو 'months' ({first,second}) */
   async exportGrowthReport(mode, params) {
     if (config.useMocks) {

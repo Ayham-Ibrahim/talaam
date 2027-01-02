@@ -443,7 +443,7 @@ export function AdminDashboardLayout({ children, variant = "admin" }) {
                         className={`
               mt-3 flex w-full items-center justify-between
               rounded-xl px-8 py-3
-              text-base font-medium
+              text-base font-medium text-right
               transition-all duration-200
               ${
                 isGroupActive
@@ -509,7 +509,7 @@ export function AdminDashboardLayout({ children, variant = "admin" }) {
                                     type="button"
                                     onClick={() => toggleGroup(item.key)}
                                     aria-expanded={isSubOpen}
-                                    className={`flex w-full items-center justify-between rounded-xl py-3 pl-5 pr-5 text-base font-medium transition-all duration-200 ${
+                                    className={`flex w-full items-center justify-between rounded-xl py-3 pl-5 pr-5 text-base font-medium text-right transition-all duration-200 ${
                                       isSubActive ? "text-primary" : "text-[#2D2D2D]"
                                     } hover:bg-line/40`}
                                   >
@@ -543,7 +543,7 @@ export function AdminDashboardLayout({ children, variant = "admin" }) {
                                               to={child.path}
                                               end={child.end}
                                               className={({ isActive }) =>
-                                                `relative flex items-center justify-end gap-2 rounded-xl py-2.5 pl-5 pr-4 text-sm transition-all duration-200 ${
+                                                `relative flex items-center justify-end gap-2 rounded-xl py-2.5 pl-5 pr-4 text-sm text-right transition-all duration-200 ${
                                                   isActive
                                                     ? "bg-[#F3F4F6] text-[#2D2D2D]"
                                                     : "font-medium text-[#2D2D2D] hover:bg-line/40"
@@ -585,7 +585,7 @@ export function AdminDashboardLayout({ children, variant = "admin" }) {
               relative flex items-center justify-end
               gap-2 rounded-xl
               py-3 pl-5 pr-5
-              text-base
+              text-base text-right
               transition-all duration-200
 
               ${

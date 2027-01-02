@@ -68,6 +68,15 @@ export function useExportGrowthReport() {
   });
 }
 
+export function useGrowthReportStudents(filters = {}, options = {}) {
+  return useQuery({
+    queryKey: queryKeys.admin.growthStudents(filters),
+    queryFn: () => reportsService.getGrowthStudents(filters),
+    keepPreviousData: true,
+    ...options,
+  });
+}
+
 /** زر "تحديث": يجلب بتجاوز كاش الباك ويضع النتيجة مكان المخزّنة لنفس الفلاتر */
 export function useRefreshGrowthReport() {
   const queryClient = useQueryClient();

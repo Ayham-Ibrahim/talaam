@@ -1,6 +1,7 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
+import { Seo } from '@/components/seo/Seo';
 import { EmailLoginForm } from '@/components/auth/EmailLoginForm';
 import { useAuth } from '@/hooks/useAuth';
 import { useT } from '@/hooks/useT';
@@ -26,6 +27,7 @@ export function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
+      <Seo title="دخول الإدارة | TAALAM" path="/admin/login" noindex />
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-card">
         <Link to="/" className="inline-block">
           <Logo />

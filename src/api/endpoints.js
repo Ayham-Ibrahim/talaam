@@ -258,6 +258,7 @@ export const endpoints = {
     exportPlatformNetProfit: '/reports/platform-profit/export',
     growth: '/reports/growth',
     growthMonths: '/reports/growth/months',
+    growthStudents: '/reports/growth/students',
     exportGrowth: '/reports/growth/export',
     exportGrowthMonths: '/reports/growth/months/export',
     students: '/reports/students',

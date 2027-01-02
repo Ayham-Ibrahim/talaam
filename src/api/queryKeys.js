@@ -143,6 +143,7 @@ export const queryKeys = {
     platformNetProfitReport: (filters) => ['admin', 'platform-net-profit-report', filters],
     growthReport: (filters) => ['admin', 'growth-report', filters],
     growthMonths: (filters) => ['admin', 'growth-months', filters],
+    growthStudents: (filters) => ['admin', 'growth-students', filters],
     studentsReport: (filters) => ['admin', 'students-report', filters],
     teacherStudentsReport: (filters) => ['admin', 'teacher-students-report', filters],
     studentsLocationReport: (filters) => ['admin', 'students-location-report', filters],

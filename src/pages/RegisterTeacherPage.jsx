@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, GraduationCap, Mail, Lock, User, Phone, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Logo } from '@/components/layout/Logo';
+import { Seo } from '@/components/seo/Seo';
 import { ApiErrorList, Button, Skeleton } from '@/components/ui';
 import { PolicyAcceptanceCheckbox } from '@/components/auth/PolicyAcceptanceCheckbox';
 import { RegisterRoleTabs } from '@/components/auth/RegisterRoleTabs';
@@ -118,6 +119,11 @@ export function RegisterTeacherPage() {
 
   return (
     <div className="flex min-h-screen bg-canvas">
+      <Seo
+        title="انضم كمعلم أو مركز تدريب | TAALAM"
+        description="سجّل حسابك كمعلم أو مركز تدريب على منصة TAALAM واعرض باقاتك على الطلاب الباحثين عن معلمين معتمدين."
+        path="/register/teacher"
+      />
       {/* Brand panel — right side in RTL */}
       <div className="relative hidden w-1/2 items-center justify-center overflow-hidden bg-hero-gradient p-12 lg:flex">
         <div className="pointer-events-none absolute -top-10 right-1/4 h-72 w-3/5 rounded-full bg-white/20 blur-[120px]" />
