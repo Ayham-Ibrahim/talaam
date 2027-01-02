@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Banknote, Calendar, Download, GraduationCap, HandCoins, Landmark, Megaphone, Presentation, TrendingUp, Users, Wallet } from 'lucide-react';
+import { Banknote, Download, GraduationCap, HandCoins, Landmark, Megaphone, Presentation, TrendingUp, Users, Wallet } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
 import { EXPENSE_CATEGORIES, ExpensesSection } from '@/components/dashboard/admin/ExpensesSection';
+import { PeriodFilter, currentMonth } from '@/components/dashboard/admin/PeriodFilter';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformNetProfitReport, useExportPlatformNetProfitReport } from '@/hooks/useReports';
@@ -15,9 +16,6 @@ import { useT } from '@/hooks/useT';
  * أرباح حصص المعلمين + أرباح الدعم الأكاديمي − رواتب الموظفين − مصاريف المنصة، لنفس الفترة، مع
  * تفصيل شهري. المصاريف (بفئاتها) تُدخل من القسم أسفل الصفحة.
  */
-const inputClass =
-  'rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
-
 const EMPTY_TOTALS = { sessionsProfit: 0, supportProfit: 0, totalProfit: 0, salaries: 0, expenses: 0, netProfit: 0, sessionsCount: 0, supportPurchasesCount: 0 };
 
 const signedClass = (n) => (n < 0 ? 'text-red-600' : 'text-success');
@@ -40,8 +38,6 @@ function StatCard({ icon: Icon, label, value, hint, bg, color, valueClass = 'tex
 export function PlatformNetProfitPage({ variant = 'admin' }) {
   const t = useT();
   const { user } = useAuth();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const [applied, setApplied] = useState({});
 
   const { data, isLoading, isError, error, refetch } = usePlatformNetProfitReport(applied);
@@ -52,18 +48,6 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
   const totals = data?.totals ?? EMPTY_TOTALS;
   const months = data?.months ?? [];
   const k = (key) => t(`dashboard.platformNetProfit.${key}`);
-
-  // تاريخ نهاية قبل البداية يرفضه الباك (422) — يُمنع هنا بدل صفحة خطأ
-  const invalidRange = Boolean(from && to && to < from);
-  const applyFilters = () => {
-    if (invalidRange) return;
-    setApplied({ from: from || undefined, to: to || undefined });
-  };
-  const resetFilters = () => {
-    setFrom('');
-    setTo('');
-    setApplied({});
-  };
 
   const handleExport = async () => {
     try {
@@ -93,38 +77,14 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-card">
-          <label className="flex flex-col gap-1.5 text-right">
-            <span className="text-sm font-semibold text-ink">{k('fromLabel')}</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-right">
-            <span className="text-sm font-semibold text-ink">{k('toLabel')}</span>
-            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={inputClass} />
-          </label>
-          <button
-            type="button"
-            onClick={applyFilters}
-            disabled={invalidRange}
-            className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
-          >
-            <Calendar size={16} />
-            {k('apply')}
-          </button>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-line/30"
-          >
-            {k('reset')}
-          </button>
-          {invalidRange && <span className="text-xs text-red-600">{k('invalidRange')}</span>}
+        {/* بلا فلترة يعرض الباك الشهر الحالي */}
+        <PeriodFilter onChange={setApplied} initialMonth={currentMonth()} resetLabel={k('reset')}>
           {data?.filters && (
             <span className="text-xs text-ink-soft">
               {k('periodShown')} {data.filters.from} ← {data.filters.to}
             </span>
           )}
-        </div>
+        </PeriodFilter>
 
         {isError ? (
           <ErrorState message={error?.message} onRetry={refetch} />
