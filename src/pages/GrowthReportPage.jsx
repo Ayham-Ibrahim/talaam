@@ -82,13 +82,18 @@ const MONEY_METRICS = new Set([
   'supportProfit',
   'teacherAbsentHeldValue',
   'totalProfit',
+  'salaries',
+  'expenses',
   'netProfit',
   'operatingNetProfit',
 ]);
-/** ارتفاعها ليس نمواً: قيمة حصص غاب عنها المعلم محتجزة حتى تُنشأ تعويضية — ألوان الشارة معكوسة */
-const INVERTED_METRICS = new Set(['teacherAbsentHeldValue']);
+/**
+ * ارتفاعها ليس نمواً — ألوان الشارة معكوسة: قيمة حصص غاب عنها المعلم محتجزة حتى تُنشأ تعويضية،
+ * والرواتب ومصاريف المنصة تكاليف
+ */
+const INVERTED_METRICS = new Set(['teacherAbsentHeldValue', 'salaries', 'expenses']);
 /** تتأثر بتقدير رواتب الأشهر غير المولَّدة كشوفها */
-const SALARY_METRICS = new Set(['netProfit', 'operatingNetProfit']);
+const SALARY_METRICS = new Set(['salaries', 'netProfit', 'operatingNetProfit']);
 const PERCENT_METRICS = new Set(['trialConversionRate']);
 /** مؤشرات لها شرح ثابت قصير تحت البطاقة (dashboard.growthReport.hints) */
 const HINT_METRICS = new Set([
@@ -101,6 +106,8 @@ const HINT_METRICS = new Set([
   'supportProfit',
   'teacherAbsentHeldValue',
   'totalProfit',
+  'salaries',
+  'expenses',
   'netProfit',
   'operatingNetProfit',
   'newStudents',

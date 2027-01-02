@@ -37,7 +37,7 @@ export function AdminListingDetailPage() {
     isError,
     refetch,
   } = useAdminListingDetail(id, kind);
-  const [modal, setModal] = useState(null); // 'reject' | 'disable' | 'rejectPriceChange'
+  const [modal, setModal] = useState(null); // 'reject' | 'rejectPriceChange'
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
   const [manualBookingResult, setManualBookingResult] = useState(null);
   const [couponsOpen, setCouponsOpen] = useState(false);
@@ -71,11 +71,6 @@ export function AdminListingDetailPage() {
         { listingId: id, reason },
         { onSuccess: () => setModal(null) },
       );
-    } else if (modal === "disable") {
-      disableListing.mutate(
-        { listingId: id, reason },
-        { onSuccess: () => setModal(null) },
-      );
     } else if (modal === "rejectPriceChange") {
       rejectPriceChange.mutate(
         { listingId: id, reason },
@@ -85,16 +80,17 @@ export function AdminListingDetailPage() {
   };
 
   const activeModalMutation =
-    modal === "reject"
-      ? rejectListing
-      : modal === "rejectPriceChange"
-        ? rejectPriceChange
-        : disableListing;
+    modal === "reject" ? rejectListing : rejectPriceChange;
   const modalTitleKey = {
     reject: "rejectListingTitle",
-    disable: "disableListingTitle",
     rejectPriceChange: "rejectPriceChangeTitle",
   }[modal];
+
+  // التعطيل بلا نافذة سبب — الباك لا يحفظ سبباً له (لا عمود disabled_reason)
+  const handleDisable = () => {
+    if (!window.confirm(t("dashboard.adminListingDetail.disableConfirm"))) return;
+    disableListing.mutate({ listingId: id });
+  };
   const manualBookingMutation =
     listing?.kind === "course" ? createManualEnrollment : createManualBooking;
 
@@ -167,7 +163,10 @@ export function AdminListingDetailPage() {
         </div>
       )}
 
-      {/* إعادة التفعيل إجراء مباشر بلا نافذة سبب — خطأ قاعدة العمل (جلسات نشطة/وشيكة) يُعرَض هنا */}
+      {/* التعطيل وإعادة التفعيل إجراءان مباشران بلا نافذة سبب — خطأ قاعدة العمل يُعرَض هنا */}
+      {disableListing.isError && (
+        <ApiErrorList error={disableListing.error} className="mb-4" />
+      )}
       {enableListing.isError && (
         <ApiErrorList error={enableListing.error} className="mb-4" />
       )}
@@ -196,7 +195,7 @@ export function AdminListingDetailPage() {
               onApprove: (marginPercent) =>
                 approveListing.mutate({ listingId: id, marginPercent }),
               onReject: () => setModal("reject"),
-              onDisable: () => setModal("disable"),
+              onDisable: handleDisable,
               onEnable: () => enableListing.mutate({ listingId: id }),
               onToggleFeatured: () => toggleFeatured.mutate(id),
               onEditDetails: () =>

@@ -169,13 +169,13 @@ export const adminListingsService = {
     return mapListing(data.data, 'package');
   },
 
-  async disableListing(id, reason, kind) {
+  async disableListing(id, kind) {
     if (config.useMocks) {
       await mockDelay(400);
-      return updateMockListing(id, { status: 'disabled', disabledReason: reason });
+      return updateMockListing(id, { status: 'disabled' });
     }
     const url = kind === 'course' ? endpoints.admin.disableCourse(id) : endpoints.admin.disablePackage(id);
-    const { data } = await client.post(url, { reason });
+    const { data } = await client.post(url);
     return mapListing(data.data, kind);
   },
 

@@ -274,6 +274,11 @@ export const endpoints = {
     teachersLocationTeachers: '/reports/teachers-location/teachers',
     exportTeachersLocation: '/reports/teachers-location/export',
   },
+  // مصاريف المنصة بالدرهم (إعلانات، سيرفرات، رسوم...) — تُطرح من صافي أرباح المنصة (الأدمن والمحاسب)
+  expenses: {
+    list: '/expenses',
+    detail: (id) => `/expenses/${id}`,
+  },
   // الموظفون الإداريون ورواتبهم — الأدمن والمحاسب (EmployeePolicy بالباك)
   employees: {
     list: '/employees',

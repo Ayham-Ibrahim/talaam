@@ -83,7 +83,7 @@ export function useRejectPackagePriceChange(id) {
 export function useDisableListing(id, kind) {
   const invalidate = useInvalidateListing(id);
   return useMutation({
-    mutationFn: ({ listingId, reason }) => adminListingsService.disableListing(listingId, reason, kind),
+    mutationFn: ({ listingId }) => adminListingsService.disableListing(listingId, kind),
     onSuccess: invalidate,
   });
 }

@@ -141,6 +141,7 @@ export const queryKeys = {
     payrollRates: (month) => ['admin', 'payroll', 'rates', month],
     academicSupportFinanceReport: (filters) => ['admin', 'academic-support-finance-report', filters],
     platformNetProfitReport: (filters) => ['admin', 'platform-net-profit-report', filters],
+    expenses: (filters) => ['admin', 'expenses', filters],
     growthReport: (filters) => ['admin', 'growth-report', filters],
     growthMonths: (filters) => ['admin', 'growth-months', filters],
     growthStudents: (filters) => ['admin', 'growth-students', filters],

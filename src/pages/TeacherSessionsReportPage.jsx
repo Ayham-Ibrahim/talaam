@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { BarChart3, Download, Wallet, Calendar } from 'lucide-react';
+import { BarChart3, Download, Wallet } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
+import { PeriodFilter } from '@/components/dashboard/admin/PeriodFilter';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useTeacherSessionsReport, useExportTeacherSessionsReport } from '@/hooks/useReports';
@@ -32,8 +33,6 @@ const REPORT_COLUMNS = [
 export function TeacherSessionsReportPage({ variant = 'admin' }) {
   const t = useT();
   const { user } = useAuth();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const [appliedFilters, setAppliedFilters] = useState({});
 
   const { data, isLoading, isError, refetch } = useTeacherSessionsReport(appliedFilters);
@@ -43,8 +42,6 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
 
   const rows = data?.rows ?? [];
   const totals = data?.totals ?? { sessionsCount: 0, teacherRevenue: 0, inPayoutsAmount: 0, notInPayoutsAmount: 0, platformRevenue: 0 };
-
-  const handleApplyFilters = () => setAppliedFilters({ from: from || undefined, to: to || undefined });
 
   const handleExport = async () => {
     try {
@@ -74,34 +71,8 @@ export function TeacherSessionsReportPage({ variant = 'admin' }) {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-card">
-          <label className="flex flex-col gap-1.5 text-right">
-            <span className="text-sm font-semibold text-ink">{t('dashboard.teacherSessionsReport.fromLabel')}</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-right">
-            <span className="text-sm font-semibold text-ink">{t('dashboard.teacherSessionsReport.toLabel')}</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={handleApplyFilters}
-            className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover"
-          >
-            <Calendar size={16} />
-            {t('dashboard.teacherSessionsReport.apply')}
-          </button>
-        </div>
+        {/* بلا فلترة يعرض الباك كل الفترات */}
+        <PeriodFilter onChange={setAppliedFilters} resetLabel={t('dashboard.periodFilter.allPeriods')} />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
           <StatCard
