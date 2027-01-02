@@ -16,7 +16,6 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { Card } from "@/components/ui";
 import { StatsBand } from "@/components/home/sections";
-import { SeasonalDivider } from "@/components/common/SeasonalDivider";
 import { useT } from "@/hooks/useT";
 
 const VALUE_ICONS = {
@@ -107,24 +106,25 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* قصتنا — مكتوبة لتلامس القلق الحقيقي الذي يعيشه كل طالب متعثّر وكل أهل يبحثون عمّن يناسب ابنهم */}
+      {/* قصتنا — فيديو تعريفي بدل النص */}
       <section className="container-app mt-14">
         <motion.div initial="hidden" whileInView="visible" viewport={viewportOnce} variants={fadeUp}>
           <Card className="p-6 lg:p-8">
-            <h2 className="mb-4 text-start font-cairo text-2xl font-bold text-ink">
+            <h2 className="mb-4 text-center font-cairo text-2xl font-bold text-ink">
               {t("about.storyTitle")}
             </h2>
-            <p className="text-start font-cairo text-base leading-loose text-ink-soft">
-              {t("about.storyP1")}
-            </p>
-            <p className="mt-4 text-start font-cairo text-base leading-loose text-ink-soft">
-              {t("about.storyP2")}
-            </p>
+            <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black lg:aspect-auto lg:h-[80vh]">
+              <iframe
+                src="https://www.youtube.com/embed/ZFXBfXNefk8"
+                title={t("about.storyTitle")}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="absolute inset-0 h-full w-full"
+              />
+            </div>
           </Card>
         </motion.div>
       </section>
-
-      <SeasonalDivider index={0} />
 
       {/* الفرق الحقيقي — مقارنة مباشرة بدل شبكة "قيمنا" الأيقونية العامة */}
       <section className="container-app mt-20">
@@ -212,15 +212,11 @@ export function AboutPage() {
         </div>
       </section>
 
-      <SeasonalDivider index={1} />
-
       {/* أرقام لا وعود — بدل شبكة "لماذا منصة تعلم" الأيقونية (مكررة مع الصفحة الرئيسية) */}
       <section className="mt-20 bg-[#FBF9FB] py-14">
         {/* StatsBand تضيف container-app/mt-14 الخاصين بها — لا تُلفّ بحاوية إضافية هنا */}
         <StatsBand />
       </section>
-
-      <SeasonalDivider index={2} />
 
       {/* Values */}
       <section className="container-app mt-20">
@@ -251,8 +247,6 @@ export function AboutPage() {
           })}
         </div>
       </section>
-
-      <SeasonalDivider index={3} />
 
       {/* Why platform */}
       <section className="mt-14 bg-[#FBF9FB] py-10">

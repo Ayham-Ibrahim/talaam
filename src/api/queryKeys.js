@@ -144,6 +144,7 @@ export const queryKeys = {
     expenses: (filters) => ['admin', 'expenses', filters],
     growthReport: (filters) => ['admin', 'growth-report', filters],
     growthMonths: (filters) => ['admin', 'growth-months', filters],
+    growthStudents: (filters) => ['admin', 'growth-students', filters],
     studentsReport: (filters) => ['admin', 'students-report', filters],
     teacherStudentsReport: (filters) => ['admin', 'teacher-students-report', filters],
     studentsLocationReport: (filters) => ['admin', 'students-location-report', filters],
@@ -160,6 +161,9 @@ export const queryKeys = {
   academicSupporters: {
     infiniteList: (filters) => ['academic-supporters', 'infinite-list', filters],
     detail: (id) => ['academic-supporters', 'detail', id],
+  },
+  publicSupportPackage: {
+    detail: (id) => ['support-packages', 'public-detail', id],
   },
   supporter: {
     me: () => ['supporter', 'me'],

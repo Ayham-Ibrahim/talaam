@@ -60,7 +60,7 @@ function DeleteTeacherModal({ teacher, isPending, error, onConfirm, onClose }) {
   );
 }
 
-export function AdminTeachersTable({ teachers }) {
+export function AdminTeachersTable({ teachers, showPasswordAction = true }) {
   const t = useT();
   const [deletingTeacher, setDeletingTeacher] = useState(null);
   const [passwordModalTeacher, setPasswordModalTeacher] = useState(null);
@@ -129,14 +129,16 @@ export function AdminTeachersTable({ teachers }) {
                       <CalendarDays size={18} />
                       {t('dashboard.adminTeachers.sessions')}
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => setPasswordModalTeacher(teacher)}
-                      className="inline-flex items-center gap-1.5 text-primary hover:opacity-70"
-                    >
-                      <KeyRound size={18} />
-                      {t('dashboard.adminTeachers.changePassword')}
-                    </button>
+                    {showPasswordAction && (
+                      <button
+                        type="button"
+                        onClick={() => setPasswordModalTeacher(teacher)}
+                        className="inline-flex items-center gap-1.5 text-primary hover:opacity-70"
+                      >
+                        <KeyRound size={18} />
+                        {t('dashboard.adminTeachers.changePassword')}
+                      </button>
+                    )}
                     {/* الحذف متاح فقط لمعلم مرفوض (RULE، الباك اند يتحقق منها
                         أيضاً) — لا يملك حجوزات/مدفوعات حقيقية، فحذفه آمن نهائياً */}
                     {teacher.status === 'rejected' && (

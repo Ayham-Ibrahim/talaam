@@ -1,10 +1,22 @@
-import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowDownRight, ArrowUpRight, Calendar, Columns2, Download, Minus, RefreshCw, TrendingUp } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
-import { ErrorState, Skeleton } from '@/components/ui';
+import { AdminTeachersTable } from '@/components/dashboard/admin/AdminTeachersTable';
+import { TeacherExtractionDrawer } from '@/components/dashboard/admin/TeacherExtractionDrawer';
+import { Pagination } from '@/components/dashboard/Pagination';
+import { SmoothSelect } from '@/components/dashboard/SmoothSelect';
+import { Drawer } from '@/components/ui/Drawer';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
-import { useExportGrowthReport, useGrowthMonths, useGrowthReport, useRefreshGrowthReport } from '@/hooks/useReports';
+import { useAdminTeachers } from '@/hooks/useAdmin';
+import {
+  useExportGrowthReport,
+  useGrowthMonths,
+  useGrowthReport,
+  useGrowthReportStudents,
+  useRefreshGrowthReport,
+} from '@/hooks/useReports';
 import { saveBlob } from '@/lib/download';
 // أرقام لاتينية في كل الصفحة — كتقريري حصص المعلمين والتسويق
 import { formatLatinNumber as formatNumber } from '@/lib/formatters';
@@ -18,6 +30,47 @@ import { useT } from '@/hooks/useT';
  */
 const inputClass =
   'rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+
+/** اختصارات تاريخ جاهزة لحقلَي من/إلى — محسوبة ديناميكياً بالنسبة لليوم الحالي (مش تواريخ ثابتة
+ * بالكود)، كي "الشهر الماضي" مثلاً يصير فعلاً الشهر السابق للحظة الفتح دائماً */
+function quickRangeOptions(k) {
+  const now = new Date();
+  const toISO = (d) => d.toLocaleDateString('en-CA');
+  const addDays = (d, n) => {
+    const r = new Date(d);
+    r.setDate(r.getDate() + n);
+    return r;
+  };
+  const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  const startOfQuarter = (d) => new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1);
+  const endOfQuarter = (d) => new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3 + 3, 0);
+
+  const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastQuarterDate = addDays(startOfQuarter(now), -1);
+
+  return [
+    { value: 'today', label: k('quickRangeToday'), from: toISO(now), to: toISO(now) },
+    { value: 'yesterday', label: k('quickRangeYesterday'), from: toISO(addDays(now, -1)), to: toISO(addDays(now, -1)) },
+    { value: 'last7', label: k('quickRangeLast7Days'), from: toISO(addDays(now, -6)), to: toISO(now) },
+    { value: 'last30', label: k('quickRangeLast30Days'), from: toISO(addDays(now, -29)), to: toISO(now) },
+    { value: 'thisMonth', label: k('quickRangeThisMonth'), from: toISO(startOfMonth(now)), to: toISO(now) },
+    {
+      value: 'lastMonth',
+      label: k('quickRangeLastMonth'),
+      from: toISO(startOfMonth(lastMonthDate)),
+      to: toISO(endOfMonth(lastMonthDate)),
+    },
+    { value: 'thisQuarter', label: k('quickRangeThisQuarter'), from: toISO(startOfQuarter(now)), to: toISO(now) },
+    {
+      value: 'lastQuarter',
+      label: k('quickRangeLastQuarter'),
+      from: toISO(startOfQuarter(lastQuarterDate)),
+      to: toISO(endOfQuarter(lastQuarterDate)),
+    },
+    { value: 'thisYear', label: k('quickRangeThisYear'), from: toISO(new Date(now.getFullYear(), 0, 1)), to: toISO(now) },
+  ];
+}
 
 const GROUP_ORDER = ['finance', 'students', 'teachers', 'activity'];
 const MONEY_METRICS = new Set([
@@ -249,6 +302,367 @@ function TrendChart({ series, rows, currency, label, estimatedLabel }) {
   );
 }
 
+/** عنصر توزيع (منهج/مادة/صف) إلى تسمية معروضة — الصف رقم بلا اسم، والباقي عنده name جاهز من الباك */
+function breakdownLabel(item, type, k) {
+  if (type === 'grades') {
+    return item.grade === null ? k('breakdowns.unspecified') : `${k('breakdowns.gradeLabel')} ${formatNumber(item.grade)}`;
+  }
+  return item.name || k('breakdowns.unspecified');
+}
+
+const BREAKDOWN_TOP_N = 8;
+
+/** اسم فلتر الباك الموافق لنوع التوزيع — نفس الاسم لكل من /admin/teachers و /reports/growth/students */
+const DRILLDOWN_PARAM_BY_TYPE = { curricula: 'curriculum_id', subjects: 'subject_id', grades: 'grade' };
+
+/** فلاتر "إدارة المعلمين" الموافقة لعنصر توزيع معيّن — null لو العنصر "غير محدَّد" (بلا id/صف فعلي، ما في معلم فعلياً بهالحالة) */
+function teacherDrilldownFilters(item, type, period) {
+  const param = DRILLDOWN_PARAM_BY_TYPE[type];
+  const value = type === 'grades' ? item.grade : item.id;
+  if (value === null || value === undefined) return null;
+
+  return { [param]: String(value), joined_from: period?.from, joined_to: period?.to };
+}
+
+/** فلاتر درج لائحة الطلاب الموافقة لعنصر توزيع معيّن — منهج/صف "غير محدَّد" فعلي عند الطلاب فبيتحول لـ'none'
+ * (الباك بيدعمها بـwhereNull)، أما المادة فما إلها "غير محدَّد" بهالتوزيع أصلاً (مُشتقة من أول حجز/اشتراك فقط) */
+function studentDrilldownFilters(item, type, period) {
+  const param = DRILLDOWN_PARAM_BY_TYPE[type];
+  const value = type === 'grades' ? item.grade : item.id;
+  if (value === null || value === undefined) {
+    if (type === 'subjects') return null;
+    return { [param]: 'none', joined_from: period?.from, joined_to: period?.to };
+  }
+
+  return { [param]: String(value), joined_from: period?.from, joined_to: period?.to };
+}
+
+/** قائمة مرتّبة بأعمدة نسبية صغيرة — أعلى BREAKDOWN_TOP_N عنصر فقط كي لا تطول القائمة لمئات المواد.
+ * كل سطر (معلمين أو طلاب) بيفتح درج فيه لائحة هنن العنصر مباشرة (بلا تنقّل/رابط). */
+function BreakdownCard({ title, items, type, group, period, k, onDrilldown }) {
+  const sorted = [...items].sort((a, b) => b.count - a.count);
+  const shown = sorted.slice(0, BREAKDOWN_TOP_N);
+  const max = Math.max(1, ...shown.map((i) => i.count));
+  const hiddenCount = sorted.length - shown.length;
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-[#F2F2F7] bg-white p-4 text-right shadow-card">
+      <span className="text-sm font-bold text-[#2D2D2D]">{title}</span>
+      {shown.length === 0 ? (
+        <span className="text-xs text-ink-soft">{k('breakdowns.empty')}</span>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {shown.map((item, i) => {
+            const filters =
+              group === 'teachers' ? teacherDrilldownFilters(item, type, period) : studentDrilldownFilters(item, type, period);
+            const label = breakdownLabel(item, type, k);
+            const hasSessionSplit = typeof item.withSessions === 'number';
+            const row = (
+              <>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className={`font-medium ${filters ? 'text-primary underline' : 'text-ink'}`}>{label}</span>
+                  <bdi dir="ltr" className="shrink-0 font-bold text-ink">
+                    {formatNumber(item.count)}
+                  </bdi>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-line/40">
+                  <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(item.count / max) * 100}%` }} />
+                </div>
+              </>
+            );
+
+            return (
+              <li key={item.id ?? item.grade ?? i} className="flex flex-col gap-1">
+                {filters ? (
+                  <button
+                    type="button"
+                    onClick={() => onDrilldown(group, filters, `${title}: ${label}`)}
+                    className="flex flex-col gap-1 text-right hover:opacity-80"
+                  >
+                    {row}
+                  </button>
+                ) : (
+                  row
+                )}
+
+                {hasSessionSplit && (
+                  <div className="flex items-center justify-end gap-3 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onDrilldown(
+                          group,
+                          { ...filters, has_sessions: 'yes', sessions_from: period?.from, sessions_to: period?.to },
+                          `${label} — ${k('breakdowns.withSessions')}`,
+                        )
+                      }
+                      className="text-success underline hover:opacity-80"
+                    >
+                      {k('breakdowns.withSessions')} ({formatNumber(item.withSessions)})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onDrilldown(
+                          group,
+                          { ...filters, has_sessions: 'no', sessions_from: period?.from, sessions_to: period?.to },
+                          `${label} — ${k('breakdowns.withoutSessions')}`,
+                        )
+                      }
+                      className="text-ink-soft underline hover:opacity-80"
+                    >
+                      {k('breakdowns.withoutSessions')} ({formatNumber(item.withoutSessions)})
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {hiddenCount > 0 && <span className="text-[11px] text-ink-soft">+{formatNumber(hiddenCount)}</span>}
+    </div>
+  );
+}
+
+/** عدد كل المعلمين (مش بس الجدد) يلي عندن/ما عندن حصة مجدوَلة ضمن الفترة — كل قيمة بتفتح درج فيه
+ * لائحتهم، بنفس فلتر has_sessions+sessions_from/to المستخدم بالباك اند، فالعدد هون يطابق العدد بالدرج تماماً */
+function SessionActivityCard({ items, period, k, onDrilldown }) {
+  const byKey = Object.fromEntries((items ?? []).map((i) => [i.key, i.count]));
+  const max = Math.max(1, byKey.with_sessions ?? 0, byKey.without_sessions ?? 0);
+
+  const rows = [
+    { key: 'with_sessions', value: 'yes', label: k('breakdowns.withSessions') },
+    { key: 'without_sessions', value: 'no', label: k('breakdowns.withoutSessions') },
+  ];
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-[#F2F2F7] bg-white p-4 text-right shadow-card">
+      <span className="text-sm font-bold text-[#2D2D2D]">{k('breakdowns.sessionActivity')}</span>
+      <ul className="flex flex-col gap-2">
+        {rows.map((row) => {
+          const count = byKey[row.key] ?? 0;
+          const filters = { has_sessions: row.value, sessions_from: period?.from, sessions_to: period?.to };
+
+          return (
+            <li key={row.key} className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => onDrilldown('teachers', filters, row.label)}
+                className="flex flex-col gap-1 text-right hover:opacity-80"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-primary underline">{row.label}</span>
+                  <bdi dir="ltr" className="shrink-0 font-bold text-ink">
+                    {formatNumber(count)}
+                  </bdi>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-line/40">
+                  <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(count / max) * 100}%` }} />
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** تفصيل المعلمين/الطلاب الجدد حسب المنهج والمادة والصف — وصفي بحت، بلا مقارنة بالفترة السابقة */
+function BreakdownsSection({ breakdowns, period, k, onDrilldown }) {
+  if (!breakdowns) return null;
+
+  return (
+    <section id="growth-breakdowns" className="flex flex-col gap-3 scroll-mt-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 text-right">
+        <div>
+          <h2 className="text-base font-bold text-ink">{k('breakdowns.title')}</h2>
+          <p className="mt-0.5 text-xs text-ink-soft">{k('breakdowns.studentSubjectsHint')}</p>
+          <p className="mt-0.5 text-xs text-ink-soft">{k('breakdowns.teachersClickHint')}</p>
+        </div>
+        <TeacherExtractionDrawer />
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {[
+          ['teachers', 'teachersTitle'],
+          ['students', 'studentsTitle'],
+        ].map(([group, titleKey]) => (
+          <div key={group} className="flex flex-col gap-3">
+            <h3 className="text-right text-sm font-bold text-ink-soft">{k(`breakdowns.${titleKey}`)}</h3>
+            <BreakdownCard
+              title={k('breakdowns.curricula')}
+              items={breakdowns[group].curricula}
+              type="curricula"
+              group={group}
+              period={period}
+              k={k}
+              onDrilldown={onDrilldown}
+            />
+            <BreakdownCard
+              title={k('breakdowns.subjects')}
+              items={breakdowns[group].subjects}
+              type="subjects"
+              group={group}
+              period={period}
+              k={k}
+              onDrilldown={onDrilldown}
+            />
+            <BreakdownCard
+              title={k('breakdowns.grades')}
+              items={breakdowns[group].grades}
+              type="grades"
+              group={group}
+              period={period}
+              k={k}
+              onDrilldown={onDrilldown}
+            />
+            {group === 'teachers' && (
+              <SessionActivityCard
+                items={breakdowns.teachers.sessionActivity}
+                period={period}
+                k={k}
+                onDrilldown={onDrilldown}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** درج جانبي يعرض لائحة المعلمين المطابقين لفلتر توزيع معيّن — بلا أي تنقّل/رابط خارجي، فما
+ * في احتمال فقدان الفلتر بمشكلة جلسة/تبويب جديد (راجع ملاحظة sessionStorage أعلاه تاريخياً) */
+function TeacherDrilldownDrawer({ open, onClose, title, filters }) {
+  const t = useT();
+  const [page, setPage] = useState(1);
+  // فلتر جديد (سطر تاني بنفس الدرج) لازم يرجّع أول صفحة — وإلا ضل عالصفحة يلي كان فاتحها آخر مرة
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
+  const queryFilters = filters ? { ...filters, page, per_page: 10 } : null;
+  const { data, isLoading, isError, refetch } = useAdminTeachers(queryFilters ?? {}, { enabled: open && !!filters });
+
+  const teachers = data?.data ?? [];
+  const totalPages = data?.lastPage ?? 1;
+  const currentPage = data?.currentPage ?? page;
+
+  return (
+    <Drawer open={open} onClose={onClose} title={title ?? ''} size="lg">
+      {isError ? (
+        <ErrorState onRetry={refetch} />
+      ) : isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 rounded-2xl" />
+          ))}
+        </div>
+      ) : teachers.length === 0 ? (
+        <EmptyState title={t('dashboard.adminTeachers.empty')} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-right text-sm font-medium text-ink-soft">
+            {t('dashboard.adminTeachers.resultsCount').replace('{count}', data?.total ?? 0)}
+          </p>
+          <AdminTeachersTable teachers={teachers} />
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onChange={(p) => {
+              setPage(p);
+            }}
+          />
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
+/** جدول قراءة فقط للطلاب ضمن الدرج — ما في صفحة إدارة طلاب بفلاتر مشابهة بعد فما في جدول جاهز نعيد استخدامه متل AdminTeachersTable */
+function StudentsDrilldownTable({ students, k }) {
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-line">
+      <table className="w-full min-w-[520px] text-right text-xs">
+        <thead className="bg-line/20">
+          <tr>
+            <th className="p-2.5 font-semibold text-ink-soft">{k('breakdowns.studentColumnName')}</th>
+            <th className="p-2.5 font-semibold text-ink-soft">{k('breakdowns.studentColumnContact')}</th>
+            <th className="p-2.5 font-semibold text-ink-soft">{k('breakdowns.studentColumnCurriculum')}</th>
+            <th className="p-2.5 font-semibold text-ink-soft">{k('breakdowns.studentColumnGrade')}</th>
+            <th className="p-2.5 font-semibold text-ink-soft">{k('breakdowns.studentColumnRegisteredAt')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line/60">
+          {students.map((s) => (
+            <tr key={s.id}>
+              <td className="p-2.5 font-medium text-ink">{s.name || '—'}</td>
+              <td className="p-2.5 text-ink-soft">
+                <div className="flex flex-col gap-0.5">
+                  <bdi dir="ltr">{s.email || '—'}</bdi>
+                  {s.phone && <bdi dir="ltr">{s.phone}</bdi>}
+                </div>
+              </td>
+              <td className="p-2.5 text-ink-soft">{s.curriculum || k('breakdowns.studentNoCurriculum')}</td>
+              <td className="p-2.5 text-ink-soft">
+                <bdi dir="ltr">{s.grade ? formatNumber(s.grade) : k('breakdowns.studentNoGrade')}</bdi>
+              </td>
+              <td className="p-2.5 text-ink-soft">
+                <bdi dir="ltr">{s.registeredAt || '—'}</bdi>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** درج جانبي يعرض لائحة الطلاب المطابقين لفلتر توزيع معيّن — نفس مبدأ TeacherDrilldownDrawer تماماً
+ * (بلا تنقّل/رابط)، بس على GET /reports/growth/students بدل /admin/teachers */
+function StudentDrilldownDrawer({ open, onClose, title, filters, k }) {
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
+  const queryFilters = filters ? { ...filters, page, per_page: 10 } : null;
+  const { data, isLoading, isError, refetch } = useGrowthReportStudents(queryFilters ?? {}, { enabled: open && !!filters });
+
+  const students = data?.data ?? [];
+  const totalPages = data?.lastPage ?? 1;
+  const currentPage = data?.currentPage ?? page;
+
+  return (
+    <Drawer open={open} onClose={onClose} title={title ?? ''} size="lg">
+      {isError ? (
+        <ErrorState onRetry={refetch} />
+      ) : isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 rounded-2xl" />
+          ))}
+        </div>
+      ) : students.length === 0 ? (
+        <EmptyState title={k('breakdowns.studentsEmpty')} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-right text-sm font-medium text-ink-soft">
+            {k('breakdowns.studentsResultsCount').replace('{count}', formatNumber(data?.total ?? 0))}
+          </p>
+          <StudentsDrilldownTable students={students} k={k} />
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onChange={(p) => {
+              setPage(p);
+            }}
+          />
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
 /** طريقة الحساب — نقاط قصيرة بدل فقرة واحدة طويلة */
 function Notes({ k }) {
   const items = k('notesList');
@@ -302,10 +716,16 @@ function ExportButton({ mode, params, fileName, disabled, k }) {
 
 /** التبويب الأول: الفترة مقابل السابقة المماثلة + الاتجاه */
 function PeriodTab({ k }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [applied, setApplied] = useState({});
+  // from/to بارامترات URL كي يبقى نفس الاختيار عند الريفرش أو مشاركة الرابط — نفس مبدأ TeacherExtractionDrawer
+  const [searchParams, setSearchParams] = useSearchParams();
+  const appliedFrom = searchParams.get('from') ?? '';
+  const appliedTo = searchParams.get('to') ?? '';
+  const [from, setFrom] = useState(appliedFrom);
+  const [to, setTo] = useState(appliedTo);
+  const [quickRange, setQuickRange] = useState('');
+  const [drilldown, setDrilldown] = useState(null); // { group, filters, title } | null
 
+  const applied = { from: appliedFrom || undefined, to: appliedTo || undefined };
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGrowthReport(applied);
   const refresh = useRefreshGrowthReport();
 
@@ -317,26 +737,93 @@ function PeriodTab({ k }) {
   const estimatedMonths = data?.estimatedSalaryMonths?.current ?? [];
   const today = new Date().toLocaleDateString('en-CA');
 
+  // وصول برابط #growth-breakdowns (مثلاً من زر "إدارة المعلمين") — القسم ما بينعرض إلا بعد ما توصل
+  // breakdowns، فلازم ننتظرها قبل ما نمرّر لها
+  useEffect(() => {
+    if (!isLoading && data?.breakdowns && window.location.hash === '#growth-breakdowns') {
+      document.getElementById('growth-breakdowns')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [isLoading, data?.breakdowns]);
+
   const handleRefresh = () =>
     refresh.mutate(applied, { onError: (err) => window.alert(err?.message || k('refreshFailed')) });
 
-  const applyFilters = () => setApplied({ from: from || undefined, to: to || undefined });
+  const applyFilters = () =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (from) next.set('from', from);
+        else next.delete('from');
+        if (to) next.set('to', to);
+        else next.delete('to');
+        return next;
+      },
+      { replace: true },
+    );
   const resetFilters = () => {
     setFrom('');
     setTo('');
-    setApplied({});
+    setQuickRange('');
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('from');
+        next.delete('to');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  // اختيار اختصار بيعبّي from/to بس — ما بيطبّق لحاله، ضل إلك زر "تطبيق" متل ما هو.
+  // quickRange محفوظ لحاله بس لإظهار الخيار المختار بالقائمة (مش جزء من الفلتر الفعلي المطبَّق)
+  const handleQuickRange = (value) => {
+    const range = quickRangeOptions(k).find((r) => r.value === value);
+    if (range) {
+      setFrom(range.from);
+      setTo(range.to);
+      setQuickRange(value);
+    }
   };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-card">
         <label className="flex flex-col gap-1.5 text-right">
+          <span className="text-sm font-semibold text-ink">{k('quickRangeLabel')}</span>
+          <SmoothSelect
+            className="min-w-[160px]"
+            value={quickRange}
+            onChange={(v) => v && handleQuickRange(v)}
+            placeholder={k('quickRangePlaceholder')}
+            options={quickRangeOptions(k).map(({ value, label }) => ({ value, label }))}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-right">
           <span className="text-sm font-semibold text-ink">{k('fromLabel')}</span>
-          <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
+          <input
+            type="date"
+            value={from}
+            max={today}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setQuickRange('');
+            }}
+            className={inputClass}
+          />
         </label>
         <label className="flex flex-col gap-1.5 text-right">
           <span className="text-sm font-semibold text-ink">{k('toLabel')}</span>
-          <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} className={inputClass} />
+          <input
+            type="date"
+            value={to}
+            max={today}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setQuickRange('');
+            }}
+            className={inputClass}
+          />
         </label>
         <button
           type="button"
@@ -399,6 +886,28 @@ function PeriodTab({ k }) {
               </div>
             </section>
           ))}
+
+          <BreakdownsSection
+            breakdowns={data?.breakdowns}
+            period={data?.period}
+            k={k}
+            onDrilldown={(group, filters, title) => setDrilldown({ group, filters, title })}
+          />
+
+          <TeacherDrilldownDrawer
+            open={drilldown?.group === 'teachers'}
+            onClose={() => setDrilldown(null)}
+            title={drilldown?.title}
+            filters={drilldown?.filters}
+          />
+
+          <StudentDrilldownDrawer
+            open={drilldown?.group === 'students'}
+            onClose={() => setDrilldown(null)}
+            title={drilldown?.title}
+            filters={drilldown?.filters}
+            k={k}
+          />
 
           {series.length > 0 && (
             <section className="flex flex-col gap-3">

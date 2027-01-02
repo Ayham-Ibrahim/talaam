@@ -220,7 +220,7 @@ function DashboardLayoutInner({ children }) {
                 return (
                   <div
                     key={item.key}
-                    className="flex cursor-not-allowed items-center justify-end gap-3.5 px-8 py-4 text-base font-medium text-[#2D2D2D]/60"
+                    className="flex cursor-not-allowed items-center justify-end gap-3.5 px-8 py-4 text-base font-medium text-right text-[#2D2D2D]/60"
                   >
                     {t(`dashboard.nav.${item.key}`)}
                     <Icon size={22} />
@@ -233,7 +233,7 @@ function DashboardLayoutInner({ children }) {
                   to={item.path}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex items-center justify-end gap-3.5 rounded-l-2xl px-8 py-4 text-base font-medium transition-colors ${
+                    `flex items-center justify-end gap-3.5 rounded-l-2xl px-8 py-4 text-base font-medium text-right transition-colors ${
                       isActive
                         ? "bg-primary text-white"
                         : "text-[#2D2D2D] hover:bg-line/40"

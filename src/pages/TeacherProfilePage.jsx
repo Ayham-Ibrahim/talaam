@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Seo } from '@/components/seo/Seo';
@@ -10,9 +10,10 @@ import { TeacherVideosAndPackagesRow } from '@/components/teacher/TeacherVideosA
 import { TeacherOtherVideosSection } from '@/components/teacher/TeacherOtherVideosSection';
 import { TeacherInfoCard } from '@/components/teacher/TeacherInfoCard';
 import { CoursesSection } from '@/components/teacher/CoursesSection';
-import { SupportPackagesSection } from '@/components/academicSupporter/SupportPackagesSection';
+import { SupportPackagesSection, slugifySupportPackageTitle } from '@/components/academicSupporter/SupportPackagesSection';
 import { SupportPackageDetailsDrawer } from '@/components/academicSupporter/SupportPackageDetailsDrawer';
 import { SupportPackageFullDetailsDrawer } from '@/components/academicSupporter/SupportPackageFullDetailsDrawer';
+import { GuestSupportPackageCheckoutDrawer } from '@/components/academicSupporter/GuestSupportPackageCheckoutDrawer';
 import { Star } from 'lucide-react';
 import { RatingReviews } from '@/components/teacher/RatingReviews';
 import { TeacherFAQSection } from '@/components/teacher/TeacherFAQSection';
@@ -117,14 +118,17 @@ export function TeacherProfilePage() {
   const [selectedPackageId, setSelectedPackageId] = useState(null);
   const [supportPackageToBuy, setSupportPackageToBuy] = useState(null);
   const [supportPackageDetails, setSupportPackageDetails] = useState(null);
+  const [guestSupportPackage, setGuestSupportPackage] = useState(null);
 
   /**
    * عرض باقة الدعم للجميع، لكن شراؤها للطالب الجامعي فقط (الباك يتحقق أيضاً):
-   * الزائر → تسجيل الدخول، غير الطالب الجامعي → رسالة توضيحية.
+   * الزائر (لا حساب) → دفع ضيف برقم هاتفه عبر رمز واتساب (رابط الباقة لا يُشارَك
+   * أصلاً إلا مع طالب جامعي، قرار عمل — راجع GuestSupportPackageCheckoutDrawer)،
+   * الحساب المسجَّل غير الطالب الجامعي → رسالة توضيحية.
    */
   const handleBuySupportPackage = (pkg) => {
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: location } });
+      setGuestSupportPackage(pkg);
       return;
     }
     if (user?.student?.education_type !== 'university') {
@@ -185,6 +189,26 @@ export function TeacherProfilePage() {
       setSelectedPackageId(draft.packageId);
     }
   }, [location.pathname, packages, packagesLoading]);
+
+  // رابط مشاركة باقة دعم (ShareButton بـSupportPackagesSection) — فتح الصفحة
+  // بـ ?supportPackage=اسم-الباقة يفتح درّج حجزها تلقائياً مرة واحدة، تماماً متل
+  // ?package= لباقات المعلم العادية (راجع useEffect المماثل بـPackagesSection.jsx)
+  const autoOpenedSharedSupportPackage = useRef(false);
+  useEffect(() => {
+    if (autoOpenedSharedSupportPackage.current) return;
+    const params = new URLSearchParams(location.search);
+    const sharedSlug = params.get('supportPackage');
+    if (!sharedSlug || !supportPackages?.length) return;
+    const found = supportPackages.find((p) => slugifySupportPackageTitle(p.title) === sharedSlug);
+    if (!found) return;
+    autoOpenedSharedSupportPackage.current = true;
+    handleBuySupportPackage(found);
+    params.delete('supportPackage');
+    navigate(
+      { pathname: location.pathname, search: params.toString(), hash: location.hash },
+      { replace: true },
+    );
+  }, [supportPackages, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // الدورة بلا صفحة مستقلة — تُعرض في Drawer عند اختيارها، فاختيارها هو "مشاهدتها"
   useEffect(() => {
@@ -292,11 +316,14 @@ export function TeacherProfilePage() {
 
         <TeacherExperienceSection teacher={teacher} />
 
-        <SupportPackagesSection
-          supportPackages={supportPackages ?? []}
-          onBookNow={handleBuySupportPackage}
-          onViewDetails={setSupportPackageDetails}
-        />
+        <div id="support-packages">
+          <SupportPackagesSection
+            supportPackages={supportPackages ?? []}
+            sharePath={`/teacher/${teacher.slug || teacherId}`}
+            onBookNow={handleBuySupportPackage}
+            onViewDetails={setSupportPackageDetails}
+          />
+        </div>
 
         {/* المركز: قسم الدورات دائماً؛ المدرس الجامعي: فقط إن كانت له دورات منشورة */}
         {(isCenter || (offersCourses && courses?.length > 0)) && (
@@ -364,6 +391,7 @@ export function TeacherProfilePage() {
       )}
 
       <SupportPackageDetailsDrawer supportPackage={supportPackageToBuy} onClose={() => setSupportPackageToBuy(null)} />
+      <GuestSupportPackageCheckoutDrawer supportPackage={guestSupportPackage} onClose={() => setGuestSupportPackage(null)} />
       <SupportPackageFullDetailsDrawer
         supportPackage={supportPackageDetails}
         onClose={() => setSupportPackageDetails(null)}

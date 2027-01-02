@@ -63,6 +63,10 @@ export function AcademicSupporterProfilePage() {
 
             <SupportPackagesSection
               supportPackages={supporter.supportPackages ?? []}
+              // رابط مشاركة لهذه الصفحة محمي بتسجيل الدخول (ProtectedRoute) فلن يفتح
+              // لزائر أبداً — لذلك نشارك رابط باقة عامة واحدة (SupportPackagePublicPage)
+              // بدل رابط هذه الصفحة نفسها، لتعمل مع الدفع بلا حساب أيضاً
+              onShareUrl={(pkg) => `${window.location.origin}/support-package/${pkg.id}`}
               onBookNow={setSelectedPackage}
               onViewDetails={setDetailsPackage}
             />

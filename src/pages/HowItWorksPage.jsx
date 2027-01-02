@@ -3,9 +3,9 @@ import { Video, BarChart3, Bell, CalendarClock } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Seo } from "@/components/seo/Seo";
 import { faqJsonLd } from "@/lib/seo";
+// eslint-disable-next-line no-unused-vars -- محفوظ عمداً لإعادة استخدامه لاحقاً بدل الفيديو (راجع التعليق عند <HowItWorks />)
 import { HowItWorks } from "@/components/home/sections";
 import { FaqSection } from "@/components/common/FaqAccordion";
-import { SeasonalDivider } from "@/components/common/SeasonalDivider";
 import { useT } from "@/hooks/useT";
 import { usePageContentText } from "@/hooks/useMeta";
 
@@ -86,12 +86,25 @@ export function HowItWorksPage() {
         </div>
       </section>
 
-      <SeasonalDivider index={0} />
-
-      {/* Steps (student/teacher toggle + connected timeline) */}
-      <HowItWorks />
-
-      <SeasonalDivider index={1} />
+      {/* Steps (student/teacher toggle + connected timeline) — مستبدَلة مؤقتاً بفيديو يوتيوب،
+          الكومبوننت <HowItWorks /> نفسه محفوظ بلا حذف بـcomponents/home/sections.jsx لإعادته لاحقاً */}
+      <section className="container-app mt-20">
+        <h2 className="text-center font-cairo text-2xl font-bold text-ink">
+          {t("home.howItWorksTitle")}
+        </h2>
+        <p className="mt-2 text-center font-cairo text-lg text-ink-soft">
+          {t("home.howItWorksSubtitle")}
+        </p>
+        <div className="relative mt-8 aspect-video w-full overflow-hidden rounded-2xl bg-black lg:aspect-auto lg:h-[80vh]">
+          <iframe
+            src="https://www.youtube.com/embed/3c1YCD9_Ttk"
+            title={t("home.howItWorksTitle")}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 h-full w-full"
+          />
+        </div>
+      </section>
 
       {/* All learning tools in one place */}
       <section className="container-app mt-24 mb-16">
@@ -192,8 +205,6 @@ export function HowItWorksPage() {
           </div>
         </div>
       </section>
-
-      <SeasonalDivider index={2} />
 
       <FaqSection title={t("howItWorksPage.faqTitle")} faqs={faqs} />
     </PageContainer>

@@ -12,11 +12,12 @@ export function useAdminOverview({ enabled = true } = {}) {
   });
 }
 
-export function useAdminTeachers(filters = {}) {
+export function useAdminTeachers(filters = {}, options = {}) {
   return useQuery({
     queryKey: queryKeys.admin.teachers(filters),
     queryFn: () => adminService.getTeachers(filters),
     keepPreviousData: true,
+    ...options,
   });
 }
 

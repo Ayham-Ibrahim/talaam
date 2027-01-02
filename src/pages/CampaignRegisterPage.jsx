@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { Eye, EyeOff, Gift, Lock, Mail, Phone, User, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Logo } from '@/components/layout/Logo';
+import { Seo } from '@/components/seo/Seo';
 import { ApiErrorList, Button, ErrorState, Skeleton } from '@/components/ui';
 import { PolicyAcceptanceCheckbox } from '@/components/auth/PolicyAcceptanceCheckbox';
 import { PhoneCodeStepFields, usePhoneCodeStep } from '@/components/auth/PhoneCodeStep';
@@ -104,6 +105,7 @@ export function CampaignRegisterPage() {
 
   return (
     <div className="flex min-h-screen bg-canvas">
+      <Seo title="تسجيل الحساب | TAALAM" path={`/campaign/${slug}/register`} noindex />
       <div className="relative hidden w-1/2 items-center justify-center overflow-hidden p-12 lg:flex" style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)' }}>
         <div className="pointer-events-none absolute -top-10 right-1/4 h-72 w-3/5 rounded-full bg-white/20 blur-[120px]" />
         <motion.div

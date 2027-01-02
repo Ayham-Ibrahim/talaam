@@ -236,6 +236,32 @@ export const academicSupporterService = {
     return data.data; // { purchase, checkout_url }
   },
 
+  /** شراء باقة دعم عبر رابط مشاركة بلا حساب — راجع guestCheckout على SupportPackagesSection */
+  async sendGuestSupportPackageCode(supportPackageId, phone) {
+    const { data } = await client.post(endpoints.supportPackages.guestSendCode(supportPackageId), { phone });
+    return data;
+  },
+
+  async guestPurchasePackage(supportPackageId, { phone, code, name, couponCode }) {
+    const { data } = await client.post(endpoints.supportPackages.guestPurchase(supportPackageId), {
+      phone,
+      code,
+      name,
+      coupon_code: couponCode || undefined,
+    });
+    return data.data; // { purchase, checkout_url }
+  },
+
+  /** باقة دعم واحدة عبر رابط مشاركة مباشر — عامة، بلا كشف أي شيء عن الداعم نفسه */
+  async getPublicSupportPackage(id) {
+    if (config.useMocks) {
+      await mockDelay(300);
+      return null;
+    }
+    const { data } = await client.get(endpoints.supportPackages.public(id));
+    return data.data;
+  },
+
   async getPurchaseDetail(id) {
     const { data } = await client.get(endpoints.supportPackagePurchases.detail(id));
     return data.data;
