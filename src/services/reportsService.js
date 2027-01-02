@@ -164,7 +164,7 @@ export const reportsService = {
       return {
         currency: 'AED',
         filters: { from: from ?? '', to: to ?? '' },
-        totals: { sessionsProfit: 0, supportProfit: 0, totalProfit: 0, salaries: 0, netProfit: 0, sessionsCount: 0, supportPurchasesCount: 0 },
+        totals: { sessionsProfit: 0, supportProfit: 0, totalProfit: 0, salaries: 0, expenses: 0, netProfit: 0, sessionsCount: 0, supportPurchasesCount: 0 },
         months: [],
       };
     }

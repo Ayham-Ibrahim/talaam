@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Banknote, Calendar, Download, GraduationCap, HandCoins, Landmark, Presentation, TrendingUp, Users, Wallet } from 'lucide-react';
+import { Banknote, Calendar, Download, GraduationCap, HandCoins, Landmark, Megaphone, Presentation, TrendingUp, Users, Wallet } from 'lucide-react';
 import { AdminDashboardLayout } from '@/components/dashboard/admin/AdminDashboardLayout';
+import { EXPENSE_CATEGORIES, ExpensesSection } from '@/components/dashboard/admin/ExpensesSection';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformNetProfitReport, useExportPlatformNetProfitReport } from '@/hooks/useReports';
@@ -11,12 +12,13 @@ import { useT } from '@/hooks/useT';
 
 /**
  * صافي أرباح المنصة — للأدمن والمحاسب (variant). الأرقام من PlatformNetProfitService بالباك:
- * أرباح حصص المعلمين + أرباح الدعم الأكاديمي − رواتب الموظفين، لنفس الفترة، مع تفصيل شهري.
+ * أرباح حصص المعلمين + أرباح الدعم الأكاديمي − رواتب الموظفين − مصاريف المنصة، لنفس الفترة، مع
+ * تفصيل شهري. المصاريف (بفئاتها) تُدخل من القسم أسفل الصفحة.
  */
 const inputClass =
   'rounded-btn border border-line bg-surface p-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 
-const EMPTY_TOTALS = { sessionsProfit: 0, supportProfit: 0, totalProfit: 0, salaries: 0, netProfit: 0, sessionsCount: 0, supportPurchasesCount: 0 };
+const EMPTY_TOTALS = { sessionsProfit: 0, supportProfit: 0, totalProfit: 0, salaries: 0, expenses: 0, netProfit: 0, sessionsCount: 0, supportPurchasesCount: 0 };
 
 const signedClass = (n) => (n < 0 ? 'text-red-600' : 'text-success');
 
@@ -42,7 +44,7 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
   const [to, setTo] = useState('');
   const [applied, setApplied] = useState({});
 
-  const { data, isLoading, isError, refetch } = usePlatformNetProfitReport(applied);
+  const { data, isLoading, isError, error, refetch } = usePlatformNetProfitReport(applied);
   const exportReport = useExportPlatformNetProfitReport();
 
   if (!user) return <Navigate to="/login" replace />;
@@ -51,7 +53,12 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
   const months = data?.months ?? [];
   const k = (key) => t(`dashboard.platformNetProfit.${key}`);
 
-  const applyFilters = () => setApplied({ from: from || undefined, to: to || undefined });
+  // تاريخ نهاية قبل البداية يرفضه الباك (422) — يُمنع هنا بدل صفحة خطأ
+  const invalidRange = Boolean(from && to && to < from);
+  const applyFilters = () => {
+    if (invalidRange) return;
+    setApplied({ from: from || undefined, to: to || undefined });
+  };
   const resetFilters = () => {
     setFrom('');
     setTo('');
@@ -93,12 +100,13 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
           </label>
           <label className="flex flex-col gap-1.5 text-right">
             <span className="text-sm font-semibold text-ink">{k('toLabel')}</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} />
+            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={inputClass} />
           </label>
           <button
             type="button"
             onClick={applyFilters}
-            className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover"
+            disabled={invalidRange}
+            className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
           >
             <Calendar size={16} />
             {k('apply')}
@@ -110,6 +118,7 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
           >
             {k('reset')}
           </button>
+          {invalidRange && <span className="text-xs text-red-600">{k('invalidRange')}</span>}
           {data?.filters && (
             <span className="text-xs text-ink-soft">
               {k('periodShown')} {data.filters.from} ← {data.filters.to}
@@ -118,7 +127,7 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
         </div>
 
         {isError ? (
-          <ErrorState onRetry={refetch} />
+          <ErrorState message={error?.message} onRetry={refetch} />
         ) : isLoading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -155,7 +164,7 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
               />
             </div>
 
-            {/* المعادلة كما هي: أرباح الحصص + أرباح الدعم = الإجمالي، ناقص الرواتب = الصافي */}
+            {/* المعادلة كما هي: أرباح الحصص + أرباح الدعم = الإجمالي، ناقص الرواتب والمصاريف = الصافي */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <StatCard
                 icon={Presentation}
@@ -179,7 +188,20 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
               />
               <StatCard icon={TrendingUp} label={k('totalProfit')} value={formatPrice(totals.totalProfit)} bg="#EDF0F5" color="#4B6898" />
               <StatCard icon={Users} label={k('salaries')} value={formatPrice(totals.salaries)} hint={k('salariesHint')} bg="#FDECEC" color="#D64545" />
-              <div className="sm:col-span-2">
+              <StatCard
+                icon={Megaphone}
+                label={k('expenses')}
+                value={formatPrice(totals.expenses)}
+                hint={
+                  // توزيع المصاريف على فئاتها (ما له بنود فقط)
+                  EXPENSE_CATEGORIES.filter((c) => totals.expensesByCategory?.[c])
+                    .map((c) => `${k(`expenseCategories.${c}`)}: ${formatPrice(totals.expensesByCategory[c])}`)
+                    .join(' — ') || k('expensesHint')
+                }
+                bg="#FFF4E5"
+                color="#C2410C"
+              />
+              <div>
                 <StatCard
                   icon={Landmark}
                   label={k('netProfit')}
@@ -198,10 +220,10 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                 <p className="mt-0.5 text-xs text-ink-soft">{k('monthlyHint')}</p>
               </div>
               <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
-                <table className="w-full text-sm" style={{ minWidth: 1200 }}>
+                <table className="w-full text-sm" style={{ minWidth: 1320 }}>
                   <thead>
                     <tr className="border-b border-line text-right">
-                      {['month', 'totalIncome', 'paymentsIncome', 'supportIncome', 'sessionsProfit', 'supportProfit', 'totalProfit', 'salaries', 'netProfit'].map((col) => (
+                      {['month', 'totalIncome', 'paymentsIncome', 'supportIncome', 'sessionsProfit', 'supportProfit', 'totalProfit', 'salaries', 'expenses', 'netProfit'].map((col) => (
                         <th key={col} className="whitespace-nowrap px-4 py-3 font-bold text-ink">
                           {k(`cols.${col}`)}
                         </th>
@@ -224,6 +246,7 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                         <td className="px-4 py-3 text-ink-soft">{formatPrice(row.supportProfit)}</td>
                         <td className="px-4 py-3 font-semibold text-ink">{formatPrice(row.totalProfit)}</td>
                         <td className="px-4 py-3 text-red-600">{formatPrice(row.salaries)}</td>
+                        <td className="px-4 py-3 text-red-600">{formatPrice(row.expenses)}</td>
                         <td className={`px-4 py-3 font-bold ${signedClass(row.netProfit)}`}>{formatPrice(row.netProfit)}</td>
                       </tr>
                     ))}
@@ -239,6 +262,7 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                         <td className="px-4 py-3">{formatPrice(totals.supportProfit)}</td>
                         <td className="px-4 py-3">{formatPrice(totals.totalProfit)}</td>
                         <td className="px-4 py-3 text-red-600">{formatPrice(totals.salaries)}</td>
+                        <td className="px-4 py-3 text-red-600">{formatPrice(totals.expenses)}</td>
                         <td className={`px-4 py-3 ${signedClass(totals.netProfit)}`}>{formatPrice(totals.netProfit)}</td>
                       </tr>
                     </tfoot>
@@ -246,6 +270,8 @@ export function PlatformNetProfitPage({ variant = 'admin' }) {
                 </table>
               </div>
             </section>
+
+            {data?.filters && <ExpensesSection from={data.filters.from} to={data.filters.to} />}
 
             <p className="text-right text-xs text-ink-soft">{k('notes')}</p>
           </>
