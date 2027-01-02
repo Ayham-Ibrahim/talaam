@@ -12,6 +12,7 @@ import { BookingRequestRow } from './BookingRequestRow';
 import { useApproveBookingRequest, useRejectBookingRequest } from '@/hooks/useBooking';
 import { MakeupRequestModal } from './MakeupRequestModal';
 import { useT } from '@/hooks/useT';
+import { firstErrorMessage } from '@/utils/apiErrors';
 
 function AwaitingItem({ item, t, tz, now, onDone }) {
   const respond = useRespondRescheduleRequest();
@@ -27,7 +28,7 @@ function AwaitingItem({ item, t, tz, now, onDone }) {
       { requestId: item.id, accept },
       {
         onSuccess: (result) => onDone(result?.message),
-        onError: (err) => setError(err?.message ?? t('dashboard.pendingActions.failed')),
+        onError: (err) => setError(firstErrorMessage(err, t('dashboard.pendingActions.failed'))),
       },
     );
   };
